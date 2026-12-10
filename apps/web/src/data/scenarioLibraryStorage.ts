@@ -21,12 +21,14 @@ export interface StorageLike {
 
 export interface LoadedLibrary {
   catalog: ScenarioCatalogV1;
+  raw: string | null;
   /** Set when stored data existed but was unreadable or invalid. The stored bytes are left untouched. */
   problem: string | null;
 }
 
 export type PersistOutcome =
   | { status: "saved" }
+  | { status: "stale"; reason: string }
   /** The write was refused; persisted data is unchanged as far as this tab can tell. */
   | { status: "rejected"; reason: string }
   /** The write did not read back as written; what is persisted is unknown. */
@@ -44,38 +46,45 @@ export function storageForScope(scope: LibraryScope): StorageLike | null {
 
 /** A corrupt or unsupported library never displaces the workspace defaults: it loads as empty with a notice. */
 export function loadLibrary(storage: StorageLike | null): LoadedLibrary {
-  if (!storage) return { catalog: createEmptyCatalog(), problem: null };
+  if (!storage) return { catalog: createEmptyCatalog(), raw: null, problem: null };
   let raw: string | null;
   try {
     raw = storage.getItem(SCENARIO_LIBRARY_STORAGE_KEY);
   } catch {
-    return { catalog: createEmptyCatalog(), problem: "Saved scenarios could not be read from this browser." };
+    return { catalog: createEmptyCatalog(), raw: null, problem: "Saved scenarios could not be read from this browser." };
   }
-  if (raw === null) return { catalog: createEmptyCatalog(), problem: null };
+  if (raw === null) return { catalog: createEmptyCatalog(), raw, problem: null };
   if (raw.length > SCENARIO_LIBRARY_LIMITS.catalogBytes) {
-    return { catalog: createEmptyCatalog(), problem: "Saved library ignored: it exceeds the size limit." };
+    return { catalog: createEmptyCatalog(), raw, problem: "Saved library ignored: it exceeds the size limit." };
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    return { catalog: createEmptyCatalog(), problem: "Saved library ignored: it is not readable." };
+    return { catalog: createEmptyCatalog(), raw, problem: "Saved library ignored: it is not readable." };
   }
   const validated = validateCatalog(parsed);
   return validated.ok
-    ? { catalog: validated.catalog, problem: null }
-    : { catalog: createEmptyCatalog(), problem: validated.reason };
+    ? { catalog: validated.catalog, raw, problem: null }
+    : { catalog: createEmptyCatalog(), raw, problem: validated.reason };
 }
 
 /**
  * Validate, write, read back and verify. Success is reported only when the stored text equals what
  * was written; a mismatch is "uncertain", never silently treated as saved or as unchanged.
  */
-export function persistLibrary(storage: StorageLike | null, catalog: ScenarioCatalogV1): PersistOutcome {
+export function persistLibrary(storage: StorageLike | null, catalog: ScenarioCatalogV1, expected: string | null): PersistOutcome {
   if (!storage) return { status: "rejected", reason: "This browser does not allow saving here." };
   const validated = validateCatalog(catalog);
   if (!validated.ok) return { status: "rejected", reason: validated.reason };
   const serialized = JSON.stringify(catalog);
+  try {
+    if (storage.getItem(SCENARIO_LIBRARY_STORAGE_KEY) !== expected) {
+      return { status: "stale", reason: "The saved library changed in this browser. Review the latest version and retry." };
+    }
+  } catch {
+    return { status: "rejected", reason: "The browser would not let this tab verify the existing library." };
+  }
   try {
     storage.setItem(SCENARIO_LIBRARY_STORAGE_KEY, serialized);
   } catch {

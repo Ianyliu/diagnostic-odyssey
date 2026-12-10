@@ -241,26 +241,36 @@ test("comparison recomputes two or three versions and derives no ranking", () =>
 test("storage round-trips a library and reports rejected and uncertain writes truthfully", () => {
   const { catalog } = saved();
   const storage = memoryStorage();
-  assert.deepEqual(persistLibrary(storage, catalog), { status: "saved" });
-  assert.deepEqual(loadLibrary(storage), { catalog, problem: null });
+  assert.deepEqual(persistLibrary(storage, catalog, null), { status: "saved" });
+  assert.deepEqual(loadLibrary(storage), { catalog, raw: JSON.stringify(catalog), problem: null });
 
-  assert.equal(persistLibrary(null, catalog).status, "rejected");
+  assert.equal(persistLibrary(null, catalog, null).status, "rejected");
   const full: StorageLike = { ...memoryStorage(), setItem: () => { throw new Error("QuotaExceededError"); } };
-  assert.equal(persistLibrary(full, catalog).status, "rejected");
+  assert.equal(persistLibrary(full, catalog, null).status, "rejected");
   // Another writer changes the value between write and read-back.
-  const raced: StorageLike = { getItem: () => "{}", setItem: () => {}, removeItem: () => {} };
-  assert.equal(persistLibrary(raced, catalog).status, "uncertain");
+  const raced: StorageLike = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  assert.equal(persistLibrary(raced, catalog, null).status, "uncertain");
   const unreadable: StorageLike = { getItem: () => { throw new Error("SecurityError"); }, setItem: () => {}, removeItem: () => {} };
-  assert.equal(persistLibrary(unreadable, catalog).status, "uncertain");
+  assert.equal(persistLibrary(unreadable, catalog, null).status, "rejected");
   // An invalid catalog is never written.
   const untouched = memoryStorage();
-  assert.equal(persistLibrary(untouched, { ...catalog, families: [] }).status, "rejected");
+  assert.equal(persistLibrary(untouched, { ...catalog, families: [] }, null).status, "rejected");
   assert.equal(untouched.data.size, 0);
 });
 
+test("a stale tab cannot overwrite a newer catalog, even when its own write would read back", () => {
+  const { catalog } = saved();
+  const storage = memoryStorage();
+  const firstTab = loadLibrary(storage);
+  const secondTab = loadLibrary(storage);
+  assert.equal(persistLibrary(storage, catalog, firstTab.raw).status, "saved");
+  assert.equal(persistLibrary(storage, secondTab.catalog, secondTab.raw).status, "stale");
+  assert.deepEqual(loadLibrary(storage).catalog, catalog);
+});
+
 test("a corrupt or foreign stored library loads as empty with a notice and is left untouched", () => {
-  assert.deepEqual(loadLibrary(null), { catalog: createEmptyCatalog(), problem: null });
-  assert.deepEqual(loadLibrary(memoryStorage()), { catalog: createEmptyCatalog(), problem: null });
+  assert.deepEqual(loadLibrary(null), { catalog: createEmptyCatalog(), raw: null, problem: null });
+  assert.deepEqual(loadLibrary(memoryStorage()), { catalog: createEmptyCatalog(), raw: null, problem: null });
   for (const raw of ["{not json", "[]", JSON.stringify({ catalogSchemaVersion: 9 }), "x".repeat(SCENARIO_LIBRARY_LIMITS.catalogBytes + 1)]) {
     const storage = memoryStorage({ [SCENARIO_LIBRARY_STORAGE_KEY]: raw });
     const loaded = loadLibrary(storage);

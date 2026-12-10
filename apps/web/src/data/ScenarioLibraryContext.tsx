@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { useArtifact } from "./ArtifactContext";
 import { isSelectableLocalContextRecord } from "./localContextSelection";
@@ -22,6 +22,7 @@ import {
   loadLibrary,
   loadScopePreference,
   persistLibrary,
+  SCENARIO_LIBRARY_STORAGE_KEY,
   storageForScope,
   storeScopePreference,
   type LibraryScope
@@ -42,11 +43,11 @@ interface ScenarioLibraryState {
   readonly linkedVersion: ScenarioVersion | null;
   /** True when the applied scenario differs from the latest saved version of its family. */
   readonly hasUnsavedChanges: boolean;
-  readonly saveAsNew: (name: string) => ActionResult;
-  readonly saveVersion: () => ActionResult;
-  readonly rename: (scenarioId: string, name: string) => ActionResult;
-  readonly duplicate: (versionId: string) => ActionResult;
-  readonly remove: (scenarioId: string) => ActionResult;
+  readonly saveAsNew: (name: string) => Promise<ActionResult>;
+  readonly saveVersion: () => Promise<ActionResult>;
+  readonly rename: (scenarioId: string, name: string) => Promise<ActionResult>;
+  readonly duplicate: (versionId: string) => Promise<ActionResult>;
+  readonly remove: (scenarioId: string) => Promise<ActionResult>;
   readonly restore: (versionId: string) => ActionResult;
   readonly changeScope: (scope: LibraryScope) => void;
 }
@@ -77,17 +78,22 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
 
   const [scope, setScope] = useState<LibraryScope>(() => loadScopePreference(storageForScope("device")));
   const [library, setLibrary] = useState(() => loadLibrary(storageForScope(scope)));
+  const writePending = useRef(false);
   const catalog = library.catalog;
 
   const linkedFamily = scenario ? catalog.families.find(family => family.scenarioId === scenario.scenario_id) ?? null : null;
   const linkedVersion = linkedFamily
     ? catalog.versions.find(version => version.versionId === linkedFamily.versionIds[linkedFamily.versionIds.length - 1]) ?? null
     : null;
-  const hasUnsavedChanges = Boolean(scenario && linkedVersion && !matchesSnapshot(scenario, linkedVersion));
+  const localVersion = localContext?.manifest.artifact_version ?? null;
+  const savedContext = linkedVersion?.snapshot.pilotContext;
+  const savedIndicatorId = savedContext?.state === "selected" ? savedContext.indicatorId : null;
+  const hasUnsavedChanges = Boolean(scenario && linkedVersion && (
+    !matchesSnapshot(scenario, linkedVersion) || savedContext?.artifactVersion !== localVersion || savedIndicatorId !== pilotLocalContextId
+  ));
 
   const saveContext = useCallback((): SaveContext | null => {
     if (!scenario || !bundle) return null;
-    const localVersion = localContext?.manifest.artifact_version ?? null;
     const pilotContext: PilotContextReference = localVersion === null
       ? { state: "unavailable", artifactVersion: null }
       : pilotLocalContextId
@@ -104,28 +110,48 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
       now: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
       randomUUID: secureRandomUUID()
     };
-  }, [scenario, bundle, localContext, pilotLocalContextId]);
+  }, [scenario, bundle, localVersion, pilotLocalContextId]);
 
   /** Write first; adopt the new catalog only when the write is confirmed. */
-  const commit = useCallback(<T extends { catalog: ScenarioCatalogV1 }>(
+  const commit = useCallback(async <T extends { catalog: ScenarioCatalogV1 }>(
     outcome: LibraryOutcome<T>,
     success: string,
     afterWrite?: (value: T) => void
-  ): ActionResult => {
+  ): Promise<ActionResult> => {
     if (!outcome.ok) return { ok: false, message: outcome.reason };
-    const written = persistLibrary(storageForScope(scope), outcome.catalog);
-    if (written.status !== "saved") {
-      return {
-        ok: false,
-        message: written.status === "rejected"
-          ? `Not saved. ${written.reason}`
-          : `Not confirmed. ${written.reason} Reload to see what this browser actually holds.`
-      };
+    if (library.problem) return { ok: false, message: "The existing library could not be read and was preserved. Use the other storage scope to start a new library." };
+    if (writePending.current) return { ok: false, message: "A save is already in progress." };
+    const storage = storageForScope(scope);
+    const write = (): ActionResult => {
+      const written = persistLibrary(storage, outcome.catalog, library.raw);
+      if (written.status === "stale") setLibrary(loadLibrary(storage));
+      if (written.status !== "saved") {
+        return {
+          ok: false,
+          message: written.status === "uncertain"
+            ? `Not confirmed. ${written.reason} Reload to see what this browser actually holds.`
+            : `Not saved. ${written.reason}`
+        };
+      }
+      setLibrary({ catalog: outcome.catalog, raw: JSON.stringify(outcome.catalog), problem: null });
+      afterWrite?.(outcome);
+      return { ok: true, message: success };
+    };
+    writePending.current = true;
+    try {
+      // Keep the read/compare/write together across tabs where Web Locks are available.
+      if (scope === "device" && navigator.locks) {
+        return await navigator.locks.request(SCENARIO_LIBRARY_STORAGE_KEY, { ifAvailable: true }, lock =>
+          lock ? write() : { ok: false, message: "Another tab is saving. Try again in a moment." }
+        );
+      }
+      return write();
+    } catch {
+      return { ok: false, message: "Could not complete the save in this browser. Check the library before retrying." };
+    } finally {
+      writePending.current = false;
     }
-    setLibrary({ catalog: outcome.catalog, problem: null });
-    afterWrite?.(outcome);
-    return { ok: true, message: success };
-  }, [scope]);
+  }, [scope, library.raw, library.problem]);
 
   const activate = useCallback((next: Scenario) => {
     setScenario(next);
@@ -139,12 +165,12 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
     linkedFamily,
     linkedVersion,
     hasUnsavedChanges,
-    saveAsNew: name => {
+    saveAsNew: async name => {
       const context = saveContext();
       if (!context) return { ok: false, message: "There is no valid applied scenario to save." };
       return commit(saveAsNewScenario(catalog, name, context), "Saved as a new scenario.", outcome => activate(outcome.activatedScenario));
     },
-    saveVersion: () => {
+    saveVersion: async () => {
       const context = saveContext();
       if (!context || !linkedFamily) return { ok: false, message: "Save this scenario as new first." };
       if (!hasUnsavedChanges) return { ok: false, message: "Nothing has changed since the last saved version." };
@@ -165,6 +191,7 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
         : "Deleted."
     ),
     restore: versionId => {
+      if (writePending.current) return { ok: false, message: "Finish saving before restoring another version." };
       const selectable = new Set((localContext?.indicators ?? []).filter(isSelectableLocalContextRecord).map(record => record.indicator_id));
       const planned = planRestore(catalog, versionId, {
         localArtifactVersion: localContext?.manifest.artifact_version ?? null,
@@ -177,7 +204,7 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
       return { ok: true, message: `Restored. Results were recalculated from the saved inputs.${planned.plan.pilotContextNote ? ` ${planned.plan.pilotContextNote}` : ""}` };
     },
     changeScope: next => {
-      if (next === scope) return;
+      if (next === scope || writePending.current) return;
       storeScopePreference(storageForScope("device"), next);
       setScope(next);
       // Scopes are independent libraries: switching never copies, moves or merges anything.
