@@ -91,6 +91,8 @@ test("bivariate statistics reduce to the univariate ones when the two variables 
   const identical = bivariateAssociation(same[0]!, same[1]!, 99);
   close(identical.pearson.r, 1, 1e-12);
   close(identical.bivariateMoran.statistic, 0.5, 1e-12);
+  assert.equal(identical.bivariateMoran.expected, 0);
+  assert.throws(() => bivariateAssociation(same[0]!, { ...same[1]!, ids: [...same[1]!.ids].reverse() }), /same order/);
   // Lee's L of a variable with itself is the mean squared neighbour mean: (1 + 0 + 0 + 1) / 4.
   close(identical.leesL.statistic, 0.5, 1e-12);
 
@@ -99,6 +101,14 @@ test("bivariate statistics reduce to the univariate ones when the two variables 
   close(reversed.pearson.r, -1, 1e-12);
   close(reversed.bivariateMoran.statistic, -0.5, 1e-12);
   close(reversed.leesL.statistic, -0.5, 1e-12);
+});
+
+test("local permutation extremeness is measured on both sides of the conditional mean", () => {
+  const chain: Adjacency = { a: ["b"], b: ["a", "c"], c: ["b", "d"], d: ["c"] };
+  const { samples } = buildSpatialSamples(chain, { a: 0, b: 6, c: 5, d: 8 });
+  const last = localMoran(samples[0]!, 99).find(row => row.id === "d")!;
+  // With d held fixed, c is the closest of the three neighbours to their conditional mean.
+  assert.equal(last.pValue, 1);
 });
 
 test("two co-located gradients are spatially associated; a gradient and a checkerboard are not", () => {

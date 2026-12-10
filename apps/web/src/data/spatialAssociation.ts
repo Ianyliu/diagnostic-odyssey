@@ -153,6 +153,8 @@ export function localMoran(
     const others = z.filter((_, other) => other !== index);
     const degree = sample.neighbours[index]!.length;
     const observed = z[index]! * lag[index]!;
+    // Holding this area fixed leaves a mean of -z[i]/(n-1) among the eligible neighbours.
+    const expected = -(z[index]! ** 2) / (z.length - 1);
     let extreme = 0;
     for (let draw = 0; draw < permutations; draw += 1) {
       // Partial Fisher-Yates: only the first `degree` positions are needed.
@@ -163,7 +165,7 @@ export function localMoran(
         sum += others[pick]!;
       }
       const simulated = z[index]! * (sum / degree);
-      if (observed >= 0 ? simulated >= observed - 1e-12 : simulated <= observed + 1e-12) extreme += 1;
+      if (Math.abs(simulated - expected) >= Math.abs(observed - expected) - 1e-12) extreme += 1;
     }
     const pValue = (extreme + 1) / (permutations + 1);
     const significant = pValue <= alpha;
@@ -190,7 +192,9 @@ export function bivariateAssociation(
   seed = DEFAULT_SEED
 ): BivariateAssociation {
   const n = x.ids.length;
-  if (n < 4 || y.ids.length !== n) throw new RangeError("Both variables need the same four or more connected areas.");
+  if (n < 4 || y.ids.length !== n || x.ids.some((id, index) => y.ids[index] !== id)) {
+    throw new RangeError("Both variables need the same four or more connected areas in the same order.");
+  }
   const zx = standardize(x.values);
   const zy = standardize(y.values);
   const r = zx.reduce((sum, value, index) => sum + value * zy[index]!, 0) / n;
@@ -222,7 +226,7 @@ export function bivariateAssociation(
   return {
     n,
     pearson: { r, naivePValue },
-    bivariateMoran: permutationTest(cross(zx, zy), -r / (n - 1), crossDraws),
+    bivariateMoran: permutationTest(cross(zx, zy), 0, crossDraws),
     leesL: permutationTest(lee(zx, zy), mean(leeDraws), leeDraws)
   };
 }

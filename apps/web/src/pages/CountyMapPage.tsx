@@ -181,7 +181,7 @@ export function CountyMapPage() {
         <figure className="card county-map-figure">
           <figcaption>
             <strong>{indicator.definition}</strong>
-            <span>{indicator.estimate_type} · {indicator.source_release_vintage} · percent of adults</span>
+            <span>{indicator.estimate_type} · {indicator.source_release_vintage} · {indicator.unit}</span>
           </figcaption>
           <svg
             className={`county-map is-${view}`}
@@ -261,8 +261,8 @@ export function CountyMapPage() {
                 </dl>
                 <p>{describeSpatialPattern(analysis.moran)}</p>
                 <p className="micro-caption">
-                  Moran's I compares each county with the average of its neighbours (+1 neighbours alike, 0 no pattern,
-                  −1 neighbours opposite). The p-value comes from {analysis.moran.permutations} random reshuffles of the values over the map.
+                  Moran's I compares each county with the average of its neighbours. The expected value and p-value
+                  help interpret the observed statistic using {analysis.moran.permutations} random reshuffles on this map.
                 </p>
               </>
             ) : (
@@ -371,7 +371,7 @@ export function CountyMapPage() {
         <ul className="atlas-compact-list">
           {candidate.limitations.map(item => <li key={item}>{item}</li>)}
           <li>Neighbours are counties sharing a border; each county is compared with the plain average of its neighbours (row-standardized contiguity).</li>
-          <li>Local clusters use conditional permutation at p ≤ 0.05 with no correction for testing {candidate.geography.county_count} counties, so a few flagged counties are expected by chance.</li>
+          <li>Local clusters use a two-sided conditional permutation test at p ≤ 0.05. The tests across {candidate.geography.county_count} counties are unadjusted, so some flags can occur by chance.</li>
         </ul>
         <p>Candidate <code>{candidate.manifest.artifact_version}</code>, retrieved {candidate.manifest.generated_at}.</p>
         <ul className="atlas-compact-list">
