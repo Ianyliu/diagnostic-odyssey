@@ -283,7 +283,9 @@ test("saved scenarios are wired as an explicit Strategy Lab tab and the scope st
   const provider = readSource("../src/data/ScenarioLibraryContext.tsx");
   // A change is adopted only after the browser confirms the write.
   assert.match(provider, /if \(written\.status !== "saved"\) \{/);
-  assert.ok(provider.indexOf('if (written.status !== "saved")') < provider.indexOf("setLibrary({ catalog: outcome.catalog, problem: null })"));
+  const rejectsUnconfirmedWrite = provider.indexOf('if (written.status !== "saved")');
+  const adoptsSavedCatalog = provider.indexOf("setLibrary({ catalog: outcome.catalog,");
+  assert.ok(rejectsUnconfirmedWrite >= 0 && adoptsSavedCatalog > rejectsUnconfirmedWrite);
   assert.doesNotMatch(provider, /useEffect/, "nothing is saved or restored automatically");
   const panel = readSource("../src/pages/pilot/SavedScenariosPanel.tsx");
   assert.match(panel, /A scenario is saved only when you choose to save it/);
