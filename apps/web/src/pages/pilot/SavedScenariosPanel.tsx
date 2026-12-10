@@ -84,11 +84,12 @@ export function SavedScenariosPanel() {
   const comparison = presentCompared.length >= 2 ? buildSavedComparison(library.catalog, presentCompared) : null;
 
   const report = (result: ActionResult) => setFeedback(result);
-  const submitNew = async (event: FormEvent) => {
+  const submitNew = (event: FormEvent) => {
     event.preventDefault();
-    const result = await library.saveAsNew(name);
-    report(result);
-    if (result.ok) setName("");
+    void library.saveAsNew(name).then(result => {
+      report(result);
+      if (result.ok) setName("");
+    });
   };
   const toggleCompared = (versionId: string) => {
     setCompared(current => current.includes(versionId)
@@ -135,7 +136,7 @@ export function SavedScenariosPanel() {
               className="button secondary"
               type="button"
               aria-disabled={!library.hasUnsavedChanges}
-              onClick={async () => report(await library.saveVersion())}
+              onClick={() => { void library.saveVersion().then(report); }}
             >
               Save new version of {library.linkedFamily.currentName}
             </button>
@@ -180,11 +181,12 @@ export function SavedScenariosPanel() {
                   {renaming?.scenarioId === family.scenarioId ? (
                     <form
                       className="saved-rename"
-                      onSubmit={async event => {
+                      onSubmit={event => {
                         event.preventDefault();
-                        const result = await library.rename(family.scenarioId, renaming.value);
-                        report(result);
-                        if (result.ok) setRenaming(null);
+                        void library.rename(family.scenarioId, renaming.value).then(result => {
+                          report(result);
+                          if (result.ok) setRenaming(null);
+                        });
                       }}
                     >
                       <label className="sr-only" htmlFor={`rename-${family.scenarioId}`}>New name for {family.currentName}</label>
@@ -199,7 +201,12 @@ export function SavedScenariosPanel() {
                     <button className="text-button" type="button" onClick={() => setRenaming({ scenarioId: family.scenarioId, value: family.currentName })}>Rename</button>
                     {confirmDelete === family.scenarioId ? (
                       <>
-                        <button className="text-button saved-danger" type="button" onClick={async () => { report(await library.remove(family.scenarioId)); setConfirmDelete(null); }}>
+                        <button className="text-button saved-danger" type="button" onClick={() => {
+                          void library.remove(family.scenarioId).then(result => {
+                            report(result);
+                            setConfirmDelete(null);
+                          });
+                        }}>
                           Confirm delete ({family.versionIds.length} version{family.versionIds.length === 1 ? "" : "s"})
                         </button>
                         <button className="text-button" type="button" onClick={() => setConfirmDelete(null)}>Keep</button>
@@ -234,7 +241,7 @@ export function SavedScenariosPanel() {
                             Compare
                           </label>
                           <button className="button secondary" type="button" onClick={() => report(library.restore(version.versionId))}>Restore</button>
-                          <button className="text-button" type="button" onClick={async () => report(await library.duplicate(version.versionId))}>Duplicate</button>
+                          <button className="text-button" type="button" onClick={() => { void library.duplicate(version.versionId).then(report); }}>Duplicate</button>
                         </div>
                       </li>
                     );
