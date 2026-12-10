@@ -162,6 +162,13 @@ export function SensitivityExplorer({
           <span className="sr-only" aria-live="polite" aria-atomic="true">{requestAnnouncement}</span>
         </div>
       )}
+      {!error && onUpsertDataRequest && (
+        <p className="micro-caption sensitivity-boundary">
+          <strong>Stays in Strategy Lab:</strong> this sensitivity series is not part of the Planning Brief, its JSON
+          companion or the AI handoff. Only a data request you create here carries forward, through{" "}
+          <Link to="/data-requests">Data requests</Link> into the <Link to="/brief">Planning Brief</Link>.
+        </p>
+      )}
       {!error && thresholdResult && thresholdResult.status === "unavailable" && (
         <figure className="capacity-threshold-figure capacity-threshold-unavailable">
           <div className="threshold-header">
