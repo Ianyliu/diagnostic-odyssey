@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+
 /** Existing analytical suites use the expanded workspace. The guided-workspace
  * suite separately checks default collapsed state, discoverability and opening. */
 export async function prepareWorkspace(page) {
