@@ -56,6 +56,7 @@ PLACES_MEASURES = (
     "LACKTRPT",    # lack of reliable transportation
     "ISOLATION",   # feeling socially isolated
 )
+PLACES_DISPLAY_LABELS = {"ACCESS2": "Lack of health insurance (ages 18–64)", "GHLTH": "Fair or poor self-rated health"}
 VIEWBOX_WIDTH = 960.0
 VIEWBOX_PADDING = 12.0
 # Census uses large negative sentinels for estimates that are suppressed or not applicable.
@@ -66,7 +67,7 @@ class CandidateError(RuntimeError):
     """The upstream contract changed or the candidate would be incomplete."""
 
 
-def fetch(url: str, attempts: int = 3) -> bytes:
+def fetch(url: str, attempts: int = 3, *, public_url: str | None = None) -> bytes:
     last: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
@@ -76,7 +77,8 @@ def fetch(url: str, attempts: int = 3) -> bytes:
         except Exception as exc:  # noqa: BLE001 - retried, then reported with the URL
             last = exc
             time.sleep(0.8 * attempt)
-    raise CandidateError(f"Failed to fetch {url}: {last}")
+    detail = type(last).__name__ if public_url else str(last)
+    raise CandidateError(f"Failed to fetch {public_url or url}: {detail}")
 
 
 def source_record(name: str, url: str, payload: bytes, retrieved_at: str) -> dict[str, Any]:
@@ -131,7 +133,7 @@ def fetch_places(state_abbr: str, state_fips: str, retrieved_at: str) -> tuple[d
         )
         described[indicator_id] = {
             "indicator_id": indicator_id,
-            "label": str(row.get("short_question_text") or row.get("measure") or measure),
+            "label": PLACES_DISPLAY_LABELS.get(measure) or str(row.get("short_question_text") or row.get("measure") or measure),
             "definition": str(row.get("measure", "")),
             "unit": "percent",
             "category": str(row.get("category", "")),
@@ -157,7 +159,7 @@ def fetch_acs(config: dict[str, Any], state_fips: str, api_key: str, retrieved_a
     public_query = urllib.parse.urlencode({"get": ",".join(fields), "for": "county:*", "in": f"state:{state_fips}"})
     public_url = f"{config['base_url']}?{public_query}"
     # The key authenticates the request only; it is never written to the artifact or to logs.
-    payload = fetch(f"{public_url}&{urllib.parse.urlencode({'key': api_key})}")
+    payload = fetch(f"{public_url}&{urllib.parse.urlencode({'key': api_key})}", public_url=public_url)
     try:
         rows = json.loads(payload)
     except json.JSONDecodeError as exc:
@@ -290,9 +292,18 @@ def project(rings: dict[str, list[list[list[float]]]]) -> tuple[dict[str, dict[s
 
 
 def git_head() -> str | None:
+    """Return the revision only when it contains the generator and config used for this run."""
     try:
-        return subprocess.check_output(["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True, timeout=5).strip()
-    except Exception:  # noqa: BLE001
+        git = ["git", "-C", str(ROOT)]
+        commit = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True, timeout=5).strip()
+        for path in (Path(__file__).resolve(), ACS_CONFIG_PATH):
+            committed = subprocess.check_output(
+                [*git, "show", f"{commit}:{path.relative_to(ROOT).as_posix()}"], stderr=subprocess.DEVNULL, timeout=5
+            )
+            if committed != path.read_bytes():
+                return None
+        return commit
+    except (OSError, subprocess.SubprocessError):
         return None
 
 
