@@ -161,6 +161,9 @@ test("county candidate is real, complete, unreviewed and bound to one exact vers
   const candidate = loadCountyCandidate();
   assert.equal(candidate.manifest.artifact_version, COUNTY_CANDIDATE_VERSION);
   assert.equal(candidate.manifest.release_status, "candidate_unreviewed");
+  assert.match(candidate.manifest.code_commit ?? "", /^[0-9a-f]{40}$/);
+  assert.match(candidate.indicators.find(indicator => indicator.source_measure_id === "ACCESS2")?.label ?? "", /^Lack of health insurance \(ages 18–64\)$/);
+  assert.match(candidate.indicators.find(indicator => indicator.source_measure_id === "GHLTH")?.label ?? "", /^Fair or poor self-rated health$/);
   assert.equal(candidate.geography.state_fips, "54");
   assert.equal(candidate.counties.length, 55);
   assert.ok(candidate.counties.every(county => county.fips.startsWith("54") && county.path.startsWith("M")));
@@ -185,6 +188,9 @@ test("county candidate is real, complete, unreviewed and bound to one exact vers
   assert.throws(() => assertCountyCandidate({ ...candidate, manifest: { ...candidate.manifest, release_status: "reviewed_released" } }), /must be an unreviewed candidate/);
   assert.throws(() => assertCountyCandidate({ ...candidate, manifest: { ...candidate.manifest, artifact_version: "other" } }), /does not match/);
   assert.throws(() => assertCountyCandidate({ ...candidate, counties: candidate.counties.slice(1) }), /inconsistent/);
+  const fips = candidate.counties[0]!.fips;
+  assert.throws(() => assertCountyCandidate({ ...candidate, adjacency: { ...candidate.adjacency, [fips]: [fips] } }), /invalid adjacency/);
+  assert.throws(() => assertCountyCandidate({ ...candidate, manifest: { ...candidate.manifest, code_commit: null } }), /missing its verified generator revision/);
 });
 
 test("spatial statistics run on the county candidate and are reproducible", () => {

@@ -198,7 +198,7 @@ To change what the map shows, edit `PLACES_MEASURES` in the script; to change th
 
 PLACES values are model-based small-area estimates (multilevel regression and poststratification over BRFSS), not direct county survey results. Neighbouring counties share model inputs, so some spatial clustering is produced by the model. PLACES has no Long COVID measure.
 
-The output is written under `artifacts/candidates/` with `release_status: "candidate_unreviewed"` and a `SHA256SUMS` file. The app binds to one exact candidate version in `apps/web/src/data/countyCandidate.ts` and refuses any file that is not an unreviewed candidate of that version. The candidate is imported only by the lazily loaded map page; tests assert that it never reaches the reviewed loaders, the Planning Brief, the AI handoff or any export. Promoting county data to a reviewed layer requires the same review and promotion steps as the statewide artifact, plus a decision on how model-based PLACES estimates may be described.
+The output is written under `artifacts/candidates/` with `release_status: "candidate_unreviewed"` and a `SHA256SUMS` file. Generate the preview candidate from a commit that contains the exact generator and ACS configuration used for the run. The app binds to one exact candidate version in `apps/web/src/data/countyCandidate.ts` and requires a generator revision. The candidate is imported only by the lazily loaded map page, and tests check its exclusion from the reviewed loaders, the Planning Brief, the AI handoff and exports. County data follows the statewide review and promotion steps, with an additional review of how the map describes model-based PLACES estimates.
 
 ## Completed reviewed promotion — MEPS Typical Range Phase A
 

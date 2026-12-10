@@ -1,4 +1,4 @@
-import candidateJson from "../../../../artifacts/candidates/local-context-wv-county-places-candidate-20261210T115615Z/county-context.candidate.json" with { type: "json" };
+import candidateJson from "../../../../artifacts/candidates/local-context-wv-county-places-candidate-20261210T153207Z/county-context.candidate.json" with { type: "json" };
 import type { Adjacency } from "./spatialAssociation.ts";
 
 /**
@@ -8,7 +8,7 @@ import type { Adjacency } from "./spatialAssociation.ts";
  * unreviewed wherever it appears, and is never passed to the Planning Brief, the AI handoff or any
  * export. Promotion to a reviewed layer goes through docs/analytical-release-workflow.md.
  */
-export const COUNTY_CANDIDATE_VERSION = "local-context-wv-county-places-candidate-20261210T115615Z";
+export const COUNTY_CANDIDATE_VERSION = "local-context-wv-county-places-candidate-20261210T153207Z";
 
 export interface CountyIndicator {
   readonly indicator_id: string;
@@ -64,18 +64,29 @@ export function assertCountyCandidate(value: unknown): CountyCandidate {
   if (candidate.manifest.release_status !== "candidate_unreviewed") {
     throw new Error("County layer must be an unreviewed candidate; reviewed layers load through the reviewed-artifact path.");
   }
+  if (!candidate.manifest.code_commit || !/^[0-9a-f]{40}$/.test(candidate.manifest.code_commit)) {
+    throw new Error("County candidate is missing its verified generator revision.");
+  }
   if (candidate.geography.geography_type !== "county" || candidate.counties.length !== candidate.geography.county_count) {
     throw new Error("County candidate geography is inconsistent.");
   }
   const ids = new Set(candidate.counties.map(county => county.fips));
-  if (ids.size !== candidate.counties.length || Object.keys(candidate.adjacency).some(fips => !ids.has(fips))) {
+  if (ids.size !== candidate.counties.length || Object.keys(candidate.adjacency).length !== ids.size) {
     throw new Error("County candidate adjacency does not match its counties.");
   }
   for (const county of candidate.counties) {
+    const neighbours = candidate.adjacency[county.fips];
+    if (!neighbours?.length || new Set(neighbours).size !== neighbours.length || neighbours.some(fips =>
+      fips === county.fips || !ids.has(fips) || !candidate.adjacency[fips]?.includes(county.fips)
+    )) {
+      throw new Error(`County ${county.fips} has invalid adjacency.`);
+    }
     if (!/^[ML0-9.,\-Z]+$/.test(county.path)) throw new Error(`County ${county.fips} has an unexpected boundary path.`);
     for (const indicator of candidate.indicators) {
       const entry = county.values[indicator.indicator_id];
-      if (entry !== null && !(typeof entry?.value === "number" && Number.isFinite(entry.value))) {
+      if (entry !== null && (!entry || !Number.isFinite(entry.value) || entry.value < 0 || entry.value > 100 ||
+        (entry.interval_low !== null && (!Number.isFinite(entry.interval_low) || entry.interval_low > entry.value)) ||
+        (entry.interval_high !== null && (!Number.isFinite(entry.interval_high) || entry.interval_high < entry.value)))) {
         throw new Error(`County ${county.fips} has an invalid value for ${indicator.indicator_id}.`);
       }
     }
