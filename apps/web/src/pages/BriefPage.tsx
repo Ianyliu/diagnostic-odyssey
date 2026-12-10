@@ -1,6 +1,6 @@
 import { formatPlanningCurrency, formatPlanningNumber, isScientificNotationText } from "../data/planningNumberFormatting.ts";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import { AcquisitionGuidanceCard } from "../components/AcquisitionGuidanceCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -38,6 +38,8 @@ import {
 } from "../data/pathwayBoundary";
 import { formatDataStateLabel } from "../data/presentationLabels";
 import { usePlanningBrief } from "../data/usePlanningBrief";
+import { enterFullscreen } from "../data/boardroomFullscreen";
+import { isBoardroomReturn } from "../data/boardroomKeys";
 import { groupBriefBurdenFindings } from "../data/briefBurdenPresentation";
 import { pilotInputFields } from "../data/pilotInputDraft";
 import { formatAppliedAssumption } from "./briefAssumptions";
@@ -116,6 +118,8 @@ export function BriefPage({
   const [contextDetailsOpen, setContextDetailsOpen] = useState(false);
   const [nationalDetailsOpen, setNationalDetailsOpen] = useState(false);
   const printDisclosureState = useRef<ReturnType<typeof createBriefPrintDisclosureState> | null>(null);
+  const presentRef = useRef<HTMLAnchorElement>(null);
+  const location = useLocation();
   const {
     status,
     bundle,
@@ -152,6 +156,11 @@ export function BriefPage({
   }, [bundle]);
 
   const { brief, staleSelectedDataRequestCount } = usePlanningBrief();
+
+  // Leaving boardroom mode returns focus to the control that opened it.
+  useEffect(() => {
+    if (isBoardroomReturn(location.state)) presentRef.current?.focus();
+  }, [location.key, location.state]);
 
   if (!bundle || !brief) return null;
 
@@ -191,6 +200,18 @@ export function BriefPage({
         {/* Sticky Export & AI Command Dock */}
         <div className="brief-dock brief-export-actions" role="toolbar" aria-label="Brief export and AI actions">
           <button type="button" className="button" onClick={printBrief}>Print / save PDF</button>
+          <Link
+            ref={presentRef}
+            className="button secondary"
+            to="/brief/present"
+            title="Present this Brief full screen, one section at a time"
+            onClick={event => {
+              // A plain click presents here; a modified click opens a new tab and leaves this one as it is.
+              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) enterFullscreen(document);
+            }}
+          >
+            Present
+          </Link>
           <BriefJsonExport brief={brief} />
           <AiHandoff
             brief={brief}

@@ -245,7 +245,7 @@ export function buildBoardroomDeck(input: BoardroomDeckInput): BoardroomDeck {
       items: preview.map(record => ({
         label: record.label,
         value: formatLocalContextValue(record),
-        detail: `${record.geography_name} · ${record.source_agency} · ${record.source_release_vintage} · Published uncertainty: ${formatPublishedLocalContextUncertainty(record)}`
+        detail: `${record.source_agency} · ${record.source_release_vintage} · Published uncertainty: ${formatPublishedLocalContextUncertainty(record)}`
       })),
       note: `${included.length} reviewed context ${recordWord} included in this Brief. These statewide West Virginia indicators inform implementation planning; they do not estimate state Long COVID prevalence, modify national burden, or prove savings.` +
         (included.length > preview.length

@@ -25,6 +25,7 @@ export function pageTitleForPath(path: string): string {
   if (path === "/pilot") return "Strategy Lab | Diagnostic Odyssey";
   if (path === "/data-requests") return "Data requests | Diagnostic Odyssey";
   if (path === "/brief") return "Planning Brief | Diagnostic Odyssey";
+  if (path === "/brief/present") return "Present · Planning Brief | Diagnostic Odyssey";
   if (path === "/evidence") return "Intervention Evidence & Limits | Diagnostic Odyssey";
   if (path === "/synthesis") return "Evidence Synthesis Workbench | Diagnostic Odyssey";
   if (path === "/map") return "County Map Preview · Local context | Diagnostic Odyssey";

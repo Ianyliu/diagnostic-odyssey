@@ -23,6 +23,8 @@ const FutureAIExperiencePage = import.meta.env.VITE_FUTURE_AI_EXPERIENCE_DEMO !=
 // Analytical tools load on demand: the county candidate and plotting code stay out of the main bundle.
 const SynthesisPage = lazy(() => import("./pages/SynthesisPage"));
 const CountyMapPage = lazy(() => import("./pages/CountyMapPage"));
+// Boardroom mode renders without the application chrome, so it sits beside the shell, not inside it.
+const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
 const toolFallback = <p className="page" role="status">Opening…</p>;
 
 export function App() {
@@ -35,6 +37,7 @@ export function App() {
           <ScenarioLibraryProvider>
           <UncertaintyLensProvider>
           <Routes>
+            <Route path="brief/present" element={<Suspense fallback={toolFallback}><BoardroomPage /></Suspense>} />
             <Route element={<AppShell advisorAvailable={advisorAvailable} />}>
               <Route index element={<OverviewPage advisorAvailable={advisorAvailable} />} />
               <Route path="burden" element={<BurdenPage />} />
