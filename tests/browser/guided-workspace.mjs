@@ -298,6 +298,24 @@ await check("extreme headline values retain every digit at 320px", async () => {
     assert.ok(await headline.evaluate(el => {const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;}));
   }
 });
+await check("restoring an older scenario retains its revision in the workspace and presentation", async () => {
+  const page = await pageAt("/pilot#pilot-saved", 1024);
+  await page.getByLabel("Name for a new saved scenario").fill("Revision regression");
+  await page.getByRole("button", {name: "Save as new scenario", exact: true}).click();
+  await page.getByText("Saved as a new scenario.", {exact: true}).waitFor();
+  await page.locator("#pilot-capacity").fill("4000");
+  await page.getByRole("button", {name: "Save new version of Revision regression", exact: true}).click();
+  await page.getByText(/Saved version 2 of Revision regression/).waitFor();
+  await page.locator(".saved-version-list > li").last().getByRole("button", {name: "Restore", exact: true}).click();
+  await page.getByText(/Restored. Results were recalculated/).waitFor();
+  assert.equal(await page.locator("#pilot-capacity").inputValue(), "3000");
+  assert.match(await page.locator(".saved-scenarios-status").textContent(), /Revision regression · v1 · saved/);
+  assert.match(await page.locator(".workspace-context .is-assumption").textContent(), /Revision regression · v1/);
+  await navigateWorkspace(page, "Planning Brief");
+  await page.getByRole("link", {name: "Present", exact: true}).click();
+  await page.locator(".boardroom-slide h1").waitFor();
+  assert.match(await page.locator(".boardroom-footer-facts").textContent(), /Revision regression · v1/);
+});
 await browser.close();
 console.log(JSON.stringify({results, errors}));
 if (errors.length || results.some(row => row.status !== "PASS")) process.exitCode = 1;
