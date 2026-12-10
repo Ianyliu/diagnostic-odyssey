@@ -358,7 +358,7 @@ def build(output: Path) -> Path:
         "sources": sources + [boundary_source, adjacency_source],
         "limitations": [
             "Unreviewed candidate: not part of the reviewed release and excluded from the Planning Brief and every export.",
-            "CDC PLACES values are model-based small-area estimates for all adults. They are not Long COVID prevalence, burden or cost, and neighbouring counties can look alike partly because the model shares information across areas.",
+            "CDC PLACES values are model-based small-area estimates for the population stated in each indicator definition. They are not Long COVID prevalence, burden or cost, and neighbouring counties can look alike partly because the model shares information across areas.",
             "County estimates carry wide intervals; small counties can differ by chance alone.",
             "Boundaries are generalized for display; contiguity comes from the Census County Adjacency File, within the state only.",
         ],

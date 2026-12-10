@@ -144,7 +144,7 @@ export function CountyMapPage() {
       <div className="caution county-map-boundary" role="note">
         <strong>Unreviewed candidate preview.</strong>
         <span>
-          These are CDC PLACES model-based estimates for all adults, copied with their published limits. They are not
+          These CDC PLACES model-based estimates use the population stated in each indicator definition and include their published limits. They are not
           Long COVID prevalence, burden or cost, are not part of the reviewed release, and never enter the Planning
           Brief or any export. The reviewed statewide indicators are on <Link to="/local-context">02 Local context</Link>.
         </span>
@@ -370,7 +370,7 @@ export function CountyMapPage() {
         <summary>Sources, method and limits</summary>
         <ul className="atlas-compact-list">
           {candidate.limitations.map(item => <li key={item}>{item}</li>)}
-          <li>Neighbours are counties sharing a border; each county is compared with the plain average of its neighbours (row-standardized contiguity).</li>
+          <li>The Census County Adjacency File defines neighbours within West Virginia. Each county is compared with the average of its neighbours.</li>
           <li>Local clusters use a two-sided conditional permutation test at p ≤ 0.05. The tests across {candidate.geography.county_count} counties are unadjusted, so some flags can occur by chance.</li>
         </ul>
         <p>Candidate <code>{candidate.manifest.artifact_version}</code>, retrieved {candidate.manifest.generated_at}.</p>
