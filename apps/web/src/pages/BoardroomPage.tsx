@@ -1,17 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { splitRangeUnit, useUncertaintyLens } from "../components/UncertaintyLens";
 import { useArtifact } from "../data/ArtifactContext";
 import {
   buildBoardroomDeck,
   describeEpistemicState,
   describeSlideEyebrow,
+  findSlideIndex,
   type BoardroomDeck,
   type BoardroomSlide,
   type SlideRole
 } from "../data/boardroomDeck";
 import { isFullscreenAvailable, leaveFullscreen, toggleFullscreen } from "../data/boardroomFullscreen";
-import { BOARDROOM_RETURN_STATE, boardroomKeyAction } from "../data/boardroomKeys";
+import {
+  BOARDROOM_KEY_HELP,
+  BOARDROOM_RETURN_STATE,
+  boardroomKeyAction,
+  boardroomTouchAction
+} from "../data/boardroomKeys";
 import { describeBriefDecisionState } from "../data/briefDecisionState";
 import { buildVerifiedNationalBriefSection } from "../data/planningInsights";
 import { useScenarioLibrary } from "../data/ScenarioLibraryContext";
@@ -31,7 +38,35 @@ const ROLE_STATUS_CLASS: Record<SlideRole, string> = {
 
 const CONTROLS_IDLE_MS = 3000;
 
-function SlideBody({ slide }: { slide: BoardroomSlide }) {
+type Overlay = "overview" | "help" | null;
+
+/** The slide named in the address, so a reload keeps the place. */
+function initialSlideIndex(deck: BoardroomDeck): number {
+  const id = decodeURIComponent(window.location.hash.slice(1));
+  return id ? findSlideIndex(deck, id) : 0;
+}
+
+function FigureValue({ slide, lensOn }: { slide: Extract<BoardroomSlide, { kind: "figure" }>; lensOn: boolean }) {
+  // With the uncertainty lens on, the published interval leads and the point estimate follows.
+  // Both are always on the slide; the lens only changes which one is larger.
+  if (lensOn && slide.range) {
+    const [numbers, unit] = splitRangeUnit(slide.range);
+    return (
+      <div className="boardroom-figure is-lens">
+        <p className="boardroom-value is-range">{numbers}{unit && <span className="boardroom-unit"> {unit}</span>}</p>
+        <p className="boardroom-interval">{slide.interval} · point estimate {slide.value}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="boardroom-figure">
+      <p className="boardroom-value">{slide.value}</p>
+      <p className="boardroom-interval">{slide.interval ?? "No published interval"}</p>
+    </div>
+  );
+}
+
+function SlideBody({ slide, lensOn }: { slide: BoardroomSlide; lensOn: boolean }) {
   switch (slide.kind) {
     case "title":
       return (
@@ -59,10 +94,7 @@ function SlideBody({ slide }: { slide: BoardroomSlide }) {
     case "figure":
       return (
         <>
-          <div className="boardroom-figure">
-            <p className="boardroom-value">{slide.value}</p>
-            <p className="boardroom-interval">{slide.interval ?? "No published interval"}</p>
-          </div>
+          <FigureValue slide={slide} lensOn={lensOn} />
           <p className="boardroom-boundary">{slide.boundary}</p>
           <p className="boardroom-note">{slide.note}</p>
           <p className="boardroom-source">{slide.sourceLabel}</p>
@@ -105,10 +137,15 @@ function SlideBody({ slide }: { slide: BoardroomSlide }) {
 
 function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
   const navigate = useNavigate();
-  const [index, setIndex] = useState(0);
+  const lens = useUncertaintyLens();
+  const [index, setIndex] = useState(() => initialSlideIndex(deck));
+  const [overlay, setOverlay] = useState<Overlay>(null);
   const [idle, setIdle] = useState(false);
   const [fullscreen, setFullscreen] = useState(() => document.fullscreenElement !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const overviewRef = useRef<HTMLDialogElement>(null);
+  const helpRef = useRef<HTMLDialogElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
   const idleTimer = useRef<number | undefined>(undefined);
   const total = deck.slides.length;
   const current = Math.min(index, total - 1);
@@ -125,13 +162,34 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
     document.title = pageTitleForPath("/brief/present");
   }, []);
 
+  // Keep the place in the address by slide id, not position, so a deck that gains or loses a
+  // conditional slide still opens on the same section. Replace, never push: Back leaves the deck.
+  useEffect(() => {
+    const url = `${window.location.pathname}${window.location.search}#${encodeURIComponent(slide.id)}`;
+    window.history.replaceState(window.history.state, "", url);
+  }, [slide.id]);
+
+  // Overlays are modal dialogs; the browser traps focus inside and closes them on Esc.
+  useEffect(() => {
+    for (const [name, dialog] of [["overview", overviewRef.current], ["help", helpRef.current]] as const) {
+      if (!dialog) continue;
+      if (overlay === name && !dialog.open) {
+        if (typeof dialog.showModal === "function") dialog.showModal();
+        else dialog.setAttribute("open", "");
+        if (name === "overview") dialog.querySelector<HTMLButtonElement>("[aria-current='step']")?.focus();
+      } else if (overlay !== name && dialog.open) {
+        dialog.close();
+      }
+    }
+  }, [overlay]);
+
   // Reading starts at the top of each slide: move focus to its heading, unless the presenter is
   // driving the deck from an on-screen control that is still usable.
   useEffect(() => {
     const active = document.activeElement;
     const onLiveControl = active instanceof HTMLElement && active.closest(".boardroom-controls") !== null &&
       !(active instanceof HTMLButtonElement && active.disabled);
-    if (!onLiveControl) headingRef.current?.focus({ preventScroll: true });
+    if (!onLiveControl && !overviewRef.current?.open) headingRef.current?.focus({ preventScroll: true });
   }, [slide.id]);
 
   useEffect(() => {
@@ -156,6 +214,9 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
     if (event.defaultPrevented || target.closest("input, textarea, select, [contenteditable='true']")) return;
+    // An open panel handles its own keys, including Esc, which closes it rather than the deck. Ask
+    // the dialogs themselves: the browser closes one on Esc before React state catches up.
+    if (overviewRef.current?.open || helpRef.current?.open) return;
     const action = boardroomKeyAction(event, target.closest("button, a") !== null);
     if (!action) return;
     event.preventDefault();
@@ -164,7 +225,42 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
     else if (action === "first") goTo(0);
     else if (action === "last") goTo(total - 1);
     else if (action === "fullscreen") toggleFullscreen(document);
+    else if (action === "overview") setOverlay("overview");
+    else if (action === "help") setOverlay("help");
+    else if (action === "lens") lens.toggle();
     else if (action === "exit") exit();
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    touchStart.current = event.pointerType === "touch" ? { x: event.clientX, y: event.clientY } : null;
+  };
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || event.pointerType !== "touch" || overviewRef.current?.open || helpRef.current?.open) return;
+    if ((event.target as HTMLElement).closest("a, button, dialog")) return;
+    const action = boardroomTouchAction({
+      dx: event.clientX - start.x, dy: event.clientY - start.y, x: event.clientX, width: window.innerWidth
+    });
+    if (action === "next") goTo(current + 1);
+    else if (action === "previous") goTo(current - 1);
+  };
+
+  const closeOverlay = () => setOverlay(null);
+  // A dialog's close event arrives after the fact; it must not close a panel opened since.
+  const onDialogClosed = (name: Exclude<Overlay, null>) => () => setOverlay(current => (current === name ? null : current));
+  const jumpTo = (target: number) => {
+    goTo(target);
+    setOverlay(null);
+  };
+  const moveInOverview = (event: KeyboardEvent<HTMLOListElement>) => {
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const step = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1
+      : event.key === "ArrowUp" || event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0 || at === -1) return;
+    event.preventDefault();
+    buttons[Math.max(0, Math.min(buttons.length - 1, at + step))]?.focus();
   };
 
   const position = `Slide ${current + 1} of ${total}`;
@@ -177,6 +273,8 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
       tabIndex={-1}
       onKeyDown={onKeyDown}
       onPointerMove={wake}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
       onFocus={wake}
     >
       <div className="boardroom-viewport">
@@ -195,7 +293,7 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
               {continuation && <span className="boardroom-continuation">{continuation}</span>}
             </h1>
             <div className="boardroom-body">
-              <SlideBody slide={slide} />
+              <SlideBody slide={slide} lensOn={lens.on} />
             </div>
           </section>
           <footer className="boardroom-footer">
@@ -218,15 +316,60 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
         <button type="button" className="boardroom-control" onClick={() => goTo(current + 1)} disabled={current === total - 1}>
           Next <span aria-hidden="true">→</span>
         </button>
+        <button type="button" className="boardroom-control" aria-haspopup="dialog" onClick={() => setOverlay("overview")}>
+          Slides
+        </button>
+        <button type="button" className="boardroom-control" aria-pressed={lens.on} onClick={lens.toggle}>
+          Uncertainty
+        </button>
         {fullscreenAvailable && (
           <button type="button" className="boardroom-control" aria-pressed={fullscreen} onClick={() => toggleFullscreen(document)}>
             Full screen
           </button>
         )}
+        <button type="button" className="boardroom-control" aria-haspopup="dialog" aria-label="Keyboard help" onClick={() => setOverlay("help")}>
+          ?
+        </button>
         <Link className="boardroom-control is-exit" to="/brief" state={BOARDROOM_RETURN_STATE} onClick={() => leaveFullscreen(document)}>
           Exit to the Brief
         </Link>
       </nav>
+
+      <dialog ref={overviewRef} className="boardroom-dialog" aria-labelledby="boardroom-overview-title" onClose={onDialogClosed("overview")}>
+        <div className="boardroom-dialog-head">
+          <h2 id="boardroom-overview-title">All slides</h2>
+          <button type="button" className="boardroom-control" onClick={closeOverlay}>Close</button>
+        </div>
+        <ol className="boardroom-overview" onKeyDown={moveInOverview}>
+          {deck.slides.map((item, itemIndex) => (
+            <li key={item.id}>
+              <button type="button" aria-current={itemIndex === current ? "step" : undefined} onClick={() => jumpTo(itemIndex)}>
+                <span className="boardroom-overview-number" aria-hidden="true">{itemIndex + 1}</span>
+                <span className="boardroom-overview-eyebrow">{describeSlideEyebrow(item)}</span>
+                <span className="boardroom-overview-title">
+                  {item.title}{item.pages > 1 ? ` (${item.page} of ${item.pages})` : ""}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </dialog>
+
+      <dialog ref={helpRef} className="boardroom-dialog is-help" aria-labelledby="boardroom-help-title" onClose={onDialogClosed("help")}>
+        <div className="boardroom-dialog-head">
+          <h2 id="boardroom-help-title">Presenting the Brief</h2>
+          <button type="button" className="boardroom-control" onClick={closeOverlay}>Close</button>
+        </div>
+        <dl className="boardroom-keys">
+          {BOARDROOM_KEY_HELP.map(entry => <div key={entry.action}><dt><kbd>{entry.keys}</kbd></dt><dd>{entry.action}</dd></div>)}
+        </dl>
+        <ul className="boardroom-help-notes">
+          <li>In browser full screen, the first Esc leaves full screen and the second leaves the presentation.</li>
+          <li>On a touch screen, swipe sideways or tap near the left or right edge.</li>
+          <li>The address keeps your place on reload. Anyone else who opens it sees the Brief from their own workspace, which may differ from yours.</li>
+          <li>Slides are not printed. To hand out the Brief, use Print / save PDF or the JSON companion on the Planning Brief.</li>
+        </ul>
+      </dialog>
 
       <p className="sr-only" aria-live="polite">{`${position}: ${slide.title}${continuation}`}</p>
     </main>

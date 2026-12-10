@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { enterFullscreen, isFullscreenAvailable, leaveFullscreen, toggleFullscreen, type FullscreenDocument } from "../src/data/boardroomFullscreen.ts";
-import { boardroomKeyAction, isBoardroomReturn, BOARDROOM_RETURN_STATE, type BoardroomKeyEvent } from "../src/data/boardroomKeys.ts";
+import {
+  BOARDROOM_KEY_HELP,
+  BOARDROOM_RETURN_STATE,
+  boardroomKeyAction,
+  boardroomTouchAction,
+  isBoardroomReturn,
+  type BoardroomKeyEvent
+} from "../src/data/boardroomKeys.ts";
 import { pageTitleForPath } from "../src/data/workspaceNavigation.ts";
 
 const readSource = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -119,4 +126,44 @@ test("the Permissions-Policy header leaves fullscreen to its same-origin default
   const policy = vercel.headers.flatMap(rule => rule.headers).find(header => header.key === "Permissions-Policy");
   assert.ok(policy);
   assert.doesNotMatch(policy.value, /fullscreen=\(\)/);
+});
+
+test("presenter aids: overview, help and lens keys, touch gestures, and a help list that matches the bindings", () => {
+  assert.equal(boardroomKeyAction(press("g"), false), "overview");
+  assert.equal(boardroomKeyAction(press("G", { shiftKey: true }), false), "overview");
+  assert.equal(boardroomKeyAction(press("?", { shiftKey: true }), false), "help");
+  assert.equal(boardroomKeyAction(press("u"), false), "lens");
+  assert.equal(boardroomKeyAction(press("g", { ctrlKey: true }), false), null);
+  const helpKeys = BOARDROOM_KEY_HELP.map(entry => entry.keys).join(" ");
+  for (const key of ["Page Down", "Page Up", "Shift+Space", "Home", "End", "G", "U", "F", "?", "Esc"]) {
+    assert.ok(helpKeys.includes(key), key);
+  }
+
+  const width = 1000;
+  assert.equal(boardroomTouchAction({ dx: -120, dy: 10, x: 400, width }), "next");
+  assert.equal(boardroomTouchAction({ dx: 120, dy: -20, x: 600, width }), "previous");
+  assert.equal(boardroomTouchAction({ dx: -80, dy: 200, x: 500, width }), null, "a vertical scroll is not a swipe");
+  assert.equal(boardroomTouchAction({ dx: -30, dy: 0, x: 500, width }), null, "too short to be a swipe");
+  assert.equal(boardroomTouchAction({ dx: 2, dy: 3, x: 950, width }), "next");
+  assert.equal(boardroomTouchAction({ dx: 0, dy: 0, x: 50, width }), "previous");
+  assert.equal(boardroomTouchAction({ dx: 0, dy: 0, x: 500, width }), null, "a tap in the middle does nothing");
+});
+
+test("the place is kept in the address by slide id, overlays are modal dialogs, and the lens keeps both numbers on screen", () => {
+  const page = readSource("../src/pages/BoardroomPage.tsx");
+  assert.match(page, /window\.history\.replaceState\(window\.history\.state, "", url\)/);
+  assert.match(page, /#\$\{encodeURIComponent\(slide\.id\)\}/);
+  assert.match(page, /findSlideIndex\(deck, id\)/);
+  assert.doesNotMatch(page, /history\.pushState/);
+  assert.match(page, /dialog\.showModal\(\)/);
+  assert.match(page, /aria-labelledby="boardroom-overview-title"/);
+  assert.match(page, /aria-labelledby="boardroom-help-title"/);
+  assert.match(page, /if \(overviewRef\.current\?\.open \|\| helpRef\.current\?\.open\) return;/);
+  assert.match(page, /setOverlay\(current => \(current === name \? null : current\)\)/);
+  assert.match(page, /Anyone else who opens it sees the Brief from their own workspace/);
+  assert.match(page, /the first Esc leaves full screen and the second leaves the presentation/);
+  // Lens on: the interval leads, and the point estimate is still stated.
+  assert.match(page, /\{slide\.interval\} · point estimate \{slide\.value\}/);
+  assert.match(page, /useUncertaintyLens\(\)/);
+  assert.match(readSource("../src/pages/BoardroomPage.css"), /touch-action: pan-y/);
 });
