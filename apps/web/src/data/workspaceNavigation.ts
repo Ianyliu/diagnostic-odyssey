@@ -7,7 +7,8 @@ export const workspaceStages = [
 ] as const;
 
 export function workspaceStageForPath(path: string): string | null {
-  if (path === "/evidence" || path.startsWith("/burden")) return "/burden";
+  if (path === "/evidence" || path === "/synthesis" || path.startsWith("/burden")) return "/burden";
+  if (path === "/map") return "/local-context";
   if (path === "/data-requests") return null;
   if (path.startsWith("/concept/") || path === "/advisor") return null;
   return workspaceStages.find(stage => stage.to === path)?.to ?? null;
@@ -25,6 +26,8 @@ export function pageTitleForPath(path: string): string {
   if (path === "/data-requests") return "Data requests | Diagnostic Odyssey";
   if (path === "/brief") return "Planning Brief | Diagnostic Odyssey";
   if (path === "/evidence") return "Intervention Evidence & Limits | Diagnostic Odyssey";
+  if (path === "/synthesis") return "Evidence Synthesis Workbench | Diagnostic Odyssey";
+  if (path === "/map") return "County Map Preview · Local context | Diagnostic Odyssey";
   if (path === "/advisor" || path === "/concept/future-ai") return "Strategy AI Studio | Diagnostic Odyssey";
   return "Diagnostic Odyssey";
 }

@@ -14,6 +14,8 @@ import { getBurdenScaleDomain } from "../data/metricGeometry";
 import { DetailDrawer } from "./DetailDrawer";
 import { DistributionSummaryText } from "./DistributionSummaryText";
 import { MetricVisual } from "./MetricVisual";
+import { ProvenanceGraph } from "./ProvenanceGraph";
+import { EstimateFigure } from "./UncertaintyLens";
 
 function EstimateIntervalText({ estimate }: { estimate: Estimate }) {
   if (!canExportEstimate(estimate)) return null;
@@ -43,6 +45,8 @@ export function EstimateProvenanceDetails({ estimate: activeEstimate }: { estima
         </strong>
         {released && <span>{formatEstimateInterval(activeEstimate)}</span>}
       </div>
+
+      <ProvenanceGraph estimate={activeEstimate} />
 
       <dl className="atlas-drawer-list">
         <div>
@@ -173,7 +177,9 @@ export function BurdenMeasureList({
                 <div className="atlas-measure-figure">
                   {canDisplayDistributionSummary(estimate)
                     ? <DistributionSummaryText estimate={estimate} />
-                    : reviewed || estimate.value === null ? formatEstimateValue(estimate) : "Not released"}
+                    : reviewed
+                      ? <EstimateFigure estimate={estimate} point={formatEstimateValue(estimate)} />
+                      : estimate.value === null ? formatEstimateValue(estimate) : "Not released"}
                 </div>
                 <EstimateIntervalText estimate={estimate} />
                 {!reviewed && (

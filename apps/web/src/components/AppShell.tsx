@@ -10,6 +10,8 @@ import { displayBuildProvenance, type BuildProvenance } from "../data/buildProve
 import { useArtifact } from "../data/ArtifactContext";
 import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
 import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
+import { CommandPalette } from "./CommandPalette";
+import { UncertaintyLensToggle } from "./UncertaintyLens";
 
 /** Replaced with a validated Git checkout identity by Vite at build time. */
 declare const __DO_BUILD_PROVENANCE__: BuildProvenance;
@@ -163,6 +165,8 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
           </nav>
 
           <div id="workspace-tools" className={"header-controls" + (menuOpen ? " open" : "")}>
+            <CommandPalette advisorAvailable={advisorAvailable} onOpenRoadmap={() => openEdition()} />
+            <UncertaintyLensToggle />
             {advisorAvailable && <Link
               to="/advisor"
               className={"header-ai-pill" + (advisorActive ? " active" : "")}
@@ -221,6 +225,8 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
             <Link to="/">Overview</Link>
             <Link to="/evidence">Evidence</Link>
             <Link to="/data-requests">Data requests</Link>
+            <Link to="/synthesis">Synthesis</Link>
+            <Link to="/map">County map</Link>
             {advisorAvailable && <Link to="/advisor">Strategy AI</Link>}
           </nav>
           <div className="footer-meta">

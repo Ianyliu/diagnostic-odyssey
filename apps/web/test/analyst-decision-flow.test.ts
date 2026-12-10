@@ -64,7 +64,7 @@ test("session-only workspace state is disclosed on every workspace route without
   const strip = readSource("../src/components/WorkspaceContextStrip.tsx");
   assert.match(shell, /const isWorkspaceRoute = location\.pathname !== "\/"/);
   assert.match(shell, /isWorkspaceRoute && <WorkspaceContextStrip key=\{location\.pathname\} \/>/);
-  assert.match(strip, /Session only<span className="workspace-context-session-detail"> · not saved<\/span>/);
+  assert.match(strip, /<span>Session only<span className="workspace-context-session-detail"> · not saved<\/span><\/span>/);
   assert.match(strip, /cleared when the tab is reloaded or closed/);
   assert.match(strip, /it cannot be re-imported to restore a session/);
   assert.match(strip, /<Link className="text-button" to="\/brief">/);

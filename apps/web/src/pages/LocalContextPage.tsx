@@ -481,9 +481,10 @@ export function LocalContextPage() {
       )}
 
       <div className="atlas-page-footer-bar">
-        <Link className="text-button" to="/brief">
-          View selected terrain in Brief →
-        </Link>
+        <div className="atlas-linkbar">
+          <Link to="/brief">View selected terrain in Brief <span aria-hidden="true">→</span></Link>
+          <Link className="is-unavailable" to="/map">County map preview (unreviewed) <span aria-hidden="true">→</span></Link>
+        </div>
         <Link className="button" to="/pilot">
           Continue to 03 Strategy Lab →
         </Link>

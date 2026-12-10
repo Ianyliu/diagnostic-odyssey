@@ -153,6 +153,20 @@ The manual workflow is `.github/workflows/local-context-candidate.yml` (**Local 
 Candidate HRSA/ACS indicators use `release_status="preliminary"` and `context_type="contextual_indicator"`. They are not selected by the web runtime, do not populate Local Context, and cannot modify MEPS estimates or scenario arithmetic. Promotion remains an explicit later action after independent review.
 
 
+### County candidate for the map preview (unreviewed)
+
+`analysis/local_context/county_candidate.py` builds a separate, **unreviewed** county candidate for the `/map` preview. It copies, without computing or imputing anything:
+
+- CDC PLACES county estimates (crude prevalence with the published 95% confidence limits) for a fixed measure list;
+- when `CENSUS_API_KEY` is set, the four ACS Data Profile percentages already used statewide (the Census data API no longer serves keyless requests);
+- generalized TIGERweb county boundaries, pre-projected to SVG path data, and first-order contiguity from the Census County Adjacency File.
+
+```sh
+python3 analysis/local_context/county_candidate.py --output artifacts/candidates/local-context-wv-county-places-candidate-<UTC stamp>
+```
+
+The output is written under `artifacts/candidates/` with `release_status: "candidate_unreviewed"` and a `SHA256SUMS` file. The app binds to one exact candidate version in `apps/web/src/data/countyCandidate.ts` and refuses any file that is not an unreviewed candidate of that version. The candidate is imported only by the lazily loaded map page; tests assert that it never reaches the reviewed loaders, the Planning Brief, the AI handoff or any export. Promoting county data to a reviewed layer requires the same review and promotion steps as the statewide artifact, plus a decision on how model-based PLACES estimates may be described.
+
 ## Completed reviewed promotion — MEPS Typical Range Phase A
 
 The reviewed artifact at

@@ -2,7 +2,8 @@ import { validateScenario, type Scenario, type ScenarioResult } from "@diagnosti
 import { calculateScenario } from "@diagnostic-odyssey/scenario-engine";
 
 /**
- * Saved scenario library (issue #32, Phase 1), following docs/scenario-persistence-and-comparison-contract.md.
+ * Saved scenario library (issue #32, Phase 1), following the persistence and comparison contract
+ * proposed in PR #126.
  *
  * Invariants:
  *  - a version is created only by an explicit save and is immutable afterwards;
