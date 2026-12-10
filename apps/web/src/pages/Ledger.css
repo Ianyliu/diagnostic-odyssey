@@ -25,19 +25,20 @@
   gap: 12px 20px;
 }
 
+/* A reading rule, not an alert: a ruled note in the page's own ink instead of a filled box. */
 .atlas-guardrail-line {
   margin: 0;
-  padding: 10px 14px;
-  border: 1px solid var(--do-assumption-border);
-  border-radius: var(--do-radius-control);
-  background: var(--do-assumption-bg);
-  color: var(--do-text);
+  max-width: 96ch;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--do-assumption-border);
+  color: var(--do-text-muted);
   font-size: 0.84rem;
+  line-height: 1.5;
 }
+.atlas-guardrail-line strong { color: var(--do-text); }
 
 .atlas-guardrail-line.is-local-context {
-  border-color: var(--do-selection-border);
-  background: var(--do-selection-bg);
+  border-left-color: var(--do-selection-border);
 }
 
 .atlas-local-summary-strip {
@@ -417,7 +418,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 10px;
+}
+.atlas-selection-bar .text-button { min-height: 44px; }
+.atlas-selection-bar .text-button:disabled {
+  color: var(--do-text-muted);
+  text-decoration: none;
+  cursor: default;
 }
 
 .atlas-terrain-grid {
@@ -530,30 +537,13 @@
   gap: 16px;
 }
 
-.atlas-soon-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  padding: 14px 18px;
-  border: 1px dashed var(--do-gap-border);
-  border-radius: 14px;
-  background: var(--do-gap-bg);
-  font-size: 0.85rem;
-}
-
-.atlas-soon-strip span:last-child {
-  color: var(--do-text-muted);
-}
-
+/* The ledger above ends on its own rule, so the footer row adds none. */
 .atlas-page-footer-bar {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--do-border);
 }
 
 @media (max-width: 1099px) {
@@ -605,39 +595,47 @@
   }
 }
 
-.ledger-orientation {
-  margin-top: 6px;
-}
-
+/* Filters lead the row; the collapsed/expanded switch is a small option at its end. */
 .ledger-mode-row {
-  justify-content: flex-start;
+  justify-content: space-between;
 }
 
 .presentation-mode {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--do-border);
-  border-radius: 12px;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--do-text-caption);
+}
+.presentation-mode::before {
+  content: "Groups";
+  margin-right: 6px;
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+  color: var(--do-text-muted);
 }
 
 .presentation-mode button {
   min-height: 44px;
-  padding: 4px 14px;
+  padding: 4px 10px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--do-text-muted);
   font: inherit;
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.presentation-mode button[aria-pressed="true"],
-.presentation-mode button:hover {
-  background: var(--do-selection-bg);
-  color: var(--do-selection-text);
+.presentation-mode button:hover { color: var(--do-text); }
+.presentation-mode button[aria-pressed="true"] {
+  color: var(--do-text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--do-accent);
 }
 
 .ledger-group {
@@ -751,12 +749,23 @@
   min-height: 44px;
 }
 
+/* Ledger filters are lighter than real tabs: no outer capsule, and a tinted chip for the choice. */
 .ledger-mode-row .atlas-tab-bar {
   flex-wrap: wrap;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 
 .ledger-mode-row .atlas-tab {
   min-height: 44px;
+  padding-inline: 14px;
+}
+
+.ledger-mode-row .atlas-tab.is-active {
+  background: var(--do-selection-bg);
+  color: var(--do-selection-text);
+  box-shadow: inset 0 0 0 1px var(--do-selection-border);
 }
 
 @media (max-width: 600px) {

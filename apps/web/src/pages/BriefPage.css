@@ -29,19 +29,39 @@
   box-shadow: var(--do-shadow-soft);
 }
 
+/* One row of actions. The handoff disclosure still describes its button and opens the dialog;
+   it is not repeated as a line of text between the buttons. */
+.brief-dock .ai-handoff-launch { position: relative; }
+.brief-dock .ai-handoff-launch-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Options for the actions above: two quiet columns, not a second and third row of controls. */
 .brief-print-controls {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px 28px;
+  padding-inline: 14px;
+  color: var(--do-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
 }
+.brief-print-controls > :only-child { grid-column: 1 / -1; }
+.brief-print-controls small { display: block; font-size: var(--do-text-micro); }
 
 .brief-concept-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 6px 2px;
-  font-size: 0.82rem;
+  gap: 2px 14px;
 }
+.brief-concept-strip .text-button { font-size: inherit; }
 
 .brief-decision-trace {
   margin-top: 16px;
@@ -223,12 +243,11 @@
 }
 
 .brief-appendix-control {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
   gap: 8px;
-  margin-top: 12px;
-  font-size: 0.82rem;
 }
+.brief-appendix-control input { flex: none; margin-top: 3px; }
 
 .brief-burden-groups { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 20px; }
 .brief-burden-group { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 10px; }
@@ -309,6 +328,7 @@
     position: static;
     border-radius: 16px;
   }
+  .brief-print-controls { grid-template-columns: minmax(0, 1fr); }
   .brief-executive-grid,
   .brief-executive-roles,
   .brief-applied-assumptions,
