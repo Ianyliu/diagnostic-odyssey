@@ -163,6 +163,8 @@ await check("visible selections, collapsed category state and unchanged Pilot in
   assert.equal(await page.locator(":focus").getAttribute("id"), "sensitivity-title");
   await page.locator("#sensitivity").getByRole("button", {name: "Add to data requests", exact: true}).click();
   await page.getByRole("link", {name: /(?:Review unresolved data needs|Review data request)/}).first().click();
+  // Router navigation completes asynchronously, so wait for the destination before asserting on it.
+  await page.getByRole("checkbox", {name: /Include in (?:Planning )?Brief/}).waitFor();
   assert.ok(await page.getByRole("checkbox", {name: /Include in (?:Planning )?Brief/}).isVisible());
 });
 await check("collapsed report links, print completeness, exact restoration and AI dialog", async () => {
