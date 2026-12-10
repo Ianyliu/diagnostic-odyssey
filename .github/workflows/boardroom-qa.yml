@@ -1,0 +1,72 @@
+name: Boardroom Mode QA
+on:
+  pull_request:
+    paths:
+      - "apps/web/src/pages/BoardroomPage.tsx"
+      - "apps/web/src/pages/BoardroomPage.css"
+      - "apps/web/src/pages/BriefPage.tsx"
+      - "apps/web/src/data/boardroom*.ts"
+      - "apps/web/src/data/planningBriefComposition.ts"
+      - "apps/web/src/data/usePlanningBrief.ts"
+      - "apps/web/src/data/briefExecutiveHeadlines.ts"
+      - "apps/web/src/data/briefDecisionState.ts"
+      - "apps/web/src/App.tsx"
+      - "packages/ui/src/styles.css"
+      - "tests/browser/boardroom.mjs"
+      - ".github/workflows/boardroom-qa.yml"
+      - "package-lock.json"
+      - ".nvmrc"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pull requests share one group per PR, so a newer push supersedes older runs. Every other event
+  # gets a unique group per run, so no pending run is ever dropped.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  boardroom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Record exact revision
+        run: git rev-parse HEAD
+      - name: Install and build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install existing isolated browser runner
+        run: |
+          npm install --prefix /tmp/diagnostic-browser-runner --no-audit --no-fund --save-exact @playwright/test@1.64.0 axe-core@4.11.1
+          node /tmp/diagnostic-browser-runner/node_modules/playwright/cli.js install chrome
+      - name: Present the Brief by keyboard at three sizes in both themes, with axe
+        env:
+          PLAYWRIGHT_RUNNER: /tmp/diagnostic-browser-runner/package.json
+          QA_BASE_URL: http://127.0.0.1:4187
+          QA_OUTPUT: /tmp/boardroom-qa
+        run: |
+          ./node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 4187 --strictPort >/tmp/boardroom-preview.log 2>&1 &
+          for n in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4187/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:4187/ -o /dev/null
+          node tests/browser/boardroom.mjs
+      - name: Retain results, screenshots and axe reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: boardroom-qa-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            /tmp/boardroom-qa/
+            /tmp/boardroom-preview.log
+          if-no-files-found: warn

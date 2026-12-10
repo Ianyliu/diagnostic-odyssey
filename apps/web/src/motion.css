@@ -1,0 +1,90 @@
+/* Strategic Atlas deliberate landing choreography + analytical hover transitions; zero motion under reduced-motion or print. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* Chapter I deliberate 2.6s opening stagger (never a 0.5s flash) */
+  .overview-page.is-opening .atlas-hero-eyebrow {
+    animation: atlas-rise 600ms var(--do-ease-out) 0ms both;
+  }
+  .overview-page.is-opening .atlas-hero-title {
+    animation: atlas-rise 760ms var(--do-ease-out) 160ms both;
+  }
+  .overview-page.is-opening .atlas-hero-sub {
+    animation: atlas-rise 700ms var(--do-ease-out) 380ms both;
+  }
+  .overview-page.is-opening .atlas-hero-ctas {
+    animation: atlas-rise 620ms var(--do-ease-out) 580ms both;
+  }
+  .overview-page.is-opening .atlas-edition-chip {
+    animation: atlas-rise 620ms var(--do-ease-out) 760ms both;
+  }
+  .overview-page.is-opening .atlas-hero-provenance {
+    animation: atlas-rise 620ms var(--do-ease-out) 1950ms both;
+  }
+
+  /* Decorative hairline scroll progress indicator via native CSS scroll-timeline */
+  @supports (animation-timeline: scroll()) {
+    .atlas-scroll-progress {
+      transform-origin: 0 50%;
+      animation: atlas-scroll-progress auto linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  .button,
+  .atlas-lens-card,
+  .atlas-metric-row,
+  .atlas-terrain-tile,
+  .atlas-preset-card,
+  .atlas-linkbar a {
+    transition:
+      border-color var(--do-motion-fast) ease,
+      box-shadow var(--do-motion-standard) ease,
+      background-color var(--do-motion-fast) ease,
+      color var(--do-motion-fast) ease,
+      transform var(--do-motion-fast) ease;
+  }
+
+  @media (hover: hover) {
+    .atlas-lens-card:hover { transform: translateY(-2px); }
+  }
+
+  /* Restrained editorial scroll choreography via IntersectionObserver fallback */
+  [data-reveal="pending"] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  [data-reveal="visible"] {
+    opacity: 1;
+    transform: translateY(0);
+    transition: opacity var(--do-motion-enter) var(--do-ease-out), transform var(--do-motion-enter) var(--do-ease-out);
+  }
+}
+
+@keyframes atlas-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes atlas-scroll-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .overview-page *,
+  .atlas-drawer,
+  .button,
+  .atlas-lens-card,
+  .atlas-metric-row,
+  .atlas-terrain-tile,
+  [data-reveal] {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .overview-page :is(.atlas-hero-eyebrow, .atlas-hero-title, .atlas-hero-sub, .atlas-hero-ctas, .atlas-edition-chip, .atlas-hero-provenance),
+  .atlas-lens-card:hover,
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

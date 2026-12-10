@@ -45,3 +45,23 @@ export function formatRecognitionWindowDifference(
 ): string {
   return formatPlanningNumber(baselineMonths - alternativeMonths, windowDelta);
 }
+
+function participants(count: number): string {
+  return `${formatPlanningNumber(count, integer)} ${count === 1 ? "participant" : "participants"}`;
+}
+
+/**
+ * State the denominator of the program-resource requirement. The engine costs only participants
+ * served within capacity, so a capacity gap must never be read as funded, and the figure is planning
+ * expenditure rather than an impact or savings estimate.
+ */
+export function describeResourceBasis(result: ScenarioResult): string {
+  const boundary = "Analyst-modeled program expenditure, not an estimated impact or savings.";
+  if (result.intended_reach === 0) {
+    return `No participants are intended under the current reach assumption, so only fixed program cost is counted. ${boundary}`;
+  }
+  if (result.capacity_gap > 0) {
+    return `Covers the ${participants(result.reached_participants)} served within capacity, not all ${formatPlanningNumber(result.intended_reach, integer)} intended. The ${formatPlanningNumber(result.capacity_gap, integer)} beyond capacity are excluded from this figure. ${boundary}`;
+  }
+  return `Covers all ${participants(result.reached_participants)} intended, who fit within capacity. ${boundary}`;
+}

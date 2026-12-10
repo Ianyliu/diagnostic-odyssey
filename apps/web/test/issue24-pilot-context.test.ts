@@ -10,6 +10,7 @@ import {
 } from "@diagnostic-odyssey/contracts";
 import { mergeBriefLocalContext } from "../src/data/briefLocalContext.ts";
 import {
+  clearLocalContextSelection,
   createLocalContextSelectionForArtifact,
   resolveSelectedLocalContext,
   updateLocalContextSelection
@@ -21,6 +22,7 @@ import {
   selectPilotLocalContext
 } from "../src/data/pilotLocalContextSelection.ts";
 import { createPlanningScenarioDefaults } from "../src/data/planningScenarioDefaults.ts";
+import { readPilotSource } from "./helpers/pilotSource.ts";
 
 const reviewedBundlePath = fileURLToPath(new URL("../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json", import.meta.url));
 const localContextPath = fileURLToPath(new URL("../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json", import.meta.url));
@@ -39,7 +41,9 @@ const recordA = eligible[0]!;
 const recordB = eligible[1]!;
 
 test("Brief and Pilot local-context selections remain independent", () => {
-  let briefSelection = createLocalContextSelectionForArtifact(localContext);
+  const defaultSelection = createLocalContextSelectionForArtifact(localContext);
+  assert.deepEqual(defaultSelection.indicatorIds, eligible.map(record => record.indicator_id));
+  let briefSelection = clearLocalContextSelection(localContext);
   briefSelection = updateLocalContextSelection(briefSelection, localContext, recordA.indicator_id, true);
   let pilotSelection = createPilotLocalContextSelectionForArtifact(localContext);
   pilotSelection = selectPilotLocalContext(pilotSelection, localContext, recordB.indicator_id);
@@ -87,7 +91,7 @@ test("six-step decision trace source preserves current descriptive boundaries", 
   assert.equal(bundle.burden_domains.flatMap(domain => domain.measures).length, 21);
   for (const label of [
     "Released observed burden",
-    "Explicitly selected reviewed local constraint/context",
+    "Pilot-used reviewed local context (separate from Brief selections)",
     "Target pathway step",
     "Planning mechanism",
     "Measurement / data request needed",
@@ -96,7 +100,7 @@ test("six-step decision trace source preserves current descriptive boundaries", 
     assert.ok(source.includes(label));
   }
   assert.match(source, /reviewed estimates · national descriptive evidence/);
-  assert.match(source, /No explicit local constraint selected/);
+  assert.match(source, /No Pilot-specific local context chosen; Brief selections remain independent/);
   assert.match(source, /Reviewed local context is loading/);
   assert.match(source, /Reviewed local context is unavailable/);
   assert.match(source, /formatPathwayStepLabel/);
@@ -112,23 +116,20 @@ test("DecisionTrace and page sources preserve independent UI semantics", () => {
   const readSource = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
   const traceComponent = readSource("../src/components/DecisionTrace.tsx");
   const localPage = readSource("../src/pages/LocalContextPage.tsx");
-  const pilotPage = readSource("../src/pages/PilotPage.tsx");
+  const pilotPage = readPilotSource();
   const briefPage = readSource("../src/pages/BriefPage.tsx");
   const context = readSource("../src/data/ArtifactContext.tsx");
   assert.match(traceComponent, /not a proven causal chain/);
   assert.match(traceComponent, /<ol>/);
-  assert.match(localPage, /Include in Planning Brief/);
-  assert.match(localPage, /Use in Pilot planning/);
-  assert.match(localPage, /Active Pilot planning context/);
-  assert.match(localPage, /Remove from Pilot/);
-  assert.match(localPage, /"Include in Planning Brief" and "Use in Pilot planning" are separate analyst choices/);
-  assert.match(localPage, /Neither changes national burden or Pilot planner numeric assumptions/);
-  assert.match(localPage, /active Pilot-used context will also appear in the Planning Brief/);
-  assert.match(pilotPage, /does not alter reach, capacity, timing, cost, pathway, or mechanism parameters/);
-  assert.match(pilotPage, /No local implementation context is currently attached/);
-  assert.match(briefPage, /mergeBriefLocalContext/);
-  assert.match(briefPage, /status status-selection pilot-used-badge">Active Pilot planning context<\/span>/);
-  assert.match(briefPage, /currentDataRequestCount={selectedDataRequests.length}/);
+  assert.match(localPage, /Include in Brief/);
+  assert.match(localPage, /Use in Strategy Lab/);
+  assert.match(localPage, /Active in Strategy Lab/);
+  assert.match(localPage, /Remove \$\{record\.label\} from Strategy Lab/);
+  assert.match(pilotPage, /context never alters numeric scenario math/);
+  assert.match(pilotPage, /No local indicator attached/);
+  assert.match(briefPage, /usePlanningBrief\(\)/);
+  assert.match(readSource("../src/data/planningBriefComposition.ts"), /mergeBriefLocalContext\(selectedLocalContext, pilotLocalContext\)/);
+  assert.match(briefPage, /status status-selection pilot-used-badge">Active in Strategy Lab<\/span>/);
   assert.match(context, /pilotLocalContextId: string \| null/);
   assert.match(context, /selectedLocalContextIds: string\[\]/);
   assert.doesNotMatch(context, /localStorage|sessionStorage/);

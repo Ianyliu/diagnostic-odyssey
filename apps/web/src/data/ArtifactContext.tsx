@@ -25,6 +25,7 @@ import {
   type PilotLocalContextSelectionState
 } from "./pilotLocalContextSelection";
 import { createPlanningScenarioDefaults } from "./planningScenarioDefaults";
+import { createPilotInputDraft, type PilotInputDraft } from "./pilotInputDraft";
 import { loadReviewedMepsArtifact } from "./reviewedArtifact";
 import { loadReviewedWvLocalContextArtifact } from "./reviewedLocalContext";
 import { isDataRequestCurrentForScenario } from "./dataRequestTemplates";
@@ -40,6 +41,8 @@ interface ArtifactState {
   selectedLocalContextIds: string[];
   selectedLocalContext: LocalContextRecord[];
   setLocalContextSelected: (indicatorId: string, selected: boolean) => void;
+  setLocalContextGroupSelected: (indicatorIds: string[], selected: boolean) => void;
+  selectAllLocalContext: () => void;
   clearSelectedLocalContext: () => void;
   pilotLocalContextId: string | null;
   pilotLocalContext: LocalContextRecord | null;
@@ -48,6 +51,8 @@ interface ArtifactState {
   scenario: Scenario | null;
   scenarioResult: ScenarioResult | null;
   setScenario: (scenario: Scenario) => void;
+  pilotInputDraft: PilotInputDraft | null;
+  setPilotInputDraft: (draft: PilotInputDraft) => void;
   analystDataRequests: DataRequest[];
   availableDataRequests: DataRequest[];
   briefDataRequestIds: string[];
@@ -55,6 +60,8 @@ interface ArtifactState {
   upsertAnalystDataRequest: (request: DataRequest) => void;
   removeAnalystDataRequest: (requestId: string) => void;
   toggleDataRequestForBrief: (requestId: string) => void;
+  selectAllDataRequestsForBrief: () => void;
+  clearDataRequestsForBrief: () => void;
   attachAcquisitionHint: (requestId: string) => boolean;
   removeAcquisitionHint: (requestId: string) => void;
 }
@@ -74,6 +81,7 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
   const [pilotLocalContextSelection, setPilotLocalContextSelection] =
     useState<PilotLocalContextSelectionState>(createEmptyPilotLocalContextSelection);
   const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [pilotInputDraft, setPilotInputDraft] = useState<PilotInputDraft | null>(null);
   const [analystDataRequests, setAnalystDataRequests] = useState<DataRequest[]>([]);
   const [briefDataRequestIds, setBriefDataRequestIds] = useState<string[]>([]);
 
@@ -81,7 +89,11 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
     try {
       const candidate = loadReviewedMepsArtifact();
       setBundle(candidate);
-      setScenario(createPlanningScenarioDefaults());
+      // Only loaded templates are preselected here; newly created requests are handled separately.
+      setBriefDataRequestIds(candidate.data_requests.map(request => request.request_id));
+      const defaults = createPlanningScenarioDefaults();
+      setScenario(defaults);
+      setPilotInputDraft(createPilotInputDraft(defaults));
       setError(null);
       setStatus("loaded");
     } catch (cause) {
@@ -146,6 +158,19 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
     );
   };
 
+  const setLocalContextGroupSelected = (indicatorIds: string[], selected: boolean) => {
+    if (localContextStatus !== "loaded" || !localContext) return;
+    setLocalContextSelection(current => indicatorIds.reduce(
+      (selection, indicatorId) => updateLocalContextSelection(selection, localContext, indicatorId, selected),
+      current
+    ));
+  };
+
+  const selectAllLocalContext = () => {
+    if (localContextStatus !== "loaded" || !localContext) return;
+    setLocalContextSelection(createLocalContextSelectionForArtifact(localContext));
+  };
+
   const clearSelectedLocalContext = () => {
     setLocalContextSelection(clearLocalContextSelection(localContext));
   };
@@ -188,6 +213,10 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
   }, [availableDataRequests, briefDataRequestIds, scenario]);
 
   const upsertAnalystDataRequest = (request: DataRequest) => {
+    // A new checkbox starts checked; refreshing an existing request preserves its choice.
+    if (!analystDataRequests.some(item => item.request_id === request.request_id)) {
+      setBriefDataRequestIds(current => current.includes(request.request_id) ? current : [...current, request.request_id]);
+    }
     setAnalystDataRequests(current => [
       ...current.filter(item => item.request_id !== request.request_id),
       request
@@ -206,6 +235,13 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
         ? current.filter(id => id !== requestId)
         : [...current, requestId]
     );
+  };
+
+  const selectAllDataRequestsForBrief = () => {
+    setBriefDataRequestIds(availableDataRequests.map(request => request.request_id));
+  };
+  const clearDataRequestsForBrief = () => {
+    setBriefDataRequestIds([]);
   };
 
   const attachAcquisitionHint = (requestId: string): boolean => {
@@ -234,6 +270,8 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
         selectedLocalContextIds,
         selectedLocalContext,
         setLocalContextSelected,
+        setLocalContextGroupSelected,
+        selectAllLocalContext,
         clearSelectedLocalContext,
         pilotLocalContextId,
         pilotLocalContext,
@@ -242,6 +280,8 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
         scenario,
         scenarioResult,
         setScenario,
+        pilotInputDraft,
+        setPilotInputDraft,
         analystDataRequests,
         availableDataRequests,
         briefDataRequestIds,
@@ -249,6 +289,8 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
         upsertAnalystDataRequest,
         removeAnalystDataRequest,
         toggleDataRequestForBrief,
+        selectAllDataRequestsForBrief,
+        clearDataRequestsForBrief,
         attachAcquisitionHint,
         removeAcquisitionHint
       }}

@@ -1,3 +1,4 @@
+import {prepareWorkspace, navigateWorkspace, setAppearance} from "./workspace-helpers.mjs";
 /* global process, console, window, document, innerWidth, innerHeight, getComputedStyle, performance, Event, MutationObserver, NodeFilter */
 import assert from "node:assert/strict";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ const playwrightVersion = require("playwright/package.json").version;
 const baseURL = process.env.QA_BASE_URL ?? "http://127.0.0.1:4175";
 const output = process.env.QA_OUTPUT ?? "/tmp/diagnostic-browser-baseline";
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const browser = await chromium.launch(process.env.QA_CHROME ? {executablePath: process.env.QA_CHROME, headless: true} : {channel: "chrome", headless: true});
 const browserVersion = browser.version();
 const filter = process.env.QA_FILTER ? new RegExp(process.env.QA_FILTER) : null;
 const matrix = [];
@@ -48,20 +49,14 @@ async function check(name, body) {
 }
 async function ready(page, path = "/") {
   await page.goto(`${baseURL}${path}`);
-  await page.locator("main h1").waitFor();
+  await page.locator("main h1").waitFor(); await prepareWorkspace(page);
   await page
     .locator("main")
     .getByText("Something went wrong", { exact: false })
     .count()
     .then((n) => assert.equal(n, 0));
 }
-async function navigate(page, name) {
-  const nav = page.getByRole("navigation", { name: "Primary navigation" });
-  if (!(await nav.isVisible()))
-    await page.getByRole("button", { name: "Menu", exact: true }).click();
-  await nav.getByRole("link", { name, exact: true }).click();
-  await page.locator("main h1").waitFor();
-}
+async function navigate(page, name) { await navigateWorkspace(page, name); }
 async function assertThemeColor(page, expectedTheme) {
   if (expectedTheme) {
     await page.waitForFunction(theme => document.documentElement.dataset.theme === theme, expectedTheme);
@@ -172,6 +167,28 @@ for (const [device, viewport] of Object.entries({
       return details;
     });
 await check(
+  "overview and burden inventory claims match 21 national and 34 statewide WV measures (SA-02)",
+  async () => {
+    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    await ready(page, "/");
+    const homeText = await page.locator("main").innerText();
+    assert.ok(homeText.includes("21"), "Overview must display 21 reviewed burden measures");
+    assert.ok(homeText.includes("34"), "Overview must display 34 local terrain indicators");
+    assert.match(homeText, /work-loss measures remain unavailable/i);
+    assert.match(homeText, /statewide West Virginia/i);
+    assert.doesNotMatch(homeText, /across county geography|and work loss/i);
+    await ready(page, "/burden");
+    const burdenText = await page.locator("main").innerText();
+    assert.ok(burdenText.includes("Admin & Care Time"), "Burden tabs must label Admin & Care Time");
+    assert.ok(!burdenText.includes("Work & Time"), "Burden tabs must not imply work-loss availability");
+    assert.ok(burdenText.includes("Work & function (unavailable)"), "Burden links must clarify Work & function gap");
+    await context.close();
+    return { homeChecked: true, burdenChecked: true };
+  },
+);
+await check(
   "history, keyboard skip link, mobile menu and anchor focus",
   async () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
@@ -197,7 +214,7 @@ await check(
     await page.goBack();
     assert.ok(page.url().endsWith("/burden"));
     await page
-      .getByRole("heading", { name: "Burden overview", exact: true })
+      .getByRole("heading", { name: "National burden overview", exact: true })
       .waitFor();
     await page.goForward();
     assert.ok(page.url().endsWith("/pilot"));
@@ -206,7 +223,7 @@ await check(
       .waitFor();
     assert.equal(await page.locator("#pilot-capacity").inputValue(), "2345");
     await page
-      .getByRole("navigation", { name: "Pilot planner sections" })
+      .getByRole("navigation", { name: "Strategy Lab sections" })
       .getByRole("link", { name: "Sensitivity", exact: true })
       .click();
     await page.waitForFunction(
@@ -240,6 +257,11 @@ await check(
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     await ready(page, "/brief");
+    const defaults = await exportBrief(page, "all-context-default");
+    assert.equal(defaults.local_context.length, 34, "eligible reviewed context is preselected");
+    await navigate(page, "Local context");
+    await page.getByRole("button", {name: "Select none", exact: true}).first().click();
+    await navigate(page, "Planning brief");
     const baseline = await exportBrief(page, "default-brief");
     snapshots.defaultBrief = baseline;
     assert.equal(baseline.burden_findings.length, 21);
@@ -263,7 +285,7 @@ await check(
     await navigate(page, "Local context");
     await page.getByRole("checkbox").filter({ visible: true }).first().check();
     await page
-      .getByRole("button", { name: /^Use .* in Pilot planning$/ })
+      .getByRole("button", { name: /^Use .* in Strategy Lab$/ })
       .first()
       .click();
     await navigate(page, "Pilot planner");
@@ -314,7 +336,8 @@ await check(
       .locator(".data-request-sheet")
       .filter({ hasText: "SESSION PLANNING REQUEST" });
     assert.equal(await request.count(), 1);
-    assert.equal(await request.getByRole("checkbox").isChecked(), false);
+    assert.equal(await request.getByRole("checkbox").isChecked(), true, "new request starts selected");
+    await request.getByRole("checkbox").uncheck();
     await request.getByRole("checkbox").check();
     await navigate(page, "Planning brief");
     const selected = await exportBrief(page, "selected-brief");
@@ -423,14 +446,14 @@ await check("appearance persistence and reduced motion opening", async () => {
   page.setDefaultTimeout(5000);
   await ready(page);
   assert.equal(
-    await page.locator(".overview-provenance.is-playing").count(),
+    await page.locator(".overview-page.is-opening").count(),
     0,
   );
-  await page.getByLabel("Appearance", { exact: true }).selectOption("dark");
+  await setAppearance(page, "dark");
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await assertThemeColor(page, "dark");
   await page.reload();
-  await page.locator("main h1").waitFor();
+  await page.locator("main h1").waitFor(); await prepareWorkspace(page);
   assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
   await assertThemeColor(page, "dark");
   await context.close();
@@ -447,6 +470,8 @@ await check("local context labels preserve native scores and exported uncertaint
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
     await ready(page, "/local-context");
+    // Explicit three-record export: default selection intentionally includes all 34.
+    await page.getByRole("button", {name: "Select none", exact: true}).first().click();
     for (const id of ids) {
       const checkbox = page.locator(`#select-local-context-${id.replace(/[^a-zA-Z0-9_-]/g, "-")}`);
       const row = page.locator(".ledger-indicator-row").filter({has: checkbox});
@@ -455,12 +480,13 @@ await check("local context labels preserve native scores and exported uncertaint
         assert.ok((await row.locator(".ledger-record-value").innerText()).startsWith(`${record.value} points`));
       }
       await checkbox.check();
-      if (id === ids[0]) await row.getByRole("button", {name: /^Use .* in Pilot planning$/}).click();
+      if (id === ids[0]) await row.getByRole("button", {name: /^Use .* in Strategy Lab$/}).click();
     }
     const localText = await page.locator("main").textContent();
     assert.ok(localText.includes("Published 90% margin of error"));
     assert.ok(!localText.includes("published_90_percent_margin_of_error"));
     await navigate(page, "Pilot planner");
+    await page.getByRole("button", {name: "Show inspector", exact: true}).click();
     assert.equal(await page.locator(".pilot-local-context-value").innerText(), "23 points");
     await navigate(page, "Planning brief");
     const values = await page.locator(".brief-local-context-value").allTextContents();
@@ -507,25 +533,30 @@ await check("browser theme color follows bootstrap, explicit preferences, system
   await assertThemeColor(page, "light");
   await page.emulateMedia({colorScheme: "dark"});
   await assertThemeColor(page, "dark");
-  await page.getByLabel("Appearance", {exact: true}).selectOption("light");
+  await setAppearance(page, "light");
   await assertThemeColor(page, "light");
   await page.emulateMedia({colorScheme: "light"});
   await page.emulateMedia({colorScheme: "dark"});
   await assertThemeColor(page, "light");
   await page.reload();
-  await page.locator("main h1").waitFor();
+  await page.locator("main h1").waitFor(); await prepareWorkspace(page);
   await assertThemeColor(page, "light");
 
   const other = await context.newPage();
   await ready(other);
-  await other.getByLabel("Appearance", {exact: true}).selectOption("dark");
+  await setAppearance(other, "dark");
   await assertThemeColor(page, "dark");
-  await other.getByLabel("Appearance", {exact: true}).selectOption("system");
+  await setAppearance(other, "system");
   await assertThemeColor(page, "dark");
   await page.emulateMedia({colorScheme: "light"});
   await assertThemeColor(page, "light");
   await context.close();
 });
+
+async function ensureExtraParamsOpen(page) {
+  const btn = page.getByRole("button", { name: /More parameters|Hide base parameters/i });
+  if (await btn.count() && await btn.getAttribute("aria-expanded") !== "true") await btn.click();
+}
 
 await check(
   "invalid numeric drafts preserve last applied scenario and JSON",
@@ -543,6 +574,7 @@ await check(
     const tiny = await exportBrief(page, "invalid-tiny-draft");
     assert.equal(tiny.scenario.input.reach, 0.25);
     await navigate(page, "Pilot planner");
+    await ensureExtraParamsOpen(page);
     await page.locator("#pilot-fixed_cost").fill("1e308");
     await page.locator("#pilot-per_participant_cost").fill("1e308");
     await page.getByText("Draft not applied", { exact: true }).waitFor();
@@ -576,6 +608,8 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
       page.on("pageerror", (error) => errors.push(String(error)));
       await ready(page, "/pilot");
       const assertScientificTokens = async (selector, scenarioLabel) => {
+        // Inspect the updated headline after bringing it into the rendered viewport.
+        if (selector.includes(".pilot-headlines") && await page.locator(".pilot-headlines").count()) await page.locator(".pilot-headlines").scrollIntoViewIfNeeded();
         const tokens = await page.locator(selector).evaluateAll((elements) => elements.flatMap(element => {
           const bounds = element.parentElement.getBoundingClientRect();
           const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -600,6 +634,7 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
         }
         return tokens;
       };
+      await ensureExtraParamsOpen(page);
       await page.locator("#pilot-fixed_cost").fill("1e308");
       assert.equal(await page.locator("#pilot-fixed_cost").getAttribute("aria-invalid"), "false");
       const assertResourceToken = async (fixedCost) => {
@@ -619,7 +654,7 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
         return token;
       };
       const scientificToken = await assertResourceToken("1e308");
-      const scientificLedgerTokens = await assertScientificTokens(".pilot-result-ledger dd", "1e308 cost Pilot");
+      const scientificLedgerTokens = await assertScientificTokens(".pilot-headlines dd, .pilot-result-ledger dd", "1e308 cost Pilot");
       for (const route of ["pilot", "brief"]) {
         if (route === "brief") await navigate(page, "Planning brief");
         const layout = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
@@ -632,10 +667,11 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
       assert.equal(brief.scenario.input.fixed_cost, 1e308);
       assert.equal(brief.scenario.result.fixed_program_cost, 1e308);
       await navigate(page, "Pilot planner");
+      await ensureExtraParamsOpen(page);
       await page.locator("#pilot-fixed_cost").fill(String(Number.MAX_VALUE));
       assert.equal(await page.locator("#pilot-fixed_cost").getAttribute("aria-invalid"), "false");
       const maxScientificToken = await assertResourceToken("Number.MAX_VALUE");
-      const maxLedgerTokens = await assertScientificTokens(".pilot-result-ledger dd", "MAX cost Pilot");
+      const maxLedgerTokens = await assertScientificTokens(".pilot-headlines dd, .pilot-result-ledger dd", "MAX cost Pilot");
       await page.screenshot({ path: `${output}/extreme-max-pilot-${width}-${theme}.png` });
       const maxLayout = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
       assert.ok(maxLayout.scroll <= maxLayout.width + 1, `MAX_VALUE resource page overflow: ${JSON.stringify(maxLayout)}`);
@@ -648,6 +684,7 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
       assert.equal(maxBrief.scenario.result.fixed_program_cost, Number.MAX_VALUE);
       layouts.push({ width, theme, scientificToken, scientificLedgerTokens, scientificBriefTokens, maxScientificToken, maxLedgerTokens, maxBriefTokens, maxLayout, maxBriefLayout });
       await navigate(page, "Pilot planner");
+      await ensureExtraParamsOpen(page);
       await page.locator("#pilot-fixed_cost").fill("1e308");
       await page.locator("#pilot-capacity").fill(String(Number.MAX_VALUE));
       assert.equal(await page.locator("#pilot-capacity").getAttribute("aria-invalid"), "false");
@@ -661,11 +698,12 @@ await check("extreme finite scenario layout and invalid sensitivity remain usabl
       assert.equal(capacityBrief.scenario.input.capacity, Number.MAX_VALUE);
       assert.equal(capacityBrief.scenario.result.reached_participants, 3000);
       await navigate(page, "Pilot planner");
+      await ensureExtraParamsOpen(page);
       for (const [key, value] of Object.entries({ fixed_cost: "0", per_participant_cost: "0", baseline_window_months: "0", alternative_window_months: "0", horizon_months: "0", reach: "100", eligible_population: String(Number.MAX_VALUE) })) {
         await page.locator(`#pilot-${key}`).fill(value);
       }
       assert.equal(await page.getByText("Draft not applied", { exact: true }).count(), 0);
-      const maxReachedPilotTokens = await assertScientificTokens(".pilot-result-ledger dd", "MAX reached Pilot");
+      const maxReachedPilotTokens = await assertScientificTokens(".pilot-headlines dd, .pilot-result-ledger dd", "MAX reached Pilot");
       const maxReachedPilotLayout = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
       assert.ok(maxReachedPilotLayout.scroll <= maxReachedPilotLayout.width + 1, `MAX reached Pilot overflow: ${JSON.stringify(maxReachedPilotLayout)}`);
       await page.screenshot({ path: `${output}/extreme-max-reached-pilot-${width}-${theme}.png` });
@@ -833,17 +871,17 @@ await check(
     page.setDefaultTimeout(5000);
     await ready(page);
     assert.equal(
-      await page.locator(".overview-provenance.is-playing").count(),
+      await page.locator(".overview-page.is-opening").count(),
       1,
     );
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.waitForFunction(
-      () => !document.querySelector(".overview-provenance.is-playing"),
+      () => !document.querySelector(".overview-page.is-opening"),
     );
     await page.reload();
-    await page.locator("main h1").waitFor();
+    await page.locator("main h1").waitFor(); await prepareWorkspace(page);
     assert.equal(
-      await page.locator(".overview-provenance.is-playing").count(),
+      await page.locator(".overview-page.is-opening").count(),
       0,
     );
     await context.close();
@@ -897,6 +935,14 @@ await check(
   },
 );
 async function tabTo(page, target, reverse = false) {
+  for (const parent of await target.locator("xpath=ancestor::details[not(@open)]").all()) {
+    if (await target.isVisible()) break;
+    const summary = parent.locator(":scope > summary");
+    if (await summary.isVisible()) {
+      await tabTo(page, summary, reverse);
+      await page.keyboard.press("Enter");
+    }
+  }
   for (let index = 0; index < 180; index++) {
     await page.keyboard.press(reverse ? "Shift+Tab" : "Tab");
     if (await target.evaluate((el) => document.activeElement === el)) return;
@@ -913,7 +959,14 @@ await check(
     });
     const page = await context.newPage();
     page.setDefaultTimeout(5000);
-    await ready(page, "/local-context");
+    await page.goto(baseURL + "/local-context");
+    await page.locator(".local-ledger-page").waitFor();
+    // Keep this journey keyboard-only while clearing the new all-selected default.
+    const clearLocal = page.getByRole("button", {name: "Select none", exact: true}).first();
+    await tabTo(page, clearLocal);
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("button", {name: /Primary care shortage designations/}));
+    await page.keyboard.press("Enter");
     const selection = page
       .getByRole("checkbox")
       .filter({ visible: true })
@@ -922,14 +975,14 @@ await check(
     await page.keyboard.press("Space");
     assert.equal(await selection.isChecked(), true);
     const pilotContext = page
-      .getByRole("button", { name: /^Use .* in Pilot planning$/ })
+      .getByRole("button", { name: /^Use .* in Strategy Lab$/ })
       .first();
     await tabTo(page, pilotContext);
     await page.keyboard.press("Enter");
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
     await tabTo(
       page,
-      nav.getByRole("link", { name: "Pilot planner", exact: true }),
+      nav.getByRole("link", { name: /^(?:03\s+)?Strategy Lab$/, exact: true }),
       true,
     );
     await page.keyboard.press("Enter");
@@ -954,11 +1007,7 @@ await check(
     });
     await tabTo(page, create);
     await page.keyboard.press("Enter");
-    await tabTo(
-      page,
-      nav.getByRole("link", { name: "Data requests", exact: true }),
-      true,
-    );
+    await tabTo(page, nav.getByRole("link", {name: "Data requests", exact: true}), true);
     await page.keyboard.press("Enter");
     await page
       .getByRole("heading", {
@@ -971,12 +1020,14 @@ await check(
       .filter({ hasText: "SESSION PLANNING REQUEST" })
       .getByRole("checkbox");
     await tabTo(page, request);
-    assert.equal(await request.isChecked(), false);
+    assert.equal(await request.isChecked(), true, "new request is selected by default");
+    await page.keyboard.press("Space");
+    assert.equal(await request.isChecked(), false, "keyboard can deselect the request");
     await page.keyboard.press("Space");
     assert.equal(await request.isChecked(), true);
     await tabTo(
       page,
-      nav.getByRole("link", { name: "Planning brief", exact: true }),
+      nav.getByRole("link", { name: /^(?:04\s+)?Planning Brief$/, exact: true }),
       true,
     );
     await page.keyboard.press("Enter");
@@ -988,6 +1039,7 @@ await check(
       .waitFor();
     const exportButton = page.getByRole("button", {
       name: "Export JSON companion",
+      includeHidden: true,
     });
     await tabTo(page, exportButton);
     const download = page.waitForEvent("download");

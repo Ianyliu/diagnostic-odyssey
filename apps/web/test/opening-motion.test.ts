@@ -93,9 +93,9 @@ test("reducedMotionRequested handles state, unavailable APIs, and missing window
   assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis, "window"), originalWindow);
 });
 
-test("opening uses session storage and remains decorative", () => {
+test("opening uses session storage, settles on deliberate input, and stays decorative", () => {
   const source = readFileSync(
-    fileURLToPath(new URL("../src/pages/OpeningProvenance.tsx", import.meta.url)), "utf8"
+    fileURLToPath(new URL("../src/pages/useOpeningMotion.ts", import.meta.url)), "utf8"
   );
   const motionSource = readFileSync(
     fileURLToPath(new URL("../src/pages/openingMotion.ts", import.meta.url)), "utf8"
@@ -103,12 +103,42 @@ test("opening uses session storage and remains decorative", () => {
   assert.match(source, /sessionStorageOrNull/);
   assert.match(motionSource, /window\.sessionStorage/);
   assert.doesNotMatch(source, /localStorage/);
-  assert.match(source, /className="preview-lanes" role="group" aria-label="Evidence roles remain separate"/);
-  assert.match(source, /Reviewed evidence/);
-  assert.match(source, /Local context/);
-  assert.match(source, /Analyst assumptions/);
-  assert.doesNotMatch(source, /diagnostic-odyssey-icon\.png/);
   assert.match(source, /pointerdown/);
   assert.match(source, /keydown/);
   assert.match(source, /prefers-reduced-motion: reduce/);
+});
+
+test("Replay keeps its DOM identity so keyboard focus survives an animation restart (#130)", () => {
+  const journey = readFileSync(
+    fileURLToPath(new URL("../src/components/LandingJourney.tsx", import.meta.url)), "utf8"
+  );
+  // Only the animated SVG remounts on replay; a keyed ancestor of the button would drop focus to <body>.
+  assert.match(journey, /<svg key=\{runId\}/);
+  assert.match(journey, /className="atlas-journey-canvas" data-replay-cycle=\{runId % 2\}/);
+  assert.doesNotMatch(journey, /className="atlas-journey-canvas" key=\{runId\}/);
+  assert.doesNotMatch(journey, /<nav[^>]*key=\{runId\}/);
+  const svgEnd = journey.indexOf("</svg>");
+  const replayButton = journey.indexOf('className="preview-replay atlas-journey-replay"');
+  assert.ok(svgEnd > 0 && replayButton > svgEnd, "Replay control must sit outside the remounting SVG");
+  assert.equal(journey.match(/key=\{runId\}/g)?.length, 1);
+});
+
+test("manual replay is independent of the once-per-session flag", async () => {
+  const {canReplayOpening, OPENING_DURATION_MS} = await import("../src/pages/openingMotion.ts");
+  assert.equal(canReplayOpening(false), true);
+  assert.equal(canReplayOpening(true), false);
+  assert.ok(OPENING_DURATION_MS >= 3500 && OPENING_DURATION_MS < 5000);
+});
+
+test("first-screen hero and reduced-motion choreography stay intact", () => {
+  const overview = readFileSync(fileURLToPath(new URL("../src/pages/OverviewPage.tsx", import.meta.url)), "utf8");
+  const appShell = readFileSync(fileURLToPath(new URL("../src/components/AppShell.tsx", import.meta.url)), "utf8");
+  const motionCss = readFileSync(fileURLToPath(new URL("../src/motion.css", import.meta.url)), "utf8");
+  assert.match(overview, /useOpeningMotion\(\)/);
+  assert.match(overview, /<LandingJourney \/>/);
+  assert.match(overview, /useEditionDrawer\(\)/);
+  assert.match(appShell, /<EditionDrawer/);
+  assert.match(overview, /State indicators cannot be used to rescale national estimates/);
+  assert.match(motionCss, /@keyframes atlas-rise/);
+  assert.match(motionCss, /@media \(prefers-reduced-motion: reduce\)/);
 });

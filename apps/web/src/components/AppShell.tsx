@@ -1,30 +1,44 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
-import { useArtifact } from "../data/ArtifactContext";
+import { pageTitleForPath, workspaceStages, workspaceStageForPath } from "../data/workspaceNavigation";
+import { DisclosureProvider } from "./WorkspaceDisclosure";
+import { EditionDrawer } from "./EditionDrawer";
+import { EditionDrawerContext } from "./EditionDrawerContext";
 import { focusTarget, scrollToFragment } from "../data/fragmentNavigation";
 import { ThemeControl } from "./ThemeControl";
+import { displayBuildProvenance, type BuildProvenance } from "../data/buildProvenance";
+import { useArtifact } from "../data/ArtifactContext";
+import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
+import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
+import { CommandPalette } from "./CommandPalette";
 
-const nav = [
-  ["/", "Overview"],
-  ["/burden", "Burden"],
-  ["/local-context", "Local context"],
-  ["/pilot", "Pilot planner"],
-  ["/evidence", "Evidence"],
-  ["/data-requests", "Data requests"],
-  ["/brief", "Planning brief"]
-] as const;
+/** Replaced with a validated Git checkout identity by Vite at build time. */
+declare const __DO_BUILD_PROVENANCE__: BuildProvenance;
 
 const savedScroll = new Map<string, number>();
 
-export function AppShell() {
-  const {bundle, localContextStatus} = useArtifact();
+export function AppShell({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
   const location = useLocation();
   const navigationType = useNavigationType();
+  const { scenario, analystDataRequests } = useArtifact();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [editionOpen, setEditionOpen] = useState(false);
+  const [editionId, setEditionId] = useState<string | null>(null);
   const initialRoute = useRef(true);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const preFragmentScroll = useRef<number | null>(null);
   const lastScrollY = useRef(0);
+
+  const openEdition = useCallback((id?: string) => {
+    setEditionId(id ?? null);
+    setEditionOpen(true);
+  }, []);
+
+  const editionContextValue = useMemo(() => ({ openEdition }), [openEdition]);
+
+  useEffect(() => {
+    document.title = pageTitleForPath(location.pathname);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -73,20 +87,22 @@ export function AppShell() {
   useLayoutEffect(() => {
     const recordScroll = () => { lastScrollY.current = window.scrollY; };
     recordScroll();
-    window.addEventListener("scroll", recordScroll, {passive: true});
+    window.addEventListener("scroll", recordScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", recordScroll);
       savedScroll.set(location.key, lastScrollY.current);
     };
   }, [location.key]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setMenuOpen(false);
     const frame = requestAnimationFrame(() => {
-      if (navigationType === "POP" && savedScroll.has(location.key)) {
+      if (navigationType === "POP" && location.hash && scrollToFragment(location.hash)) {
+        // Restore fragment focus and target position instead of stale scroll when returning to a hash entry.
+      } else if (navigationType === "POP" && savedScroll.has(location.key)) {
         window.scrollTo(0, savedScroll.get(location.key) ?? 0);
       } else if (scrollToFragment(location.hash)) {
-        // Anchor focus and scrolling were handled together.
+        // Anchor focus and scrolling handled together.
       } else if (!initialRoute.current) {
         const main = document.getElementById("main-content");
         if (main) focusTarget(main);
@@ -99,67 +115,121 @@ export function AppShell() {
     };
   }, [location.key, location.hash, navigationType]);
 
-  const localContextMessage =
-    localContextStatus === "loading"
-      ? "Local implementation context · loading"
-      : localContextStatus === "loaded"
-        ? "West Virginia implementation context · reviewed state data"
-        : "Local implementation context · unavailable";
-  const approvedEvidenceCount = bundle?.evidence.filter(record => record.reviewer_status === "approved").length ?? 0;
+  const activeStage = workspaceStageForPath(location.pathname);
+  const buildIdentity = displayBuildProvenance(__DO_BUILD_PROVENANCE__);
+  const isWorkspaceRoute = location.pathname !== "/";
+  const currentRequestCount = scenario
+    ? analystDataRequests.filter(request => isDataRequestCurrentForScenario(request, scenario)).length
+    : 0;
 
   return (
+    <EditionDrawerContext.Provider value={editionContextValue}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="site-header">
         <div className="header-inner">
           <Link className="brand" to="/" aria-label="Diagnostic Odyssey, Overview">
             <span className="brand-mark" aria-hidden="true">
-              <img src="/diagnostic-odyssey-icon.png" width="192" height="192" alt="" />
+              <img src="/diagnostic-odyssey-mark.svg" width="32" height="32" alt="" />
             </span>
-            <span className="brand-copy">
-              <strong>Diagnostic Odyssey</strong>
-              <span>Evidence workspace</span>
-            </span>
+            <strong className="brand-name">Diagnostic Odyssey</strong>
           </Link>
-          <button
-            ref={menuToggle}
-            className="menu-toggle"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="primary-navigation"
-            onClick={() => setMenuOpen(open => !open)}
-          >{menuOpen ? "Close menu" : "Menu"}</button>
+
           <nav
             id="primary-navigation"
             aria-label="Primary navigation"
             className={"primary-nav" + (menuOpen ? " open" : "")}
           >
-            {nav.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === "/"} className={({isActive}) => isActive ? "active" : undefined}>
-                {label}
+            {workspaceStages.map(({ to, label }, index) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={activeStage === to ? "active" : ""}
+                onClick={() => setMenuOpen(false)}
+              >
+                <span className="atlas-stage-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span> {label}
               </NavLink>
             ))}
+            <span className="atlas-nav-divider" aria-hidden="true" />
+            <NavLink
+              to="/data-requests"
+              end
+              className="atlas-requests-link"
+              onClick={() => setMenuOpen(false)}
+            >
+              Data requests
+              {/* Decorative count: the link's accessible name stays exactly "Data requests". */}
+              {currentRequestCount > 0 && <span className="atlas-requests-count" aria-hidden="true">{currentRequestCount}</span>}
+            </NavLink>
           </nav>
-          <div className={"header-controls" + (menuOpen ? " open" : "")}>
+
+          <div id="workspace-tools" className={"header-controls" + (menuOpen ? " open" : "")}>
+            {/* Two tools only. Views and supporting tools of a stage live in the bar below; the
+                edition roadmap opens from its Scope disclosure and from search. */}
+            <CommandPalette advisorAvailable={advisorAvailable} onOpenRoadmap={() => openEdition()} />
             <ThemeControl />
           </div>
+
+          <button
+            ref={menuToggle}
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation workspace-tools"
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
         </div>
       </header>
-      <div className="prototype-strip" role="note">
-        <strong>National MEPS burden · reviewed</strong>
-        <span>{localContextMessage}</span>
-        <span>Pilot · analyst assumptions</span>
-        <span>{approvedEvidenceCount === 0
-          ? "Intervention effect · no approved record loaded"
-          : `Intervention evidence · ${approvedEvidenceCount} approved record${approvedEvidenceCount === 1 ? "" : "s"}; check scenario eligibility`}</span>
-      </div>
-      <main id="main-content" tabIndex={-1}>
-        <Outlet />
-      </main>
-      <footer>
-        <span>Diagnostic Odyssey</span>
-        <span>No PHI · no state-specific Long COVID cost · no causal ROI claim</span>
+
+      {/* Remount per route so an open session note never follows the analyst to the next page. */}
+      {isWorkspaceRoute && <WorkspaceContextStrip key={location.pathname} advisorAvailable={advisorAvailable} />}
+
+      <DisclosureProvider>
+        <main id="main-content" tabIndex={-1} data-navigation={navigationType}>
+          <Outlet />
+        </main>
+      </DisclosureProvider>
+
+      <footer className="site-footer">
+        <div className="footer-inner">
+          <div className="footer-brand">
+            <p className="footer-wordmark">
+              <img src="/diagnostic-odyssey-mark.svg" width="22" height="22" alt="" />
+              <strong>Diagnostic Odyssey</strong>
+            </p>
+            <p className="footer-statement">
+              Decision intelligence for health-care burden and cost: reviewed evidence, local context and
+              explicit assumptions, kept separate from first question to final brief.
+            </p>
+          </div>
+          <nav className="footer-links" aria-label="Supporting navigation">
+            <Link to="/">Overview</Link>
+            <Link to="/evidence">Evidence limits</Link>
+            <Link to="/data-requests">Data requests</Link>
+            <Link to="/synthesis">Synthesis</Link>
+            <Link to="/map">County map</Link>
+            {advisorAvailable && <Link to="/advisor">Strategy AI</Link>}
+          </nav>
+          <div className="footer-meta">
+            <p className="footer-meta-lines">
+              <span>Diagnostic Odyssey · Edition 01: Long COVID (U.S.) · West Virginia</span>
+              <span>Descriptive planning evidence. Not medical advice, a forecast, or a savings estimate.</span>
+            </p>
+            <small className="source-revision" aria-label="Application source revision">
+              {buildIdentity.url ? (
+                <a href={buildIdentity.url} target="_blank" rel="noopener noreferrer">{buildIdentity.label}</a>
+              ) : (
+                buildIdentity.label
+              )}
+            </small>
+          </div>
+        </div>
       </footer>
+
+      <EditionDrawer open={editionOpen} initialEditionId={editionId} onClose={() => setEditionOpen(false)} />
     </div>
+    </EditionDrawerContext.Provider>
   );
 }
