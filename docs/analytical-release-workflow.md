@@ -165,6 +165,39 @@ Candidate HRSA/ACS indicators use `release_status="preliminary"` and `context_ty
 python3 analysis/local_context/county_candidate.py --output artifacts/candidates/local-context-wv-county-places-candidate-<UTC stamp>
 ```
 
+#### Obtaining CDC PLACES data
+
+PLACES is public and needs no account or key. Dataset identifiers below were checked against the CDC open-data portal on 2026-12-10, when each was the **2025 release** (BRFSS 2023, with a few measures from BRFSS 2022). CDC replaces the contents of these identifiers at each annual release, so record the release named in the dataset title with anything you download.
+
+| Geography | Dataset id | Portal page |
+| --- | --- | --- |
+| County (long format, used here) | `swc5-untb` | <https://data.cdc.gov/d/swc5-untb> |
+| County (one row per county, one column per measure) | `i46a-9kgh` | <https://data.cdc.gov/d/i46a-9kgh> |
+| Census tract | `cwsq-ngmh` | <https://data.cdc.gov/d/cwsq-ngmh> |
+| Place (city or town) | `eav7-hnsx` | <https://data.cdc.gov/d/eav7-hnsx> |
+| ZIP Code Tabulation Area | `qnzd-25i4` | <https://data.cdc.gov/d/qnzd-25i4> |
+
+Three ways to get it, from least to most reproducible:
+
+1. **Browser.** Open the portal page, filter (for example `StateAbbr` is `WV`), then **Export → CSV**. The PLACES home page, <https://www.cdc.gov/places/>, links the data dictionary and methodology.
+2. **Query API.** Each dataset answers at `https://data.cdc.gov/resource/<id>.json` (or `.csv`). The repository's query for one state is:
+
+   ```sh
+   curl -G "https://data.cdc.gov/resource/swc5-untb.json" \
+     --data-urlencode "\$where=stateabbr='WV' AND datavaluetypeid='CrdPrv'" \
+     --data-urlencode "\$order=locationid,measureid,year" \
+     --data-urlencode "\$limit=20000"
+   ```
+
+   `datavaluetypeid` is `CrdPrv` (crude prevalence) or `AgeAdjPrv` (age-adjusted). `locationid` is the five-digit county FIPS code. The default page size is 1,000 rows, so always set `$limit`; a state has 80 rows per county (40 measures, two value types). Unauthenticated requests are rate-limited; a free application token from the portal lifts the limit but is not required and must not be committed.
+3. **The repository script** (the command below), which runs that query, adds boundaries and adjacency, and writes checksums and the retrieval time.
+
+Fields used: `data_value`, `low_confidence_limit`, `high_confidence_limit` (percent, with the published 95% limits), `measureid`, `short_question_text`, `measure`, `category`, `datasource`, `year`, `locationname`, `locationid`. A suppressed value has an empty `data_value` and a footnote in `data_value_footnote`; the script stores it as `null`.
+
+To change what the map shows, edit `PLACES_MEASURES` in the script; to change the state, extend `STATE_ABBREVIATIONS` (only West Virginia, FIPS 54, is configured). The 2025 release has no `ISOLATION` measure, so the script's entry for it is skipped; the nearest current measures are `LONELINESS` and `EMOTIONSPT`. They are different questions and were not substituted. A regenerated candidate has a new version, which must be bound explicitly in `apps/web/src/data/countyCandidate.ts`.
+
+PLACES values are model-based small-area estimates (multilevel regression and poststratification over BRFSS), not direct county survey results. Neighbouring counties share model inputs, so some spatial clustering is produced by the model. PLACES has no Long COVID measure.
+
 The output is written under `artifacts/candidates/` with `release_status: "candidate_unreviewed"` and a `SHA256SUMS` file. The app binds to one exact candidate version in `apps/web/src/data/countyCandidate.ts` and refuses any file that is not an unreviewed candidate of that version. The candidate is imported only by the lazily loaded map page; tests assert that it never reaches the reviewed loaders, the Planning Brief, the AI handoff or any export. Promoting county data to a reviewed layer requires the same review and promotion steps as the statewide artifact, plus a decision on how model-based PLACES estimates may be described.
 
 ## Completed reviewed promotion — MEPS Typical Range Phase A
