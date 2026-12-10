@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { getConditionAdapter } from "@diagnostic-odyssey/condition-adapters";
+import { describeConditionCompatibility, type CompatibilityRow } from "../data/conditionCompatibility";
 import { COVERAGE_CATALOG, type CoverageCatalogEntry } from "../data/coverageCatalog";
 import { DetailDrawer } from "./DetailDrawer";
 
@@ -6,6 +8,35 @@ interface EditionDrawerProps {
   open: boolean;
   initialEditionId?: string | null;
   onClose: () => void;
+}
+
+const COMPATIBILITY_STATE_LABEL: Record<CompatibilityRow["state"], string> = {
+  carries_over: "Carries over",
+  available: "Available",
+  unavailable: "Unavailable"
+};
+
+function CompatibilityList({ title, rows }: { title: string; rows: readonly CompatibilityRow[] }) {
+  return (
+    <div>
+      <dt>{title}</dt>
+      <dd>
+        <ul className="edition-compatibility-list">
+          {rows.map(row => (
+            <li key={row.id}>
+              <span className={`status ${row.state === "unavailable" ? "status-gap" : "status-reviewed"}`}>
+                {COMPATIBILITY_STATE_LABEL[row.state]}
+              </span>
+              <span>
+                <strong>{row.label}</strong>
+                <small>{row.note}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </div>
+  );
 }
 
 export function EditionDrawer({ open, initialEditionId = null, onClose }: EditionDrawerProps) {
@@ -20,6 +51,9 @@ export function EditionDrawer({ open, initialEditionId = null, onClose }: Editio
 
   const active: CoverageCatalogEntry =
     COVERAGE_CATALOG.find(entry => entry.id === selectedId) ?? COVERAGE_CATALOG[0]!;
+  // A planned condition edition shows exactly which modules are reused and which outputs stay unavailable (#27).
+  const plannedAdapter = active.status === "live" ? undefined : getConditionAdapter(active.id);
+  const compatibility = plannedAdapter ? describeConditionCompatibility(plannedAdapter) : null;
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex = index;
@@ -119,6 +153,12 @@ export function EditionDrawer({ open, initialEditionId = null, onClose }: Editio
             <dt>Scope</dt>
             <dd>{active.plannedScope}</dd>
           </div>
+          {compatibility && (
+            <>
+              <CompatibilityList title="Reused without change" rows={compatibility.reusableModules} />
+              <CompatibilityList title="Burden outputs" rows={compatibility.burdenOutputs} />
+            </>
+          )}
           <div>
             <dt>Scientific boundary</dt>
             <dd>{active.whyNotBorrowed}</dd>
