@@ -127,7 +127,8 @@ test("DecisionTrace and page sources preserve independent UI semantics", () => {
   assert.match(localPage, /Remove \$\{record\.label\} from Strategy Lab/);
   assert.match(pilotPage, /context never alters numeric scenario math/);
   assert.match(pilotPage, /No local indicator attached/);
-  assert.match(briefPage, /mergeBriefLocalContext/);
+  assert.match(briefPage, /usePlanningBrief\(\)/);
+  assert.match(readSource("../src/data/planningBriefComposition.ts"), /mergeBriefLocalContext\(selectedLocalContext, pilotLocalContext\)/);
   assert.match(briefPage, /status status-selection pilot-used-badge">Active in Strategy Lab<\/span>/);
   assert.match(context, /pilotLocalContextId: string \| null/);
   assert.match(context, /selectedLocalContextIds: string\[\]/);

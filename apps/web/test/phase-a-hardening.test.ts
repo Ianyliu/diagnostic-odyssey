@@ -56,9 +56,13 @@ test("JSON companion remains derived from the same gated brief object and artifa
   const brief = readSource("../src/pages/BriefPage.tsx");
   assert.match(brief, /serializeBriefJson\(brief\)/);
   assert.match(brief, /anchor\.download\s*=\s*brief\.artifact_version \+ "-planning-brief\.json"/);
-  assert.match(brief, /dataRequests: selectedDataRequests/);
-  assert.match(brief, /localContext: briefLocalContext/);
-  assert.match(brief, /withStaleSelectedDataRequestWarning/);
+  // The Brief is composed in one shared module, which the page reads through usePlanningBrief.
+  const composition = readSource("../src/data/planningBriefComposition.ts");
+  assert.match(brief, /const \{ brief, staleSelectedDataRequestCount \} = usePlanningBrief\(\)/);
+  assert.match(readSource("../src/data/usePlanningBrief.ts"), /composePlanningBrief\(\{/);
+  assert.match(composition, /dataRequests: selectedDataRequests/);
+  assert.match(composition, /localContext: briefLocalContext/);
+  assert.match(composition, /withStaleSelectedDataRequestWarning/);
 });
 
 test("shell keeps navigation and editions available at narrow widths without sticky overlap", () => {

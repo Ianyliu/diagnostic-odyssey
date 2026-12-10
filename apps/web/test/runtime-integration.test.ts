@@ -625,8 +625,10 @@ test("planning brief includes only explicitly supplied release-eligible local co
   assert.match(briefSource, /AccessibleEstimateInterval/);
   assert.match(briefSource, /aria-hidden="true"/);
   assert.match(briefSource, /sr-only/);
-  assert.match(briefSource, /localContext:\s*briefLocalContext/);
-  assert.doesNotMatch(briefSource, /localContext:\s*\[\]/);
+  const compositionSource = readSource("../src/data/planningBriefComposition.ts");
+  assert.match(briefSource, /usePlanningBrief\(\)/);
+  assert.match(compositionSource, /localContext:\s*briefLocalContext/);
+  assert.doesNotMatch(compositionSource, /localContext:\s*\[\]/);
   assert.match(briefSource, /formatLocalContextValue\(record\)/);
   assert.match(briefSource, /formatDataStateLabel\(record\.state\)/);
   assert.doesNotMatch(briefSource, /Partial data state/);

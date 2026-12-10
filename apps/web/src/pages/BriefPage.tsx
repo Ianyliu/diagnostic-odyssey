@@ -1,7 +1,7 @@
 import { formatPlanningCurrency, formatPlanningNumber, isScientificNotationText } from "../data/planningNumberFormatting.ts";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { buildPlanningBrief, serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
+import { serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import { AcquisitionGuidanceCard } from "../components/AcquisitionGuidanceCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { PlanningInsights } from "../components/PlanningInsights";
@@ -17,7 +17,7 @@ import {
   canDisplayDistributionSummary,
   type Estimate
 } from "@diagnostic-odyssey/contracts";
-import { getEvidenceParameterReadiness, getNationalBurdenReadiness } from "../data/workspaceReadiness";
+import { describeBriefDecisionState } from "../data/briefDecisionState";
 import { describeResourceBasis } from "../data/pilotDecisionPresentation.ts";
 import { DecisionTrace } from "../components/DecisionTrace";
 import { DistributionSummaryText } from "../components/DistributionSummaryText";
@@ -26,10 +26,8 @@ import {
   formatEstimateInterval,
   formatEstimateValue
 } from "../data/formatEstimateValue";
-import { mergeBriefLocalContext } from "../data/briefLocalContext";
 import { selectBriefLocalContextPreview } from "../data/briefLocalContextPreview";
 import { formatLocalContextValue } from "../data/formatLocalContextValue";
-import { deriveBriefContextWithSelectedLocalContext } from "../data/localContextSelection";
 import { formatPublishedLocalContextUncertainty } from "../data/localContextPresentation";
 import { COVERAGE_EDITION_BADGE } from "../data/coverageCatalog";
 import { PLANNING_DEFAULTS_LABEL } from "../data/planningScenarioDefaults";
@@ -39,7 +37,7 @@ import {
   getPathwayBoundaryPresentation
 } from "../data/pathwayBoundary";
 import { formatDataStateLabel } from "../data/presentationLabels";
-import { withStaleSelectedDataRequestWarning } from "../data/briefDataRequestWarnings";
+import { usePlanningBrief } from "../data/usePlanningBrief";
 import { groupBriefBurdenFindings } from "../data/briefBurdenPresentation";
 import { pilotInputFields } from "../data/pilotInputDraft";
 import { formatAppliedAssumption } from "./briefAssumptions";
@@ -125,7 +123,6 @@ export function BriefPage({
     scenarioResult,
     localContext,
     localContextStatus,
-    selectedLocalContext,
     selectedLocalContextIds,
     pilotLocalContext,
     pilotLocalContextId,
@@ -154,39 +151,12 @@ export function BriefPage({
     };
   }, [bundle]);
 
-  const brief = useMemo(() => {
-    if (!bundle) return null;
-    const estimates = bundle.burden_domains.flatMap(domain => domain.measures);
-    const briefLocalContext = mergeBriefLocalContext(selectedLocalContext, pilotLocalContext);
-    const briefContext = deriveBriefContextWithSelectedLocalContext(
-      bundle.context, localContextStatus, localContext, briefLocalContext
-    );
-    const staleSelectedDataRequestCount =
-      Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
-    const baseBrief = buildPlanningBrief({
-      context: briefContext,
-      estimates,
-      localContext: briefLocalContext,
-      scenario: scenario && scenarioResult ? { input: scenario, result: scenarioResult } : null,
-      evidence: bundle.evidence,
-      dataRequests: selectedDataRequests
-    });
-    return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
-  }, [
-    bundle, selectedLocalContext, pilotLocalContext, localContextStatus, localContext,
-    briefDataRequestIds, selectedDataRequests, scenario, scenarioResult
-  ]);
+  const { brief, staleSelectedDataRequestCount } = usePlanningBrief();
 
   if (!bundle || !brief) return null;
 
   const localContextPreview = selectBriefLocalContextPreview(brief.local_context);
   const nationalExecutive = buildVerifiedNationalBriefSection(brief, bundle);
-  const staleSelectedDataRequestCount = Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
-  const burdenReadiness = getNationalBurdenReadiness(brief.burden_findings.length);
-  const evidenceReadiness = getEvidenceParameterReadiness(
-    bundle.evidence,
-    brief.scenario?.input ?? null
-  );
   const burdenGroups = groupBriefBurdenFindings(
     bundle.burden_domains,
     brief.burden_findings
@@ -195,6 +165,12 @@ export function BriefPage({
     ? getPathwayBoundaryPresentation(brief.scenario.input)
     : null;
   const localContextAvailable = localContextStatus === "loaded" && localContext !== null;
+  const decisionState = describeBriefDecisionState({
+    brief,
+    evidence: bundle.evidence,
+    localContextAvailable,
+    selectedDataRequestCount: selectedDataRequests.length
+  });
 
   const printBrief = () => {
     executeBriefPrint(printDisclosureState.current);
@@ -304,11 +280,7 @@ export function BriefPage({
 
         <section className="brief-print-decision-state" aria-label="Decision state summary">
           <h2>Decision state</h2>
-          <div><strong>Burden estimates</strong><span>{burdenReadiness.briefStatus}</span></div>
-          <div><strong>Scenario arithmetic</strong><span>{brief.scenario ? "Planning assumptions" : "No applied scenario"}</span></div>
-          <div><strong>Evidence parameter</strong><span>{evidenceReadiness.status}</span></div>
-          <div><strong>Local context</strong><span>{brief.local_context.length > 0 ? `${brief.local_context.length} included` : localContextAvailable ? "Available, not selected" : "Not selected"}</span></div>
-          <div><strong>Data requests</strong><span>{selectedDataRequests.length > 0 ? `${selectedDataRequests.length} selected` : "None selected"}</span></div>
+          {decisionState.map(row => <div key={row.label}><strong>{row.label}</strong><span>{row.status}</span></div>)}
         </section>
 
         <article className="card brief-content atlas-memo-body" aria-label="Planning Brief document">
