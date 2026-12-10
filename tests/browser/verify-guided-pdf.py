@@ -10,7 +10,7 @@ import pdfplumber
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
 directory = Path(sys.argv[1])
 sections = [
-    "Reviewed national burden findings", "Pilot planning assumptions",
+    "Reviewed national burden findings", "Strategy Lab planning assumptions",
     "Scenario outputs", "Local implementation context",
     "Intervention-effect evidence", "What to collect next", "Interpretation boundaries",
 ]
@@ -22,7 +22,7 @@ def verify(filename: str):
         for section in sections:
             assert section in text, (filename, "Missing report section", section)
         assert "Planning insights summary" not in text, (filename, "Insights must remain opt-in")
-        assert "Analyze with AI" not in text and "Explore future AI concept" not in text, filename
+        assert "Analyze with AI" not in text and "Explore future AI concept" not in text and "Open Strategy AI Studio" not in text, filename
         clearances = []
         for index, page in enumerate(pdf.pages):
             brand = [w for w in page.extract_words() if w["text"] == "Diagnostic" and w["top"] > page.height - 80]
@@ -38,8 +38,8 @@ def verify(filename: str):
 compact, compact_text = verify("collapsed-report.pdf")
 all_context, all_context_text = verify("all-context-report.pdf")
 assert 7 <= compact["pages"] <= 8, ("Compact report unexpectedly grew", compact["pages"])
-assert all_context["pages"] > compact["pages"], ("Selected local context did not lengthen the report", compact, all_context)
-assert re.search(r"34\s+selected", all_context_text), "Full-context PDF must show all 34 selected indicators"
+assert 7 <= all_context["pages"] <= 8, ("All-34 default print should stay concise", all_context["pages"])
+assert re.search(r"34\s+reviewed context records included", all_context_text), "Compact PDF must disclose all 34 included source records"
 result = {
     "passed": True, "required_sections": sections, "optional_insights_absent": True,
     "compact": compact, "all_reviewed_context": all_context,

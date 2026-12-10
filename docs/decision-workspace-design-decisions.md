@@ -20,15 +20,15 @@ Current dependency: the reviewed West Virginia local-context artifact is state-l
 
 ### Analyst-created data requests
 
-Session-created operational data requests are **explicit opt-in to the Planning Brief**.
+Session-created operational data requests **start included in the Planning Brief** (and can be deselected). Creation is an analyst action; inclusion is a separate reversible checkbox, initially checked for new requests.
 
 Creating a request:
 - does not make it observed evidence;
-- does not automatically include it in export;
+- starts included in the Brief, can be deselected at any time, and stale requests remain excluded from export until refreshed;
 - may originate from a sensitivity finding or later from an unsupported claim/gap;
 - must preserve target question, pathway step, fields needed, likely owner, granularity/time window, rationale, and feasibility/privacy notes.
 
-The user explicitly selects **Include in Planning Brief** before a request enters the Brief.
+The **Include in Planning Brief** checkbox remains visible so the analyst can exclude any request before export.
 
 ### Claim Tester
 
@@ -45,7 +45,7 @@ Current dependency: the reviewed runtime intervention-effect evidence ledger is 
 
 Only **explicitly selected local-context records** may enter the trace.
 
-The trace should eventually show:
+The trace shows:
 1. released observed burden;
 2. analyst-selected reviewed local constraint;
 3. target pathway step;
@@ -53,11 +53,11 @@ The trace should eventually show:
 5. measurement/data request needed;
 6. strongest supported claim boundary, when reviewed evidence exists.
 
-Current dependency: PR #10 implements explicit Local Context → Planning Brief selection, but Local Context → Pilot handoff remains a separate product interaction. Do not infer a constraint merely because it is present in the local-context artifact.
+Current status: Local Context → Strategy Lab handoff is implemented via explicit **Use in Strategy Lab** selection (attaches context for interpretation and Decision Trace display without altering numeric scenario arithmetic), separately from **Include in Brief** checkbox selection. Do not infer a constraint merely because it is present in the local-context artifact.
 
 ### Scenario comparison
 
-Keep this deferred until the application has an explicit scenario save/version/restore contract. Comparison should be limited to 2–3 analyst-saved scenarios and remain descriptive; do not rank or declare a “best” scenario.
+Descriptive deterministic comparison across the three Strategy Lab presets and current active inputs is implemented in **Compare Strategies** (`apps/web/src/data/scenarioComparison.ts`) via the canonical engine; saved multi-scenario version/restore remains deferred. Comparison remains strictly descriptive; do not rank or declare a “best” scenario.
 
 ## General admission rule
 

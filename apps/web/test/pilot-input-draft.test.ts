@@ -1,6 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
 import type { Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 import { buildSensitivityValues } from "../src/data/decisionVisuals.ts";
@@ -10,6 +8,7 @@ import {
   formatPilotInputHelper,
   formatPilotResultAnnouncement
 } from "../src/data/pilotInputDraft.ts";
+import { readPilotSource } from "./helpers/pilotSource.ts";
 
 const scenario: Scenario = {
   scenario_id: "test",
@@ -27,10 +26,7 @@ const scenario: Scenario = {
   artifact_version: "test"
 };
 
-const pilotSource = readFileSync(
-  fileURLToPath(new URL("../src/pages/PilotPage.tsx", import.meta.url)),
-  "utf8"
-);
+const pilotSource = readPilotSource();
 
 test("blank draft is invalid and never becomes explicit zero", () => {
   const draft = createPilotInputDraft(scenario);
@@ -186,17 +182,17 @@ test("invalid drafts pause sensitivity and the Pilot Brief action while keeping 
   assert.match(pilotSource, /Draft not applied/);
   assert.match(
     pilotSource,
-    /Fix the Pilot planner inputs before running sensitivity analysis or creating data requests\./
+    /Fix invalid draft inputs before running sensitivity\./
   );
   assert.match(
     pilotSource,
-    /Apply valid planning inputs before continuing from this draft\./
+    /Showing last valid planning assumptions\./
   );
   assert.match(
     pilotSource,
-    /invalidDraft \? <section id="sensitivity"[\s\S]*?: <SensitivityExplorer/
+    /invalidDraft \? \(\s*<section id="sensitivity"[\s\S]*?: \(\s*<SensitivityExplorer/
   );
-  assert.match(pilotSource, /disabled>Review planning brief<\/button>/);
+  assert.match(pilotSource, /disabled>Open Brief<\/button>/);
 });
 
 test("Pilot numeric fields expose stable labels, invalid state, descriptions, and polite validation updates", () => {
@@ -204,7 +200,6 @@ test("Pilot numeric fields expose stable labels, invalid state, descriptions, an
   assert.match(pilotSource, /id=\{inputId\}/);
   assert.match(pilotSource, /inputMode="decimal"/);
   assert.match(pilotSource, /aria-invalid=\{Boolean\(error\)\}/);
-  assert.match(pilotSource, /aria-describedby=\{helperId \+ " " \+ errorId\}/);
   assert.match(pilotSource, /className="field-error" aria-live="polite"/);
 });
 

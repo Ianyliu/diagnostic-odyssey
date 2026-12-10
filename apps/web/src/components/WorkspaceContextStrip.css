@@ -1,0 +1,253 @@
+/* Stage bar: a slim, non-sticky line under the header on workspace routes. Views of the current
+   stage on the left; the view option for this page and the Scope disclosure on the right. */
+.workspace-context {
+  border-bottom: 1px solid var(--do-border);
+  background: color-mix(in srgb, var(--do-surface) 62%, var(--do-canvas));
+}
+
+.workspace-context-inner {
+  width: min(var(--do-content-width), calc(100% - 2 * var(--do-gutter)));
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* --- Views of the current stage ------------------------------------------------------------ */
+.stage-views {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px 22px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* If the views do not fit they scroll sideways; the fade says so. It falls on the end padding
+     when everything fits. */
+  padding-right: 20px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+.stage-views::-webkit-scrollbar { display: none; }
+
+.stage-view {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  color: var(--do-text-muted);
+  font-size: var(--do-text-small);
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.stage-view:hover { color: var(--do-text); }
+.stage-view:focus-visible { outline-offset: -3px; }
+
+/* The current place is marked by ink and an underline that sits on the bar's own border. */
+.stage-view.is-current {
+  color: var(--do-text);
+  font-weight: 650;
+}
+.stage-view.is-current::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--do-accent);
+}
+
+.stage-note {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--do-text);
+  font-size: var(--do-text-small);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stage-note span {
+  margin-right: 6px;
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+  color: var(--do-text-muted);
+}
+
+.stage-view-tag {
+  padding: 1px 6px;
+  border: 1px dashed var(--do-gap-border);
+  border-radius: var(--do-radius-pill);
+  color: var(--do-gap-text);
+  font-family: var(--do-font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* --- View option and scope ----------------------------------------------------------------- */
+.workspace-context-tools {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+.workspace-context .lens-toggle {
+  min-height: 32px;
+  border-color: transparent;
+  background: transparent;
+}
+.workspace-context .lens-toggle:hover { border-color: var(--do-border); }
+.workspace-context .lens-toggle.is-on {
+  border-color: var(--do-text);
+  background: var(--do-text);
+}
+
+.workspace-context-session {
+  position: relative;
+  flex: none;
+}
+
+.workspace-context-session summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px dashed var(--do-gap-border);
+  border-radius: var(--do-radius-pill);
+  color: var(--do-gap-text);
+  font-size: var(--do-text-caption);
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+}
+.workspace-context-session summary::-webkit-details-marker { display: none; }
+.workspace-context-session summary:hover,
+.workspace-context-session[open] summary {
+  border-style: solid;
+  background: var(--do-gap-bg);
+}
+.workspace-context-scope { margin-right: -3px; }
+
+.workspace-context-session-mark {
+  width: 7px;
+  height: 7px;
+  border: 1.5px dashed currentColor;
+  border-radius: 50%;
+}
+
+.workspace-context-session-panel {
+  position: absolute;
+  z-index: calc(var(--do-z-header) - 1);
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(400px, calc(100vw - 28px));
+  padding: 16px 18px;
+  display: grid;
+  gap: 8px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-card);
+  background: var(--do-surface);
+  box-shadow: var(--do-elevation-3);
+  font-size: var(--do-text-small);
+  line-height: 1.5;
+  color: var(--do-text-muted);
+}
+.workspace-context-session-panel p { margin: 0; }
+.workspace-context-session-panel strong { color: var(--do-text); }
+.workspace-context-session-panel .text-button {
+  justify-self: start;
+  padding-left: 0;
+  text-align: left;
+}
+
+.workspace-context-facts {
+  display: grid;
+  gap: 9px;
+  margin: 0 0 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--do-border);
+}
+
+.workspace-context-facts > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.workspace-context-facts dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--do-font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+  color: var(--do-text-muted);
+}
+
+/* The same role glyphs as status pills: solid = reviewed, ring = local context, hatch = assumption. */
+.workspace-context-facts dt::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.workspace-context-facts .is-edition dt { color: var(--do-journey-accent); }
+.workspace-context-facts .is-edition dt::before { display: none; }
+.workspace-context-facts .is-reviewed dt::before { background: var(--do-reviewed-text); }
+.workspace-context-facts .is-context dt::before { box-shadow: inset 0 0 0 2px var(--do-selection-text); }
+.workspace-context-facts .is-assumption dt::before {
+  border-radius: 2px;
+  background: repeating-linear-gradient(45deg, var(--do-assumption-text) 0 1.5px, transparent 1.5px 3px);
+}
+
+.workspace-context-facts dd {
+  margin: 0;
+  font-size: var(--do-text-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--do-text);
+  overflow-wrap: anywhere;
+}
+
+/* Narrower desktops: the views keep the room, the Scope label shortens to its warning. */
+@media (max-width: 1180px) {
+  .workspace-context-inner { gap: 8px 12px; }
+  .workspace-context-scope,
+  .workspace-context-session-detail { display: none; }
+}
+
+@media (max-width: 980px) {
+  .workspace-context-inner {
+    width: min(100% - 28px, var(--do-content-width));
+  }
+  .stage-views { gap: 2px 18px; }
+}
+
+@media (max-width: 760px) {
+  .workspace-context-session summary { min-height: 44px; }
+  .workspace-context .lens-toggle { min-height: 44px; }
+  .workspace-context .lens-toggle span { display: none; }
+}
+
+@media (forced-colors: active) {
+  .workspace-context-facts dt::before,
+  .workspace-context-session-mark { forced-color-adjust: none; }
+  .stage-view.is-current::after { background: Highlight; }
+}

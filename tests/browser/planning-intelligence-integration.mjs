@@ -41,19 +41,28 @@ async function canonical(page) {
 await check("all three controls coexist and optional routes remain gated", async page => {
   assert.equal(await page.getByRole("button", {name:"Analyze with AI", exact:true}).count(), 1);
   assert.match(await page.locator("#ai-handoff-launch-note").innerText(), /No live AI model or API calls/);
+  assert.equal(await page.locator(".brief-executive-summary").count(), 1, "The Brief core always owns the national executive summary");
+  assert.equal(await page.locator(".brief-executive-finding").count(), 4);
+  for (const id of ["meps24-current-long-covid-population", "meps24-gross-all-cause-spending-total", "meps24-healthcare-paperwork-time-mean", "meps24-k6-serious-distress"]) {
+    assert.match(await page.locator(".brief-executive-summary").innerText(), new RegExp(id));
+  }
+  await page.emulateMedia({media: "print"});
+  assert.equal(await page.locator(".brief-executive-summary").isVisible(), true);
+  assert.equal(await page.locator(".insights-print-summary").count(), 0, "Insights are opt-in even when enabled");
+  await page.emulateMedia({media: "screen"});
   assert.equal(await page.locator("#planning-insights-title").count() > 0, insightsEnabled);
   if (insightsEnabled) {
     assert.match(await page.locator("#planning-insights").innerText(), /no live AI inference/);
   }
-  assert.equal(await page.getByRole("link", {name:/Explore future AI concept/}).count() > 0, conceptEnabled);
+  assert.equal(await page.getByRole("link", {name:/Open Strategy AI Studio/}).count() > 0, conceptEnabled);
   assert.equal(await page.locator(".brief-concept-note").count() > 0, conceptEnabled);
   if (conceptEnabled) {
-    assert.match(await page.locator(".brief-concept-note").innerText(), /No live AI or model API calls/);
+    assert.match(await page.locator(".brief-concept-note").innerText(), /No on-site Gemini|authenticated previews/);
   }
   if (insightsEnabled) {
-    assert.equal(await page.getByRole("checkbox", {name:/Include insights summary in printed Brief/}).count(), 1);
+    assert.equal(await page.getByRole("checkbox", {name:/Include optional Planning Insights detail in printed Brief/}).count(), 1);
   } else {
-    assert.equal(await page.getByRole("checkbox", {name:/Include insights summary in printed Brief/}).count(), 0);
+    assert.equal(await page.getByRole("checkbox", {name:/Include optional Planning Insights detail in printed Brief/}).count(), 0);
   }
   await page.screenshot({path:join(output, "brief-combined.png"), fullPage:true});
 });
@@ -65,21 +74,21 @@ await check("AI handoff, optional print, and navigation do not mutate canonical 
   assert.match(await dialog.locator("#ai-handoff-intro").innerText(), /does not invoke an AI provider or consume model API tokens/);
   await dialog.getByRole("button", {name:"Close Analyze with AI"}).click();
   if (insightsEnabled) {
-    await page.getByRole("checkbox", {name:/Include insights summary in printed Brief/}).check();
+    await page.getByRole("checkbox", {name:/Include optional Planning Insights detail in printed Brief/}).check();
     await page.emulateMedia({media:"print"});
     assert.equal(await page.locator(".insights-print-summary").isVisible(), true);
     assert.equal(await page.getByRole("dialog", {name:"Analyze with AI"}).count(), 0);
     await page.emulateMedia({media:"screen"});
   }
   if (conceptEnabled) {
-    await page.getByRole("link", {name:/Explore future AI concept/}).click();
-    await page.getByRole("tablist", {name:"Future experience goals"}).waitFor();
-    assert.match(await page.locator(".fc-banner").innerText(), /Demo only · No live AI/i);
+    await page.getByRole("link", {name:/Open Strategy AI Studio/}).first().click();
+    await page.getByRole("tablist", {name:"Illustrative exploration lenses"}).waitFor();
+    assert.match(await page.locator(".fc-hero").innerText(), /authenticated previews|Prompt Studio/i);
     for (const name of ["Explore interventions", "Identify data gaps", "Compare strategies", "Explain my Brief"]) {
       await page.getByRole("tab", {name:new RegExp(name)}).click();
       assert.equal(await page.getByRole("tab", {name:new RegExp(name)}).getAttribute("aria-selected"), "true");
     }
-    await page.getByRole("link", {name:/Back to current Brief/}).click();
+    await page.getByRole("link", {name:/Back to Brief/}).click();
   } else {
     await page.goto(base + "/concept/future-ai");
     await page.waitForURL("**/brief");
@@ -90,22 +99,22 @@ await check("AI handoff, optional print, and navigation do not mutate canonical 
 });
 await check("visitor can turn the illustrative concept off and back on without changing canonical Brief", async page => {
   const before = await canonical(page);
-  const toggle = page.getByRole("checkbox", {name: "Show future AI concept", exact: true});
+  const toggle = page.getByRole("checkbox", {name: "Show Strategy AI Studio", exact: true});
   if (!conceptEnabled) {
     assert.equal(await toggle.count(), 0, "build-level off excludes concept visibility controls");
   } else {
     assert.equal(await toggle.isChecked(), true, "concept starts visible when build permits it");
     await toggle.uncheck();
-    assert.equal(await page.getByRole("link", {name: /Explore future AI concept/}).count(), 0);
+    assert.equal(await page.getByRole("link", {name: /Open Strategy AI Studio/}).count(), 0);
     await toggle.check();
-    await page.getByRole("link", {name: /Explore future AI concept/}).click();
-    await page.getByRole("tablist", {name: "Future experience goals"}).waitFor();
-    await page.getByRole("button", {name: "Hide future AI concept", exact: true}).click();
+    await page.getByRole("link", {name: /Open Strategy AI Studio/}).first().click();
+    await page.getByRole("tablist", {name: "Illustrative exploration lenses"}).waitFor();
+    await page.getByRole("button", {name: "Hide studio", exact: true}).click();
     await page.waitForURL("**/brief");
     assert.equal(await toggle.isChecked(), false, "hiding from concept returns to the Brief with preference retained");
-    assert.equal(await page.getByRole("link", {name: /Explore future AI concept/}).count(), 0);
+    assert.equal(await page.getByRole("link", {name: /Open Strategy AI Studio/}).count(), 0);
     await toggle.check();
-    assert.equal(await page.getByRole("link", {name: /Explore future AI concept/}).count(), 1);
+    assert.ok(await page.getByRole("link", {name: /Open Strategy AI Studio/}).count() >= 1);
   }
   assert.deepEqual(await canonical(page), before, "toggling cannot change reviewed evidence or analyst state");
 });
@@ -130,9 +139,8 @@ await check("fresh Brief: six complete AI goals match canonical export and downl
   for (const goal of ["comprehensive", "executive", "evidence_audit", "pilot_planning", "data_gaps", "technical"]) {
     if (await selectGoal.inputValue() !== goal) {
       await selectGoal.selectOption(goal);
-      assert.equal(await copy.isDisabled(), true, "goal change must disable stale transfers");
-      assert.equal(await download.isDisabled(), true, "goal change must disable stale downloads");
-      await dialog.getByRole("button", {name: "Regenerate preview", exact: true}).click();
+      assert.equal(await copy.isDisabled(), false, "goal change refreshes transferable prompt immediately");
+      assert.equal(await download.isDisabled(), false, "goal change refreshes downloadable prompt immediately");
     }
     assert.equal(await copy.isDisabled(), false, "generated snapshot is transferable");
     const text = await preview.inputValue();
@@ -188,20 +196,18 @@ await check("stale data request forces a current AI handoff snapshot; exploratio
   const download = dialog.getByRole("button", {name: "Download Markdown", exact: true});
   assert.equal(await copy.isDisabled(), false);
   await dialog.getByLabel("Analysis goal").selectOption("executive");
-  await dialog.getByText("The Brief or options changed. Regenerate the preview before copying or downloading.", {exact: true}).waitFor();
-  assert.equal(await copy.isDisabled(), true);
-  assert.equal(await download.isDisabled(), true);
-  await dialog.getByRole("button", {name: "Regenerate preview", exact: true}).click();
-  assert.equal(await copy.isDisabled(), false);
+  assert.equal(envelope(await preview.inputValue()).analysis_goal, "executive");
+  assert.equal(await copy.isDisabled(), false, "goal changes refresh the frozen prompt immediately");
+  assert.equal(await download.isDisabled(), false);
   const pending = page.waitForEvent("download");
   await download.click();
   assert.equal(await readFile(await (await pending).path(), "utf8"), await preview.inputValue());
   await dialog.getByRole("button", {name: "Close Analyze with AI", exact: true}).click();
   if (conceptEnabled) {
-    await page.getByRole("link", {name: /Explore future AI concept/}).click();
-    await page.getByRole("tablist", {name: "Future experience goals"}).waitFor();
+    await page.getByRole("link", {name: /Open Strategy AI Studio/}).first().click();
+    await page.getByRole("tablist", {name: "Illustrative exploration lenses"}).waitFor();
     await page.getByRole("tab", {name: /Compare strategies/}).click();
-    await page.getByRole("link", {name: /Back to current Brief/}).click();
+    await page.getByRole("link", {name: /Back to Brief/}).click();
   }
   assert.deepEqual(await canonical(page), stale);
 });

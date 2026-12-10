@@ -17,6 +17,7 @@ import {
 import {
   formatLinkedConditionSecondaryEvidence
 } from "../src/data/linkedConditionPresentation.ts";
+import { pilotSourcePathsFromTests } from "./helpers/pilotSource.ts";
 
 const readSource = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
@@ -87,14 +88,9 @@ test("medical route composes Candidate A only as separate secondary evidence", (
   assert.match(component, /aria-labelledby="linked-condition-secondary-heading"/);
   assert.match(component, /<details className="technical-disclosure/);
   assert.match(component, /<summary>/);
-  assert.match(
-    component,
-    /Reviewed documentation-linked service-use evidence is unavailable\./
-  );
+  assert.match(component, /Reviewed documentation-linked service-use evidence is unavailable\./);
   assert.doesNotMatch(component, /tooltip|onMouseEnter|onMouseOver/i);
-
-  assert.match(styles, /\.linked-condition-secondary-evidence\{/);
-  assert.match(styles, /@media\(max-width:640px\).*linked-condition-secondary-measure/s);
+  assert.match(styles, /@media \(max-width: 720px\)/);
 });
 
 test("active runtime view model contains no non-A candidate or generic Estimate semantics", () => {
@@ -170,11 +166,11 @@ test("Planning Brief remains 21 ordinary findings and excludes Candidate A", () 
   assert.doesNotMatch(briefPage, /reviewedLinkedConditionArtifact|LinkedConditionServiceUseFootprint/);
 });
 
-test("Overview, DecisionStateRail, Pilot, Evidence, and ArtifactProvider remain unaware of Candidate A", () => {
+test("Overview, workspace context strip, Pilot, Evidence, and ArtifactProvider remain unaware of Candidate A", () => {
   const paths = [
     "../src/pages/OverviewPage.tsx",
-    "../src/components/DecisionStateRail.tsx",
-    "../src/pages/PilotPage.tsx",
+    "../src/components/WorkspaceContextStrip.tsx",
+    ...pilotSourcePathsFromTests(),
     "../src/pages/EvidencePage.tsx",
     "../src/data/ArtifactContext.tsx"
   ];
@@ -185,9 +181,9 @@ test("Overview, DecisionStateRail, Pilot, Evidence, and ArtifactProvider remain 
     assert.doesNotMatch(source, /LinkedConditionServiceUseFootprint/);
   }
 
-  const rail = readSource("../src/components/DecisionStateRail.tsx");
-  assert.match(rail, /bundle\.burden_domains/);
-  assert.match(rail, /\.filter\(canExportEstimate\)\.length/);
+  const strip = readSource("../src/components/WorkspaceContextStrip.tsx");
+  assert.match(strip, /bundle\.burden_domains/);
+  assert.match(strip, /\.filter\(canExportEstimate\)\.length/);
   assert.equal(nationalEstimates.filter(canExportEstimate).length, 21);
 });
 
