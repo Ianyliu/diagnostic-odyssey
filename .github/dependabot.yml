@@ -1,6 +1,7 @@
 # Dependency update PRs. Nothing here merges automatically: every update needs human review.
 # Minor/patch updates are grouped to limit noise; major updates (including runtimes and frameworks
-# such as React, Vite, TypeScript, Node typings) arrive as individual PRs for explicit review.
+# such as React, Vite and TypeScript) arrive as individual PRs for explicit review.
+# Node typings stay on the runtime major pinned in .nvmrc; revisit this when upgrading Node.
 # R packages (analysis/r/DESCRIPTION) are not covered by Dependabot and are reviewed manually.
 version: 2
 updates:
@@ -10,6 +11,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: ["minor", "patch"]
