@@ -2,6 +2,8 @@
 
 **Snapshot:** 2026-10-12. **Scope:** documentation/read-only QA only. **Status:** provisional **NO-GO for public release**; preparation may proceed. This is not a certification or PM approval. Re-evaluate all SHAs immediately before the final gate.
 
+> **Refreshed 2026-12-10.** Everything from here to the end of "Remaining parallel work" is the October record, kept unchanged. The current identities, served-byte comparison, routes, added gates and runbook changes are in [Current-main refresh — 2026-12-10](#current-main-refresh--2026-12-10) at the end.
+
 ## Observed identities and limitations
 
 | Surface | Pinned observation |
@@ -114,3 +116,70 @@ Rollback proposal (NOT executed): record the active production deployment `b2967
 * #99 owns C-01/C-02 code, tests and final integration; this PR must not touch its branch. #101 owns Jules approval governance. #40 owns roadmap; #23/#26 source admission, #68 AI. Do **not** duplicate these issues.
 * Worth a **new narrowly scoped issue only if needed after matrix audit**: automatically produce a reproducible SHA256-based live-asset deployment attestation and deep-link smoke job for ad-hoc Cloudflare uploads. This addresses a verifiable gap not solved by CI/build success alone; keep it documentation/QA first.
 * Independent Final Release QA Reviewer should reproduce parity, product route matrix and export/print output against the **final approved main SHA**, then communicate pass/block with exact identities. A separate security/privacy reviewer should independently validate R10–R11.
+
+## Current-main refresh — 2026-12-10
+
+The October sections above are a record; they are not edited. The October 15 and October 22 milestones have passed, and production moved from Cloudflare Pages to Vercel in October (PM disposition on [#100, 2026-10-21](https://github.com/Ianyliu/diagnostic-odyssey/issues/100)). This refresh re-observes the release identities against current `main` and adds gates for the surfaces built since. It is read-only: nothing was deployed, configured, submitted or admitted, and it grants no release authority.
+
+### Identities observed 2026-12-10
+
+| Surface | Observation | How observed |
+| --- | --- | --- |
+| GitHub `main` | `b852985c168d49b65ce670126086e7d92619e096` ("Merge PR #168", committed 2026-12-10) | `git fetch` |
+| Lockfile | `package-lock.json` SHA-256 `e3dd1dfad58232cdd37b85d404152de3444200ac524df8a5e5d13957b407c2d1` | at that commit |
+| Production host | Vercel project `diagnostic-odyssey` (root `apps/web`), public alias `https://diagnostic-odyssey-psi.vercel.app` | [Vercel projects](operations/vercel-projects.md); #100 |
+| Latest production deployment record | GitHub deployment `8452485766`, environment `Production – diagnostic-odyssey`, SHA `b852985…`, created 2026-12-10T19:59:02Z by `vercel[bot]`, state `success` | public GitHub deployments API |
+| Earlier production records | `62eabd8` (2026-12-10 15:59Z), `3e8e8ea` (2026-12-10 09:19Z), `219a943` (2026-11-26), `5b81f5f` (2026-11-25) | same |
+| Served entry assets | `/assets/index-BZtZUf3q.js`, `/assets/index-D3EVEY7B.css`; the bundle embeds `sourceSha` `b852985…` and `sourceCommitDate` `2026-12-10` | `GET /` and the bundle |
+| Served security headers | CSP byte-identical to `apps/web/vercel.json`; `nosniff`, `no-referrer`, `DENY`, the Permissions-Policy and HSTS present | `HEAD /brief` |
+| Cloudflare Pages | **Not re-observed** (no access from this environment). The October identities above are historical; #100 recorded Cloudflare as a separate NO-GO | — |
+
+### Served bytes match a clean rebuild of `main` (new evidence for R01/R02)
+
+Procedure (run on a compute node, Node 22.23.3 from `.nvmrc`, npm 10.9.9):
+
+1. `git clone --no-checkout` the repository and check out `b852985…` (a Git checkout, because the served bundle shows Vercel's build could read the commit date).
+2. `npm ci`, then `VERCEL=1 VERCEL_ENV=production VERCEL_GIT_COMMIT_SHA=b852985… npm run build`.
+3. SHA-256 every file in `apps/web/dist` (57 files; sorted manifest SHA-256 `b77b32698da860770cbc67da9f6025b09dbad8ca0c302cb8f4315f201a4516e8`).
+4. `GET` each of those paths from the production alias and compare byte for byte.
+
+Result: **57 of 57 files byte-identical**, none missing. The same build from a `git archive` (no `.git`) matched 51 of 57: it lacks `sourceCommitDate`, so the entry chunk, the four lazily loaded page chunks that import it, and `index.html` differ. That difference is the expected provenance field, and it is why step 1 uses a Git checkout.
+
+Limits: this shows that, when fetched, the alias served exactly the files a clean build of `b852985` produces. It does not cover files outside `dist` (the `api/` functions), does not attest the deployment's upload manifest, and was not repeated per edge location. **R02 moves from BLOCKED to PARTIAL**: production is now built from `main` by the Vercel Git integration and its served static bytes were independently reproduced, but there is no PM-approved release-candidate SHA to compare against.
+
+### Routes on current `main`
+
+`react-router-dom` 7 (navigation completes asynchronously). Inside the workspace shell: `/`, `/burden`, `/burden/medical`, `/burden/work` (reserved, no released measures), `/burden/admin`, `/burden/human`, `/local-context`, `/map`, `/pilot` (sections `#pilot-assumptions`, `#pilot-results`, `#sensitivity`, `#pilot-compare`, `#pilot-saved`), `/evidence`, `/synthesis`, `/data-requests`, `/brief`, and `/advisor` and `/concept/future-ai` (only when the build includes Strategy AI Studio; otherwise they redirect to `/brief`). Outside the shell: `/brief/present`. Any other path redirects to `/`.
+
+Every route above and `/no-such-route` returned `200 text/html` with the same 3,607-byte document from the production alias. That shows the SPA rewrite only; rendered content and console or network errors on direct load and reload remain **R03, PENDING**. `POST /api/ai-guidance` and `/api/ai-preview` returned `403 Forbidden` from the platform, not the `404` that [capability status](capability-status.md) documents for public production. Neither is reachable, but the reason for the 403 is **unverified** and belongs to R11.
+
+### Status of R01–R13 as of 2026-12-10
+
+| ID | October status | Now | Basis |
+| --- | --- | --- | --- |
+| R01 | PENDING | **PARTIAL** | Clean lockfile-frozen build of `b852985` with a recorded manifest (above); repeated-build byte stability (`verify:build`) runs in CI; no release candidate is frozen |
+| R02 | BLOCKED | **PARTIAL** | 57/57 served files reproduced; no approved candidate, upload manifest or attestation |
+| R03 | PENDING | PENDING | HTTP 200 shell only |
+| R04–R10, R12, R13 | as above | unchanged | This refresh ran no browser, export, science, privacy or rehearsal check against the served artifact |
+| R11 | PENDING | PENDING (partial header evidence) | Served headers match `vercel.json`; `/api/*` 403 unexplained; no storage, network or secret review |
+
+### Gates added for surfaces built since October
+
+| ID | Gate / falsifiable acceptance | Required proof | Status |
+| --- | --- | --- | --- |
+| N01 | Stage bar: each stage lists its own views in one bar; the header keeps the four stages, Data requests, search and appearance, and collapses to a menu at ≤1180px; accessible names used by the browser suites unchanged | `apps/web/test/workspace-navigation.test.ts`; `acceptance`, `guided-workspace`, `visual-quality` suites; screenshots at 390, 981–1180 and 1440px on the served artifact | PENDING |
+| N02 | Strategy Lab section links open the right tab before scrolling; saved scenarios stay in the tab by default and on the device only after opt-in, are never synced, recalculate on restore and show the revision actually restored | `workspace-continuity` suite; scenario unit tests; manual restore of an older revision | PENDING |
+| N03 | Present (`/brief/present`) shows no number the Brief does not render (invariant I1), is never exported or printed, and passes keyboard and axe checks | `tests/browser/boardroom.mjs` (workflow `boardroom-qa.yml`); [boardroom spec](specs/boardroom-mode.md) | PENDING |
+| N04 | County map (`/map`) is labelled preview, reads only `artifacts/candidates/`, and never reaches the Brief, AI handoff or exports | source check plus export diff; promotion is a separate owner decision under the [release workflow](analytical-release-workflow.md) | PENDING |
+| N05 | Synthesis (`/synthesis`) output never reaches Strategy Lab, the Brief or any export | export diff before and after using it | PENDING |
+| N06 | Direct load and reload of every route listed above under react-router 7, and in-app navigation that waits for the destination | per-route DOM and console table on the served artifact | PENDING (HTTP only) |
+| N07 | Production exposes no AI endpoint, and the observed `403` is explained or replaced by the documented `404` | owner or security reviewer note | PENDING |
+
+### Runbook changes
+
+- **Build and parity:** follow the [engineering release checklist](operations/engineering-release-checklist.md) (its full local gate, plus the Python/R gate when analysis code changed), then the parity procedure above against the deployment being approved. The Cloudflare static-branch steps in "Independent parity proof" apply only if Cloudflare is used again.
+- **Three-minute demo, current navigation:** Overview → Burden (`All domains`, then `Medical` from the stage bar) → Local context (`Statewide indicators`; if the county map is shown, say it is an unreviewed preview) → Strategy Lab (`Assumptions` → `Outputs` → `Sensitivity`) → Data requests → Planning Brief, optionally `Present`. The invariants in the October script still apply; the uncertainty lens is on the Burden ledgers.
+- **Fallback:** Present is a live view of the Brief, not a recording; the same-artifact recording remains the fallback.
+- **Rollback:** Vercel keeps earlier production deployments, but none of `62eabd8`, `3e8e8ea`, `219a943` or `5b81f5f` has been parity-checked. Recovery stays **BLOCKED** as a verified artifact until one is checked by the same procedure.
+
+**Still the owner's:** naming an approved release candidate, R04–R13 and N01–N07 evidence on the served artifact, the `/api/*` 403, and any decision to merge this document. No merge, deployment or setting change was made.
