@@ -21,12 +21,9 @@ const TABS: ReadonlyArray<{ id: DomainTab; label: string }> = [
   { id: "mental-human", label: "Mental & Human" }
 ];
 
-const SUB_ROUTES: ReadonlyArray<{ to: string; label: string; unavailable?: boolean }> = [
-  { to: "/burden/medical", label: "Medical costs ledger" },
-  { to: "/burden/work", label: "Work & function (unavailable)", unavailable: true },
-  { to: "/burden/admin", label: "Administrative time" },
-  { to: "/burden/human", label: "Quality of life & distress" }
-];
+// The per-domain ledgers are listed in the bar under the header. The one domain with no released
+// measures is named here, beside the domains that have them, so the gap is not mistaken for zero.
+const WORK_FUNCTION_GAP = { to: "/burden/work", label: "Work & function (unavailable)" } as const;
 
 function heroFigure(estimate: Estimate): string {
   if (estimate.unit === "hours/person/year" && typeof estimate.value === "number") {
@@ -79,7 +76,6 @@ export function BurdenPage() {
           <p className="eyebrow">01 · BURDEN</p>
           <h1>National burden overview</h1>
           <p>2024 AHRQ MEPS estimates for U.S. adults ages 18–64 classified as operational-current Long COVID at their Round 3/1 interview.</p>
-          <p className="ledger-orientation">Open a topic to explore its measures and sources.</p>
         </header>
         <button
           type="button"
@@ -115,7 +111,6 @@ export function BurdenPage() {
       </p>
 
       <div className="atlas-toolbar-row ledger-mode-row">
-        <PresentationMode value={presentation} onChange={changePresentation} />
         <div className="atlas-tab-bar" role="group" aria-label="Filter burden domains">
           {TABS.map(tab => (
             <button
@@ -132,7 +127,7 @@ export function BurdenPage() {
             </button>
           ))}
         </div>
-
+        <PresentationMode value={presentation} onChange={changePresentation} />
       </div>
 
       <div className="burden-domain-stack">
@@ -169,23 +164,13 @@ export function BurdenPage() {
         })}
       </div>
 
-      <nav className="atlas-linkbar" aria-label="Focused domain ledgers">
-        <span className="atlas-linkbar-label" aria-hidden="true">Focused ledgers</span>
-        {SUB_ROUTES.map(route => (
-          <Link key={route.to} className={route.unavailable ? "is-unavailable" : undefined} to={route.to}>
-            {route.label} <span aria-hidden="true">→</span>
-          </Link>
-        ))}
-      </nav>
-
       <div className="atlas-page-footer-bar">
         <div className="atlas-linkbar">
-          <span className="atlas-linkbar-label" aria-hidden="true">Read with</span>
+          <Link className="is-unavailable" to={WORK_FUNCTION_GAP.to}>
+            {WORK_FUNCTION_GAP.label} <span aria-hidden="true">→</span>
+          </Link>
           <Link to="/burden/medical#linked-condition-secondary-heading">
             Linked-condition secondary note <span aria-hidden="true">→</span>
-          </Link>
-          <Link to="/evidence">
-            Evidence limits <span aria-hidden="true">→</span>
           </Link>
         </div>
         <Link className="button" to="/local-context">

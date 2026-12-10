@@ -175,12 +175,13 @@ main { min-height: calc(100vh - 132px); }
   background: color-mix(in srgb, var(--do-reviewed-bg) 70%, transparent);
 }
 
-/* Link bar: related views grouped as one quiet, scannable row instead of loose underlined links. */
+/* Link bar: the few "see also" links a page still needs, as one quiet row of text. Views and
+   tools of a stage are in the bar under the header, so nothing here is a primary route. */
 .atlas-linkbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 22px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -194,29 +195,33 @@ main { min-height: calc(100vh - 132px); }
   text-transform: uppercase;
   color: var(--do-text-muted);
 }
-.atlas-linkbar a {
+.atlas-linkbar a,
+.atlas-linkbar button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  padding: 6px 14px;
-  border: 1px solid var(--do-border);
-  border-radius: var(--do-radius-pill);
-  background: var(--do-surface);
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--do-text);
+  font: inherit;
   font-size: var(--do-text-small);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--do-border);
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
-.atlas-linkbar a:hover {
-  border-color: var(--do-accent);
+.atlas-linkbar a:hover,
+.atlas-linkbar button:hover {
   color: var(--do-accent);
+  text-decoration-color: currentColor;
 }
-.atlas-linkbar a.is-unavailable {
-  border-style: dashed;
-  border-color: var(--do-gap-border);
+.atlas-linkbar .is-unavailable {
   color: var(--do-gap-text);
-  background: transparent;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--do-gap-border);
 }
 
 /* Status pills: colour is always paired with a written label and a role glyph. */

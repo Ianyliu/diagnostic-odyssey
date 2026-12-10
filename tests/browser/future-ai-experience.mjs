@@ -227,6 +227,7 @@ if (disabled) {
     const deselected = await exportBrief(page, "stale-explicitly-deselected");
     assert.equal(deselected.warnings.some(warning => /selected data request is stale/.test(warning)), false);
     await page.getByRole("link", {name: /(?:Explore future AI concept|Open Strategy AI Studio)/}).first().click();
+    // Router navigation completes asynchronously, so wait for the studio before reading its boundaries.
     await page.locator(".fc-boundaries li").first().waitFor({state: "attached"});
     assert.deepEqual(await page.locator(".fc-boundaries li").allTextContents(), deselected.warnings);
     await goal(page, goals[2]); await page.getByRole("link", {name: "Open real Data Requests"}).click();

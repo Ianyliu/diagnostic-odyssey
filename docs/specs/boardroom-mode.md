@@ -276,7 +276,7 @@ Rules that keep the model honest:
 
 - Lazy chunk, like `/synthesis` and `/map`; target under 12 kB gzipped; the main bundle grows only by the Present button and the palette command.
 - `workspaceNavigation.ts` gains a title for the route so the document title reads "Present · Planning Brief".
-- The command palette and scope strip live in `AppShell` and are therefore absent in boardroom mode. That is intended: `Ctrl/⌘ K` does nothing there, and `G` is the jump mechanism.
+- The command palette and the stage bar (with its Scope disclosure) live in `AppShell` and are therefore absent in boardroom mode. That is intended: `Ctrl/⌘ K` does nothing there, and `G` is the jump mechanism.
 
 ### 5.4 State
 
@@ -338,7 +338,7 @@ Not touched: `packages/brief-core`, `packages/contracts`, `packages/scenario-eng
 | **Saved scenarios** (#32) | Labelling now, comparison later | The title slide names the saved scenario and version, with "(edited)" when the applied inputs differ. A comparison slide waits for the same decision that blocks comparisons in the Brief (D3) |
 | **Uncertainty lens** | Shared state | Boardroom mode reads the existing provider. Intervals are *always* visible on figure slides; the lens only changes which is larger |
 | **Provenance lineage** | Later overlay | First release: artifact version in every footer and a sources slide. R17 reuses `ProvenanceGraph` unchanged |
-| **Workspace scope strip** | Replaced by the slide footer | The footer carries the same facts (edition, artifact, scenario) in one line |
+| **Stage bar and Scope disclosure** | Replaced by the slide footer | The footer carries the same facts (edition, artifact, scenario) in one line |
 | **Command palette** | Entry point only | Adds one command. Not available inside boardroom mode |
 | **Local context** (`/local-context`) | Upstream | Only records already included in the Brief. Reviewed state-level records only |
 | **Data requests** | Upstream | Only the selected requests the Brief lists, with the same stale-request warning |

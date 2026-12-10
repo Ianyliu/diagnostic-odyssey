@@ -102,7 +102,7 @@ Reproducible download/ingestion helpers for sources that permit scripted retriev
 /concept/future-ai   Strategy AI Studio alias (redirects to /brief when VITE_FUTURE_AI_EXPERIENCE_DEMO=off or hidden)
 ```
 
-The header also exposes the **Edition 01** `EditionDrawer` (Coverage & Roadmap) without navigating away from the current task. The working vertical slice is `01 Burden → 02 Local context → 03 Strategy Lab → 04 Planning Brief` (with optional `Data requests`).
+The bar under the header lists the views and supporting tools of the current stage (`stageViewsForPath`), and its *Scope* disclosure opens the **Edition 01** `EditionDrawer` (Coverage & Roadmap) without navigating away from the current task. The working vertical slice is `01 Burden → 02 Local context → 03 Strategy Lab → 04 Planning Brief` (with optional `Data requests`).
 
 ## Data boundaries
 

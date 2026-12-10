@@ -11,7 +11,6 @@ import { useArtifact } from "../data/ArtifactContext";
 import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
 import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
 import { CommandPalette } from "./CommandPalette";
-import { UncertaintyLensToggle } from "./UncertaintyLens";
 
 /** Replaced with a validated Git checkout identity by Vite at build time. */
 declare const __DO_BUILD_PROVENANCE__: BuildProvenance;
@@ -117,7 +116,6 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
   }, [location.key, location.hash, navigationType]);
 
   const activeStage = workspaceStageForPath(location.pathname);
-  const advisorActive = location.pathname === "/advisor" || location.pathname === "/concept/future-ai";
   const buildIdentity = displayBuildProvenance(__DO_BUILD_PROVENANCE__);
   const isWorkspaceRoute = location.pathname !== "/";
   const currentRequestCount = scenario
@@ -125,6 +123,7 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
     : 0;
 
   return (
+    <EditionDrawerContext.Provider value={editionContextValue}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="site-header">
@@ -165,23 +164,9 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
           </nav>
 
           <div id="workspace-tools" className={"header-controls" + (menuOpen ? " open" : "")}>
+            {/* Two tools only. Views and supporting tools of a stage live in the bar below; the
+                edition roadmap opens from its Scope disclosure and from search. */}
             <CommandPalette advisorAvailable={advisorAvailable} onOpenRoadmap={() => openEdition()} />
-            <UncertaintyLensToggle />
-            {advisorAvailable && <Link
-              to="/advisor"
-              className={"header-ai-pill" + (advisorActive ? " active" : "")}
-              aria-label="Strategy AI Studio"
-            >
-              AI
-            </Link>}
-            <button
-              type="button"
-              className="edition-trigger"
-              onClick={() => openEdition()}
-              aria-haspopup="dialog"
-            >
-              Edition 01 <span aria-hidden="true">▾</span>
-            </button>
             <ThemeControl />
           </div>
 
@@ -199,15 +184,13 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
       </header>
 
       {/* Remount per route so an open session note never follows the analyst to the next page. */}
-      {isWorkspaceRoute && <WorkspaceContextStrip key={location.pathname} />}
+      {isWorkspaceRoute && <WorkspaceContextStrip key={location.pathname} advisorAvailable={advisorAvailable} />}
 
-      <EditionDrawerContext.Provider value={editionContextValue}>
-        <DisclosureProvider>
-          <main id="main-content" tabIndex={-1} data-navigation={navigationType}>
-            <Outlet />
-          </main>
-        </DisclosureProvider>
-      </EditionDrawerContext.Provider>
+      <DisclosureProvider>
+        <main id="main-content" tabIndex={-1} data-navigation={navigationType}>
+          <Outlet />
+        </main>
+      </DisclosureProvider>
 
       <footer className="site-footer">
         <div className="footer-inner">
@@ -223,7 +206,7 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
           </div>
           <nav className="footer-links" aria-label="Supporting navigation">
             <Link to="/">Overview</Link>
-            <Link to="/evidence">Evidence</Link>
+            <Link to="/evidence">Evidence limits</Link>
             <Link to="/data-requests">Data requests</Link>
             <Link to="/synthesis">Synthesis</Link>
             <Link to="/map">County map</Link>
@@ -247,5 +230,6 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
 
       <EditionDrawer open={editionOpen} initialEditionId={editionId} onClose={() => setEditionOpen(false)} />
     </div>
+    </EditionDrawerContext.Provider>
   );
 }

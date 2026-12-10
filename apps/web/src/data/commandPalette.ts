@@ -27,10 +27,13 @@ const DESTINATIONS: readonly (readonly [string, string, string, string])[] = [
   ["/local-context", "02 Local context", "Statewide access indicators", "west virginia hrsa acs shortage"],
   ["/pilot", "03 Strategy Lab", "Planning assumptions and outputs", "pilot scenario simulate capacity reach"],
   ["/pilot#sensitivity", "Sensitivity explorer", "Test one assumption at a time", "strategy lab stress test"],
+  ["/pilot#pilot-compare", "Compare strategies", "Presets beside the current inputs", "strategy lab presets side by side table"],
+  ["/pilot#pilot-saved", "Saved scenarios", "Save, restore and compare versions", "strategy lab save restore version history library"],
   ["/brief", "04 Planning Brief", "Review, print and export", "export pdf json memo"],
   ["/brief/present", "Present the Planning Brief", "Full-screen slides for a meeting", "boardroom slides deck presentation projector meeting"],
   ["/data-requests", "Data requests", "Operational unknowns to verify", "requests gaps"],
   ["/evidence", "Evidence limits", "Intervention evidence and coverage", "coverage matrix gaps"],
+  ["/burden/work", "Work & function ledger", "Reserved: no released measures", "work loss productivity unavailable gap"],
   ["/synthesis", "Synthesis workbench", "Pool study results, forest plot", "meta-analysis meta analysis heterogeneity forest"],
   ["/map", "County map preview", "Spatial clustering and association", "moran lee spatial correlation counties places choropleth"]
 ];

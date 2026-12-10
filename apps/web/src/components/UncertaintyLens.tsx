@@ -46,7 +46,7 @@ export function UncertaintyLensToggle() {
         <path d="M3 6.5v7M17 6.5v7" />
         <circle cx="10" cy="10" r="2.1" fill="currentColor" stroke="none" />
       </svg>
-      <span>Uncertainty</span>
+      <span>Uncertainty lens</span>
     </button>
   );
 }
