@@ -14,6 +14,8 @@ AHRQ HC-256 is a publicly released data source (August 2026), but this is not eq
 - Expected extracted `h256.dta` SHA256: `b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5`
 - Any mismatch is **fail-fast** and requires independent source revision review; do **not** update hashes to bypass validation.
 
+> **Source revision found 2026-12-10.** AHRQ published HC-256 Update #1 on 2026-11-23 (file last modified that day). It revises `POVLEV24` for 168 records and changes codebook labels and descriptions; none of the comparator's variables (`AGE31X`, `SEX`, `REGION31`, `PANEL`, `INS31X`, `INSCOV24`, `TOTEXP24`, `PERWT24F`, `VARSTR`, `VARPSU`, the COVID and Long COVID status fields) is listed. A fresh download from the official URL no longer matches either pinned hash, so `download_meps_hc256.R` and the runner stop, as designed. On the updated file the cohort benchmarks in the candidate memo (§1) reproduce exactly. The pinned hashes are unchanged here; adopting the revised file needs the source-revision review this policy requires, and it affects every MEPS pipeline in the repository, not only this candidate.
+
 ## Reproduce in an authorized, network-enabled environment
 
 From the exact branch/commit at the repository root:
