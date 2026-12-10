@@ -45,7 +45,9 @@ type Analysis =
 
 function analyse(rows: readonly StudyRow[], scale: EffectScale): Analysis {
   const filled = rows.filter(row => row.estimate.trim() !== "" || row.low.trim() !== "" || row.high.trim() !== "");
-  if (filled.length < 2) return { status: "incomplete", message: "Enter at least two studies, each with an estimate and its 95% interval." };
+  if (filled.length < 2 || filled.some(row => [row.estimate, row.low, row.high].some(value => value.trim() === ""))) {
+    return { status: "incomplete", message: "Enter at least two studies and complete the estimate and both 95% interval bounds for each row in use." };
+  }
   try {
     const studies = filled.map((row, index) => toAnalysisStudy({
       id: row.id,
@@ -54,7 +56,14 @@ function analyse(rows: readonly StudyRow[], scale: EffectScale): Analysis {
       intervalLow: Number(row.low),
       intervalHigh: Number(row.high)
     }, scale));
-    return { status: "ready", result: runMetaAnalysis(studies) };
+    const result = runMetaAnalysis(studies);
+    if (scale === "ratio") {
+      const intervals = [result.fixed.interval, result.random.interval, result.predictionInterval, ...result.studies.map(study => study.interval)];
+      if (intervals.some(interval => interval && (Math.exp(interval.low) === 0 || !Number.isFinite(Math.exp(interval.high))))) {
+        return { status: "error", message: "A ratio interval is outside the numeric range this workbench supports." };
+      }
+    }
+    return { status: "ready", result };
   } catch (cause) {
     if (cause instanceof MetaAnalysisInputError) return { status: "error", message: cause.message };
     throw cause;
@@ -150,7 +159,6 @@ export function SynthesisPage() {
   const analysis = useMemo(() => analyse(rows, scale), [rows, scale]);
 
   const update = (id: string, field: keyof Omit<StudyRow, "id">, value: string) => {
-    setIllustrative(false);
     setRows(current => current.map(row => (row.id === id ? { ...row, [field]: value } : row)));
   };
   const result = analysis.status === "ready" ? analysis.result : null;
@@ -175,20 +183,21 @@ export function SynthesisPage() {
           quality or publication bias, and never enter Strategy Lab, the Planning Brief or any export. Reviewed
           intervention evidence is listed under <Link to="/evidence">Evidence limits</Link>.
         </span>
+        <span>Use independent estimates for a comparable outcome, effect measure and follow-up. Enter 95% Wald intervals symmetric on the analysis scale.</span>
       </div>
 
       <div className="synthesis-grid">
         <section className="card synthesis-inputs" aria-labelledby="synthesis-inputs-title">
           <div className="synthesis-inputs-head">
             <h2 id="synthesis-inputs-title">Studies</h2>
-            <fieldset className="synthesis-scale">
+            <fieldset className="synthesis-scale" disabled={illustrative}>
               <legend className="sr-only">Effect measure</legend>
               <label><input type="radio" name="synthesis-scale" checked={scale === "ratio"} onChange={() => setScale("ratio")} /> Ratio (OR, RR, HR)</label>
               <label><input type="radio" name="synthesis-scale" checked={scale === "difference"} onChange={() => setScale("difference")} /> Difference</label>
             </fieldset>
           </div>
           {illustrative && (
-            <p className="status status-warning synthesis-illustrative">Illustrative example · made-up numbers, not real studies</p>
+            <p className="status status-warning synthesis-illustrative">Illustrative example · made-up numbers, not real studies. Clear the example to enter study results.</p>
           )}
           <div className="synthesis-table-wrap" role="region" aria-label="Study inputs" tabIndex={0}>
             <table className="synthesis-table">
@@ -214,16 +223,17 @@ export function SynthesisPage() {
                       onFocus={() => setActiveId(row.id)}
                       onBlur={() => setActiveId(null)}
                     >
-                      <td><input aria-label={`Study ${index + 1} name`} value={row.label} placeholder={`Study ${index + 1}`} onChange={event => update(row.id, "label", event.target.value)} /></td>
-                      <td><input aria-label={`Study ${index + 1} estimate`} inputMode="decimal" value={row.estimate} onChange={event => update(row.id, "estimate", event.target.value)} /></td>
-                      <td><input aria-label={`Study ${index + 1} interval lower bound`} inputMode="decimal" value={row.low} onChange={event => update(row.id, "low", event.target.value)} /></td>
-                      <td><input aria-label={`Study ${index + 1} interval upper bound`} inputMode="decimal" value={row.high} onChange={event => update(row.id, "high", event.target.value)} /></td>
+                      <td><input aria-label={`Study ${index + 1} name`} readOnly={illustrative} value={row.label} placeholder={`Study ${index + 1}`} onChange={event => update(row.id, "label", event.target.value)} /></td>
+                      <td><input aria-label={`Study ${index + 1} estimate`} readOnly={illustrative} inputMode="decimal" value={row.estimate} onChange={event => update(row.id, "estimate", event.target.value)} /></td>
+                      <td><input aria-label={`Study ${index + 1} interval lower bound`} readOnly={illustrative} inputMode="decimal" value={row.low} onChange={event => update(row.id, "low", event.target.value)} /></td>
+                      <td><input aria-label={`Study ${index + 1} interval upper bound`} readOnly={illustrative} inputMode="decimal" value={row.high} onChange={event => update(row.id, "high", event.target.value)} /></td>
                       <td className="synthesis-weight">{weight === undefined ? "–" : `${percent.format(weight)}%`}</td>
                       <td>
                         <button
                           type="button"
                           className="text-button"
                           aria-label={`Remove study ${index + 1}`}
+                          disabled={illustrative}
                           disabled={rows.length <= 2}
                           onClick={() => setRows(current => current.filter(candidate => candidate.id !== row.id))}
                         >
@@ -237,7 +247,7 @@ export function SynthesisPage() {
             </table>
           </div>
           <div className="synthesis-actions">
-            <button type="button" className="button secondary" onClick={() => setRows(current => [...current, newRow()])}>Add study</button>
+            <button type="button" className="button secondary" disabled={illustrative} onClick={() => setRows(current => [...current, newRow()])}>Add study</button>
             <button
               type="button"
               className="button secondary"

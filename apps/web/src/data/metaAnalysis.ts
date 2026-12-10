@@ -107,7 +107,10 @@ export function toReportingScale(value: number, scale: EffectScale): number {
 function pooled(studies: readonly AnalysisStudy[], tauSquared: number): { effect: number; variance: number; weights: number[] } {
   const weights = studies.map(study => 1 / (study.standardError ** 2 + tauSquared));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const effect = studies.reduce((sum, study, index) => sum + weights[index]! * study.effect, 0) / total;
+  if (!Number.isFinite(total) || total <= 0 || weights.some(weight => weight <= 0)) {
+    throw new MetaAnalysisInputError("Study precision is outside the numeric range this workbench supports.");
+  }
+  const effect = studies.reduce((sum, study, index) => sum + (weights[index]! / total) * study.effect, 0);
   return { effect, variance: 1 / total, weights };
 }
 
@@ -115,9 +118,11 @@ function dersimonianLairdTauSquared(studies: readonly AnalysisStudy[]): { q: num
   const fixed = pooled(studies, 0);
   const q = studies.reduce((sum, study, index) => sum + fixed.weights[index]! * (study.effect - fixed.effect) ** 2, 0);
   const sumWeights = fixed.weights.reduce((sum, weight) => sum + weight, 0);
-  const sumSquares = fixed.weights.reduce((sum, weight) => sum + weight * weight, 0);
-  const c = sumWeights - sumSquares / sumWeights;
+  const c = fixed.weights.reduce((sum, weight) => sum + weight * (1 - weight / sumWeights), 0);
   const tauSquared = c > 0 ? Math.max(0, (q - (studies.length - 1)) / c) : 0;
+  if (!Number.isFinite(q) || !Number.isFinite(tauSquared)) {
+    throw new MetaAnalysisInputError("Differences between study effects are outside the numeric range this workbench supports.");
+  }
   return { q, tauSquared };
 }
 
@@ -142,6 +147,7 @@ export function runMetaAnalysis(studies: readonly AnalysisStudy[], confidenceLev
   const df = k - 1;
   const upper = 1 - (1 - confidenceLevel) / 2;
   const z = normalQuantile(upper);
+  if (!Number.isFinite(z)) throw new MetaAnalysisInputError("Confidence level is too close to one.");
   const { q, tauSquared } = dersimonianLairdTauSquared(studies);
   const fixed = pooled(studies, 0);
   const random = pooled(studies, tauSquared);
@@ -158,7 +164,7 @@ export function runMetaAnalysis(studies: readonly AnalysisStudy[], confidenceLev
   const fixedTotal = fixed.weights.reduce((sum, weight) => sum + weight, 0);
   const randomTotal = random.weights.reduce((sum, weight) => sum + weight, 0);
 
-  return {
+  const result: MetaAnalysisResult = {
     studyCount: k,
     confidenceLevel,
     fixed: { effect: fixed.effect, standardError: fixedSe, interval: { low: fixed.effect - z * fixedSe, high: fixed.effect + z * fixedSe } },
@@ -193,6 +199,11 @@ export function runMetaAnalysis(studies: readonly AnalysisStudy[], confidenceLev
       leaveOneOutEffect: k > 2 ? randomEffect(studies.filter((_, other) => other !== index)) : null
     }))
   };
+  const intervals = [result.fixed.interval, result.random.interval, result.predictionInterval, ...result.studies.map(study => study.interval)];
+  if (intervals.some(interval => interval && (!Number.isFinite(interval.low) || !Number.isFinite(interval.high)))) {
+    throw new MetaAnalysisInputError("An interval is outside the numeric range this workbench supports.");
+  }
+  return result;
 }
 
 /** Plain-language reading of I-squared, following the Cochrane Handbook's overlapping bands. */

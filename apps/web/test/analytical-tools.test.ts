@@ -142,6 +142,21 @@ test("synthesis workbench labels its example as made up and stays outside the Br
   assert.doesNotMatch(page, /et al\.|\b(19|20)\d{2}\b/);
 });
 
+test("tiny differences generate a bounded forest axis and keep nonzero output visible", () => {
+  const result = runMetaAnalysis([
+    { id: "a", label: "A", effect: 1e-20, standardError: 1e-21 },
+    { id: "b", label: "B", effect: 2e-20, standardError: 2e-21 }
+  ]);
+  const axis = buildForestAxis(result, "difference");
+  assert.ok(axis.ticks.length >= 3 && axis.ticks.length <= 12);
+  assert.ok(axis.ticks.every(tick => Number.isFinite(tick.x)));
+  assert.equal(formatEffect(1e-20, "difference"), "1.00e-20");
+  assert.throws(() => runMetaAnalysis([
+    { id: "a", label: "A", effect: 1, standardError: 1e-190 },
+    { id: "b", label: "B", effect: 2, standardError: 1e-190 }
+  ]), /precision is outside the numeric range/);
+});
+
 test("county candidate is real, complete, unreviewed and bound to one exact version", () => {
   const candidate = loadCountyCandidate();
   assert.equal(candidate.manifest.artifact_version, COUNTY_CANDIDATE_VERSION);

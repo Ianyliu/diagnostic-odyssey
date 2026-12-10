@@ -35,9 +35,11 @@ export function buildForestAxis(result: MetaAnalysisResult, scale: EffectScale):
     : (() => {
         const step = niceStep(max - min, 6);
         const out: { x: number; label: string }[] = [];
-        for (let value = Math.ceil(min / step) * step; value <= max + 1e-9; value += step) {
-          const rounded = Math.abs(value) < step / 1e6 ? 0 : value;
-          out.push({ x: x(rounded), label: String(Number(rounded.toPrecision(6))) });
+        const first = Math.ceil(min / step);
+        const last = Math.floor(max / step);
+        for (let tick = first; tick <= last; tick++) {
+          const value = tick * step;
+          out.push({ x: x(value), label: String(Number(value.toPrecision(6))) });
         }
         return out;
       })();
@@ -48,7 +50,10 @@ const twoDecimals = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, m
 
 /** Format an analysis-scale value on the reporting scale. */
 export function formatEffect(analysisValue: number, scale: EffectScale): string {
-  return twoDecimals.format(toReportingScale(analysisValue, scale));
+  const value = toReportingScale(analysisValue, scale);
+  return value !== 0 && (Math.abs(value) < 0.01 || Math.abs(value) >= 1e9)
+    ? value.toExponential(2)
+    : twoDecimals.format(value);
 }
 
 export function formatEffectInterval(low: number, high: number, scale: EffectScale): string {
