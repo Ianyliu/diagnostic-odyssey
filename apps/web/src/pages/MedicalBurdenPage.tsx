@@ -5,14 +5,16 @@ import {
 import {
   tryLoadReviewedLinkedConditionSecondaryEvidence
 } from "../data/reviewedLinkedConditionArtifact";
+import { PayerLens } from "../components/PayerLens";
 import { DomainPage } from "./DomainPage";
 
 export function MedicalBurdenPage() {
   const linkedCondition = tryLoadReviewedLinkedConditionSecondaryEvidence();
 
-  const secondaryContent = linkedCondition.status === "loaded"
+  const linkedConditionContent = linkedCondition.status === "loaded"
     ? <LinkedConditionServiceUseFootprint evidence={linkedCondition.evidence} />
     : <LinkedConditionServiceUseUnavailable />;
+  const secondaryContent = <><PayerLens />{linkedConditionContent}</>;
 
   return <DomainPage
     domainId="economic-healthcare"

@@ -1,0 +1,96 @@
+/* Evidence synthesis workbench: inputs beside a live forest plot. */
+.synthesis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: start;
+}
+.synthesis-inputs, .synthesis-results { display: grid; gap: 14px; min-width: 0; }
+.synthesis-page h2 { margin: 0; font-family: var(--do-font-display); font-size: var(--do-display-s); font-weight: 500; }
+.synthesis-inputs-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.synthesis-scale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; border: 0; font-size: var(--do-text-small); }
+.synthesis-scale label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
+.synthesis-illustrative { justify-self: start; white-space: normal; }
+/* Positioned so visually hidden labels inside the scrolling table are clipped with it, not laid out past the page edge. */
+.synthesis-table-wrap { position: relative; min-width: 0; overflow-x: auto; }
+.synthesis-table { width: 100%; min-width: 500px; border-collapse: collapse; }
+.synthesis-table th {
+  padding: 0 6px 6px;
+  text-align: left;
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--do-text-muted);
+}
+.synthesis-table td { padding: 3px; }
+.synthesis-table tr.is-active td { background: var(--do-surface-elevated); }
+.synthesis-table input {
+  width: 100%;
+  min-width: 62px;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 1px solid var(--do-control-border);
+  border-radius: var(--do-radius-xs);
+  background: var(--do-surface);
+  color: var(--do-text);
+}
+.synthesis-table td:first-child input { min-width: 150px; }
+.synthesis-weight { font-family: var(--do-font-mono); font-size: var(--do-text-caption); text-align: right; white-space: nowrap; }
+.synthesis-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field-error { margin: 0; color: var(--do-error-text); font-weight: 600; }
+
+.synthesis-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.synthesis-kpis > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-control);
+  background: var(--do-canvas);
+}
+/* Pooled results are exploratory arithmetic, so they never take the reviewed-evidence colours. */
+.synthesis-kpis > .is-primary { border-color: var(--do-text-muted); background: var(--do-surface-elevated); }
+.synthesis-kpis dt { font-size: var(--do-text-caption); font-weight: 600; color: var(--do-text-muted); }
+.synthesis-kpis dd { margin: 0; font-family: var(--do-font-display); font-size: 1.55rem; line-height: 1.1; }
+.synthesis-kpis small { color: var(--do-text-muted); font-size: var(--do-text-caption); line-height: 1.4; }
+
+.forest-plot { display: block; width: 100%; height: auto; overflow: visible; }
+.forest-grid { stroke: var(--do-chart-grid); stroke-width: 1.5; stroke-dasharray: 3 7; }
+.forest-null { stroke: var(--do-text-muted); stroke-width: 2; }
+.forest-tick { fill: var(--do-text-muted); font-family: var(--do-font-mono); font-size: 19px; text-anchor: middle; }
+.forest-label { fill: var(--do-text); font-size: 21px; font-weight: 600; }
+.forest-label.is-pooled { fill: var(--do-chart-2); }
+.forest-hit { fill: transparent; }
+.forest-ci { stroke: var(--do-chart-1); stroke-width: 3; }
+.forest-square { fill: var(--do-chart-1); }
+.forest-study { cursor: default; transition: opacity var(--do-motion-fast) ease; }
+.forest-study.is-dimmed { opacity: 0.35; }
+.forest-study.is-active .forest-hit { fill: var(--do-surface-elevated); }
+.forest-diamond { fill: var(--do-chart-2); }
+.forest-prediction { stroke: var(--do-chart-2); stroke-width: 3; stroke-dasharray: 9 6; }
+.forest-loo line { stroke: var(--do-chart-3); stroke-width: 3; }
+.forest-loo circle { fill: var(--do-chart-3); }
+
+.forest-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--do-text-caption); color: var(--do-text-muted); }
+.forest-key li { display: inline-flex; align-items: center; gap: 6px; }
+.forest-key i { display: inline-block; width: 10px; height: 10px; }
+.forest-key .key-square { background: var(--do-chart-1); }
+.forest-key .key-diamond { background: var(--do-chart-2); transform: rotate(45deg) scale(0.75); }
+.forest-key .key-prediction { width: 16px; height: 0; border-top: 2px dashed var(--do-chart-2); }
+.forest-key .key-null { width: 0; height: 12px; border-left: 2px solid var(--do-text-muted); }
+.forest-key .key-loo { width: 0; height: 12px; border-left: 2px solid var(--do-chart-3); }
+.synthesis-readout { min-height: 2.9em; color: var(--do-text); }
+.synthesis-stats { display: grid; gap: 6px; margin: 10px 0 0; }
+.synthesis-stats > div { display: grid; grid-template-columns: minmax(140px, 0.4fr) minmax(0, 1fr); gap: 10px; }
+.synthesis-stats dt { color: var(--do-text-muted); }
+.synthesis-stats dd { margin: 0; color: var(--do-text); }
+
+@media (max-width: 1040px) {
+  .synthesis-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .synthesis-kpis { grid-template-columns: minmax(0, 1fr); }
+}

@@ -29,6 +29,7 @@ import { AssumptionsForm } from "./pilot/AssumptionsForm";
 import { CompareStrategiesPanel } from "./pilot/CompareStrategiesPanel";
 import { ContextPanel } from "./pilot/ContextPanel";
 import { DecisionInspector } from "./pilot/DecisionInspector";
+import { SavedScenariosPanel } from "./pilot/SavedScenariosPanel";
 import { BOTTOM_TABS, EXTRA_FIELDS, type BottomTab } from "./pilot/pilotConfig";
 import "./PilotPage.css";
 
@@ -95,7 +96,7 @@ function PilotPlannerWorkspace({
   } = useArtifact();
 
   const [bottomTab, setBottomTab] = useState<BottomTab>(() =>
-    hash === "#pilot-context" ? "context" : "sensitivity"
+    hash === "#pilot-context" ? "context" : hash === "#pilot-saved" ? "saved" : "sensitivity"
   );
   const [boundaryOpen, setBoundaryOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -105,6 +106,7 @@ function PilotPlannerWorkspace({
   useEffect(() => {
     if (getPilotFragmentTargetId(hash) === "sensitivity") setBottomTab("sensitivity");
     if (hash === "#pilot-context") setBottomTab("context");
+    if (hash === "#pilot-saved") setBottomTab("saved");
   }, [hash]);
 
   const draft: PilotInputDraft = pilotInputDraft ?? createPilotInputDraft(scenario);
@@ -296,6 +298,8 @@ function PilotPlannerWorkspace({
           {bottomTab === "compare" && (
             <CompareStrategiesPanel scenario={scenario} applyPreset={applyPreset} />
           )}
+
+          {bottomTab === "saved" && <SavedScenariosPanel />}
 
           {bottomTab === "quantities" && (
             <QuantitiesPanel

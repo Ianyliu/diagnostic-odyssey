@@ -68,6 +68,15 @@ Non-colour scales live in the same file as the colour roles, so components never
 - **Status pills (`.status-*`):** every colour role carries a matching glyph before its label: solid dot (reviewed), ring (local selection), 45° hatch (assumption), dashed ring (gap / unavailable), dotted ring (AI), diamond (caution), square (error).
 - **Link bar (`.atlas-linkbar`):** related views are grouped as one row of quiet pills with a mono label; an unavailable destination is dashed.
 
+### Analytical tools
+
+- **Header tools:** a search button (`Ctrl/⌘ K` command palette over pages, reviewed measures, local indicators and assumptions) and the uncertainty-lens toggle sit before the `AI` pill; both are icon-only on desktop and labelled inside the collapsed menu.
+- **Uncertainty lens:** sets `data-uncertainty-lens="on"` on the root. Headline figures then lead with the published interval and keep the point estimate as a caption; an estimate without an interval says so.
+- **Charts without inline styles:** the forest plot, county map, scatter plot and payer bar are SVG whose geometry is set through attributes, so the strict `style-src-attr 'none'` policy holds. Each has a text or table alternative and a live readout that mirrors hover and focus.
+- **Linked hover:** hovering a study row highlights it in the forest plot and marks the pooled estimate without it; hovering a county or a scatter dot highlights the other; a selected county dims everything but itself and its neighbours.
+- **Boardroom slides (`/brief/present`):** a 16:9 stage sized with `min(100vw, 100dvh × 16/9)` and `container-type: size`; type, spacing and the figure scale in container-query units (`cqh`/`cqw`) with `clamp()` floors, so slides scale without script or inline styles. Body text is about 28 px at 1080p. Each slide states its role in words (`Known · Reviewed evidence`, `Assumed · Planning assumption`, `Unknown · Evidence gap`) in a status pill and repeats it as a left rule: solid reviewed, solid assumption, dashed gap. Figures are display type with the interval in mono directly beneath and the interpretation sentence at body weight; long lists continue on "(2 of 3)" slides instead of shrinking. The footer (edition, reviewed artifact, scenario, progress) is part of the slide so a screenshot is self-describing. Controls sit top right, fade after three seconds without pointer movement and stay while focused. Below 480 px wide the slide becomes one scrollable page in `rem` sizes. Slides fade in on `--do-motion-standard` only under `prefers-reduced-motion: no-preference`.
+- **County classes:** a five-step ramp mixed from `--do-chart-1`; local clusters use `--do-chart-3` (high) and `--do-chart-1` (low), with paler mixes for outliers and the neutral surface for counties with no significant local pattern.
+
 ## Self-hosted typography
 
 All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`](../apps/web/src/main.tsx) so zero external font requests leave the browser:

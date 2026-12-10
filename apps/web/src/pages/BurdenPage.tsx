@@ -1,3 +1,4 @@
+import { EstimateFigure } from "../components/UncertaintyLens";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { canExportEstimate, type Estimate } from "@diagnostic-odyssey/contracts";
@@ -98,7 +99,7 @@ export function BurdenPage() {
             const interval = formatEstimateInterval(estimate);
             return (
               <article className="atlas-bento-card" key={spec.estimateId}>
-                <strong>{heroFigure(estimate)}</strong>
+                <strong><EstimateFigure estimate={estimate} point={heroFigure(estimate)} /></strong>
                 <span>{estimate.unit === "hours/person/year"
                   ? "Survey-weighted annualized mean hours per person managing bills and insurance"
                   : spec.label(estimate)}</span>

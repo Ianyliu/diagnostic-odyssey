@@ -2,9 +2,8 @@
   display: grid;
   gap: 8px;
   max-width: 88ch;
-  padding: 18px 0;
+  padding: 18px 24px;
   border-top: 2px solid var(--do-accent);
-  border-bottom: 1px solid var(--do-border);
 }
 
 .evidence-availability .visual-kicker,

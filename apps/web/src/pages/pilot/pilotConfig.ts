@@ -22,10 +22,11 @@ export const EXTRA_FIELDS: readonly PilotNumericField[] = [
   "fixed_cost"
 ];
 
-export type BottomTab = "sensitivity" | "compare" | "quantities" | "context";
+export type BottomTab = "sensitivity" | "compare" | "saved" | "quantities" | "context";
 export const BOTTOM_TABS: readonly { id: BottomTab; label: string }[] = [
   { id: "sensitivity", label: "Sensitivity" },
   { id: "compare", label: "Compare Strategies" },
+  { id: "saved", label: "Saved scenarios" },
   { id: "quantities", label: "All Quantities" },
   { id: "context", label: "Context & Requests" }
 ];

@@ -11,6 +11,7 @@ import {
   formatMechanismLabel,
   formatPathwayStepLabel
 } from "../data/pathwayBoundary";
+import { EvidenceCoverageMatrix } from "../components/EvidenceCoverageMatrix";
 import "./EvidencePage.css";
 
 export function EvidencePage() {
@@ -39,6 +40,14 @@ export function EvidencePage() {
         </h2>
         <p className="subtle">Reviewer state, admissibility, and scenario matching are independent checks.</p>
       </section>
+
+      <EvidenceCoverageMatrix />
+
+      <nav className="atlas-linkbar" aria-label="Evidence tools">
+        <span className="atlas-linkbar-label" aria-hidden="true">Tools</span>
+        <Link to="/synthesis">Synthesis workbench <span aria-hidden="true">→</span></Link>
+        <Link to="/map">County map preview <span aria-hidden="true">→</span></Link>
+      </nav>
 
       {planningInsightsEnabled && (
         <>

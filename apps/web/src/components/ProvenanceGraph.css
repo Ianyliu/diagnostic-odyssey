@@ -1,0 +1,93 @@
+/* Lineage chain: a vertical rail of nodes from use back to source. */
+.provenance-graph {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.provenance-graph ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.provenance-node {
+  position: relative;
+  padding: 0 0 14px 26px;
+}
+
+/* Rail between node marks. */
+.provenance-node::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 16px;
+  bottom: -4px;
+  width: 1.5px;
+  background: var(--do-border);
+}
+.provenance-node:last-child::before { display: none; }
+
+.provenance-node-mark {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--do-reviewed-text);
+  border-radius: 50%;
+  background: var(--do-surface);
+  transition: background-color var(--do-motion-fast) ease, transform var(--do-motion-fast) ease;
+}
+.provenance-node.is-estimate .provenance-node-mark { background: var(--do-reviewed-text); }
+.provenance-node.is-use .provenance-node-mark { border-color: var(--do-journey-accent); }
+.provenance-node.is-artifact .provenance-node-mark { border-radius: 3px; border-color: var(--do-gap-text); }
+.provenance-node:hover .provenance-node-mark,
+.provenance-node:focus-within .provenance-node-mark { transform: scale(1.25); background: var(--do-reviewed-bg); }
+.provenance-node.is-estimate:hover .provenance-node-mark { background: var(--do-reviewed-text); }
+
+.provenance-node summary {
+  display: grid;
+  gap: 1px;
+  min-height: 36px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--do-radius-xs);
+}
+.provenance-node summary::-webkit-details-marker { display: none; }
+.provenance-node summary:hover strong { color: var(--do-accent); }
+
+.provenance-node-kicker {
+  font-family: var(--do-font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+  color: var(--do-text-muted);
+}
+
+.provenance-node strong {
+  font-size: var(--do-text-small);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.provenance-node dl {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  border-left: 2px solid var(--do-border);
+  background: color-mix(in srgb, var(--do-surface-elevated) 60%, transparent);
+  border-radius: 0 var(--do-radius-xs) var(--do-radius-xs) 0;
+}
+.provenance-node dl > div { display: grid; grid-template-columns: minmax(96px, 0.42fr) minmax(0, 1fr); gap: 8px; }
+.provenance-node dt { color: var(--do-text-muted); font-size: var(--do-text-caption); }
+.provenance-node dd { margin: 0; font-size: var(--do-text-caption); overflow-wrap: anywhere; }
+.provenance-node .text-button { padding-left: 0; }
+
+@media print {
+  .provenance-graph { display: none; }
+}

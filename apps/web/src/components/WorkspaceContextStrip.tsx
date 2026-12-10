@@ -4,6 +4,7 @@ import { getConditionAdapter } from "@diagnostic-odyssey/condition-adapters";
 import { useArtifact } from "../data/ArtifactContext";
 import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
 import { describeScenario } from "../data/scenarioPresentation";
+import { useScenarioLibrary } from "../data/ScenarioLibraryContext";
 import "./WorkspaceContextStrip.css";
 
 /**
@@ -21,6 +22,8 @@ export function WorkspaceContextStrip() {
     analystDataRequests
   } = useArtifact();
 
+  const library = useScenarioLibrary();
+
   if (!bundle) return null;
 
   const reviewedMeasureCount = bundle.burden_domains
@@ -37,7 +40,11 @@ export function WorkspaceContextStrip() {
   const currentRequestCount = scenario
     ? analystDataRequests.filter(request => isDataRequestCurrentForScenario(request, scenario)).length
     : 0;
-  const scenarioLabel = scenario ? describeScenario(scenario).label : "No valid scenario";
+  const scenarioLabel = !scenario
+    ? "No valid scenario"
+    : library.linkedFamily
+      ? `${library.linkedFamily.currentName} · v${library.linkedFamily.versionIds.length}${library.hasUnsavedChanges ? " (edited)" : ""}`
+      : describeScenario(scenario).label;
 
   return (
     <aside className="workspace-context" aria-label="Workspace scope and session state">
@@ -66,18 +73,20 @@ export function WorkspaceContextStrip() {
         <details className="workspace-context-session">
           <summary>
             <span className="workspace-context-session-mark" aria-hidden="true" />
-            Session only<span className="workspace-context-session-detail"> · not saved</span>
+            <span>Session only<span className="workspace-context-session-detail"> · not saved</span></span>
           </summary>
           <div className="workspace-context-session-panel">
             <p>
               <strong>This workspace lives in this browser tab.</strong> Selections, assumptions and data
               requests are cleared when the tab is reloaded or closed, and a new tab starts from the defaults.
+              Only scenarios you explicitly save in Strategy Lab are kept.
             </p>
             <p>
               To keep a record, print or export from the Planning Brief. The JSON companion is an archival
               record of the Brief; it cannot be re-imported to restore a session.
             </p>
             <Link className="text-button" to="/brief">Go to the Planning Brief to export →</Link>
+            <Link className="text-button" to="/pilot#pilot-saved">Save the scenario in Strategy Lab →</Link>
           </div>
         </details>
       </div>
