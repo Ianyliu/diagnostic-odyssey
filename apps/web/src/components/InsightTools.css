@@ -159,7 +159,7 @@
 }
 
 /* Icon only in the desktop header; labelled inside the collapsed menu. */
-@media (min-width: 981px) {
+@media (min-width: 1181px) {
   .lens-toggle { padding-inline: 10px; }
   .lens-toggle span { display: none; }
 }

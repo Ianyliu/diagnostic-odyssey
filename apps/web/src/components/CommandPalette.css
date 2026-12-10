@@ -95,7 +95,7 @@
 }
 
 /* The desktop header has no room for labels: icon only there, labelled inside the collapsed menu. */
-@media (min-width: 981px) {
+@media (min-width: 1181px) {
   .command-palette-trigger { padding-inline: 10px; }
   .command-palette-trigger span,
   .command-palette-trigger kbd { display: none; }
