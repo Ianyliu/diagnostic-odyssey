@@ -17,6 +17,7 @@ Last reconciled during the 2026-11-25 maintenance campaign (branch `chore/audit-
 | `future-ai-experience.yml` | PR browser QA (+R) | pull_request (paths filtered), workflow_dispatch | `concept-browser` (20 min), `integrated-r` (15 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Concept/Studio browser checks with build flags on/off; integrated R tests |
 | `gate0-accessibility.yml` | PR accessibility gate | pull_request (paths filtered) | `exact-head-web` (20 min), `exact-head-r` (15 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Exact-head web gate with axe, reflow, contrast, keyboard; R synthetic tests |
 | `jules-pr-review.yml` | Automated PR review | pull_request | `review` (40 min) | unchanged (cancels superseded runs) | Third-party reviewer action; uses a repository secret |
+| `jules-verdict-gate.yml` | Non-authoritative review audit (added by PR #102, after this reconciliation) | pull_request (paths filtered), workflow_run (`Jules PR Review` completed; default branch only) | `fixtures` (5 min), `audit` (10 min) | one group per reviewer HEAD, `cancel-in-progress: false` | Fixture tests on PRs; on `main`, captures the reviewer's verdict evidence, archives it and posts the non-authoritative `jules/verdict-gate` status. Never a required check ([design](../governance/jules-verdict-gate.md)) |
 | `local-context-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `generate-candidate` (20 min) | never cancelled (dispatch-only evidence) | HRSA+ACS candidate generation, verification, aggregate artifact upload |
 | `meps-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `generate-candidate` (30 min) | never cancelled (dispatch-only evidence) | Survey-aware MEPS candidate generation with real data |
 | `meps-linked-condition-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `linked-condition-candidate` (30 min) | never cancelled (dispatch-only evidence) | Linked-condition candidate generation |
@@ -29,7 +30,8 @@ Last reconciled during the 2026-11-25 maintenance campaign (branch `chore/audit-
 | `workstream-k-qa.yml` | PR security QA | pull_request (paths filtered), workflow_dispatch | `security-browser` (35 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | CSP/header regression behind simulated Vercel headers; optional immutable-preview URL input |
 
 Workflow permissions are `contents: read` everywhere (unchanged), except the third-party review job, which already
-declared its own scoped permissions.
+declared its own scoped permissions, and the verdict gate's `audit` job (added later by PR #102), which declares
+`actions: read`, `pull-requests: read`, `issues: write` and `statuses: write` and checks out only `main`.
 
 ## What changed, and what provably did not
 

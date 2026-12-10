@@ -80,6 +80,41 @@ rejects('comment edit outside attributable run window', f => {
 });
 rejects('verifier fetch/log failure cannot grant approval', f => { f.log = null; });
 rejects('third party failed but claimed approval in comment', f => { f.run.conclusion = 'failure'; });
+// The two upstream failure modes observed on every non-draft PR from 2026-11-25 to 2026-12-10, replayed
+// with an approving comment still present from an earlier session so a stale approval cannot leak through.
+const missingSecretLog = '2026-12-10T20:01:19Z ##[error]Input required and not supplied: jules_api_key\n';
+const preconditionLog = '2026-12-10T19:46:12Z ##[error]Jules PR review failed: [400 Bad Request] POST ' +
+  'https://jules.googleapis.com/v1alpha/sessions - {\n  "error": {\n    "code": 400,\n' +
+  '    "message": "Precondition check failed.",\n    "status": "FAILED_PRECONDITION"\n  }\n}\n' +
+  '2026-12-10T19:46:12Z ##[error]Review failed: [400 Bad Request] POST https://jules.googleapis.com/v1alpha/sessions - {\n';
+rejects('live mode: reviewer secret not supplied (Dependabot-triggered run)', f => {
+  f.run.conclusion = 'failure';
+  f.jobs = [{ name: 'review', conclusion: 'failure' }];
+  f.log = missingSecretLog;
+});
+rejects('live mode: Jules API refuses the session with FAILED_PRECONDITION', f => {
+  f.run.conclusion = 'failure';
+  f.jobs = [{ name: 'review', conclusion: 'failure' }];
+  f.log = preconditionLog;
+});
+rejects('live mode: even a green run cannot reuse an earlier approval after a failed session', f => {
+  f.log = preconditionLog;
+});
+test('live failure modes are kept in the capture excerpt so the audit explains the failure', () => {
+  for (const log of [missingSecretLog, preconditionLog]) {
+    const f = fixture();
+    f.run.conclusion = 'failure';
+    f.log = log;
+    const capture = collectEvidence({ ...f, capturedAt: '2026-12-10T20:02:00Z' });
+    assert.equal(capture.reviewer_run_conclusion, 'failure');
+    assert.equal(capture.session_id, null);
+    assert.ok(capture.log_excerpt.length >= 1, log);
+    assert.match(capture.log_excerpt.join('\n'), /Input required and not supplied|Review failed:/);
+    // The stale approving comment is still archived as a source, but it does not match any session.
+    assert.equal(capture.sources.length, 1);
+    assert.equal(capture.sources[0].matches_session, false);
+  }
+});
 rejects('duplicated VERDICT lines', f => {
   f.comments[0].body = f.comments[0].body.replace('VERDICT: approve', 'VERDICT: approve\nVERDICT: block');
 });

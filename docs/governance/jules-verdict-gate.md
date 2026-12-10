@@ -54,3 +54,28 @@ While draft/unmerged, close PR #102 or leave it blocked without touching existin
 ## Second-pass narrow repair (2026-10-12)
 
 The independent second-pass reviewer BLOCKED Stage A at `1e7422731cf013bc693c3155acbc67bb5a39ff3b` for (1) an obsolete same-run attempt-1 callback able to post a failure over attempt-2 success, and (2) silent omission of body #11. The two targeted fixes bind currentness to the immutable callback attempt across all finalization paths and include all available source identities/hashes with an explicit bounded preimage budget. Tests exercise the prior exact attempt-1/attempt-2 counterexample in both normal and exception paths and preserve positive/negative body #11. Approval sourced only from an omitted preimage is forbidden. This is a request for an **independent delta re-review**, not a declaration that Stage A passed. F1/F5 remain unresolved; the PR stays draft and non-authoritative.
+
+## Revalidation against `main@b852985` (2026-12-10)
+
+The branch was brought up to date by merging `main@b852985c168d49b65ce670126086e7d92619e096` (clean merge; the seven Stage A files are the only difference from `main`). Nothing here changes the earlier dispositions, enables enforcement or touches branch rules.
+
+**Coupling to the reviewer still holds.** `.github/workflows/jules-pr-review.yml` still pins `sanjay3290/jules-pr-reviewer@66c23eff45e2103fb3d2d6873ba073e6e281ef31` (only its version comment changed, to `v1.0.2`, in `260b190`), keeps the workflow name `Jules PR Review` and job id `review`, and still grants the action `statuses: write`, so F1 is unchanged. The gate workflow now follows the [CI workflow policy](../operations/ci-workflows.md): exact version comments on the three pinned actions and `node-version-file: .nvmrc` instead of a floating `22`.
+
+**The reviewer has not produced a substantive verdict since 2026-10-25.** Public check-run annotations and workflow-run listings show:
+
+| Period / actor | Upstream `review` outcome | Evidence |
+| --- | --- | --- |
+| Last substantive review | 2026-10-25, branch `feat/planning-request-handoff-142` (384 s run) | longest-running successes in the run listing; later successes are 2-second draft skips |
+| Owner PRs, non-draft, 2026-11-25 → 2026-12-10 | **failure**: `Jules PR review failed: [400 Bad Request] POST https://jules.googleapis.com/v1alpha/sessions … FAILED_PRECONDITION` | annotations on PR #161 head `d7e1050` (2026-11-26) and PR #168 head `27606ee` (2026-12-10) |
+| Dependabot PRs | **failure**: `Input required and not supplied: jules_api_key` | annotations on PR #159 head `e3be763` (2026-12-10); Dependabot-triggered runs do not receive Actions secrets |
+| Draft PRs | success after `Skipping draft PR.` | unchanged since October |
+
+The upstream action's README requires the repository to be connected as a source in the Jules account that owns the key; a 400 `FAILED_PRECONDITION` when creating the session is consistent with that connection (or the account) no longer being valid. This cannot be confirmed without the key or the account and is an **owner action**. The Dependabot failures would need a Dependabot secret, or a deliberate decision to skip Dependabot PRs; neither is made here.
+
+**The gate stays fail-closed for both live failure modes.** `assessEvidence()` refuses any run or `review` job whose conclusion is not `success`, and refuses a green run that lacks one session line, one final-VERDICT line and one `Verdict: approve. Status check: success.` summary, so an approving comment left from an earlier session cannot be reused. New fixtures replay both annotations with such a stale approving comment present, and the capture excerpt now keeps the `Input required and not supplied` and `Jules PR review failed:` lines so the append-only audit says why no verdict exists.
+
+**Residual risks found in this pass (not fixed; for the independent reviewer):**
+
+- *Dropped pending callbacks.* The workflow-level group `jules-verdict-audit-<head_sha>` uses `cancel-in-progress: false`, but GitHub keeps at most one *pending* run per group (see the [concurrency note](../operations/ci-workflows.md)). With three reviewer completions for one HEAD (for example a cancelled run, a `ready_for_review` run and a re-run), the middle callback can be cancelled before COLLECT, so its negative evidence is never captured. That weakens the F2 "every available source" claim for that attempt; the newest callback still finalizes. Splitting capture (no group) from finalize (per-HEAD group) would close it and needs its own review.
+- *Dependabot-originated callbacks.* A `workflow_run` started by a Dependabot-triggered reviewer run is expected to receive a read-only `GITHUB_TOKEN`, so the audit job could not post its comment or status. The result would be no `jules/verdict-gate` status rather than a success; this has not been exercised.
+- The privileged path has still never run, because `workflow_run` only executes from the default branch.

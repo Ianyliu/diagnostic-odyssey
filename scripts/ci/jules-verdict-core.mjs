@@ -16,7 +16,7 @@ export function collectEvidence({ repo, run, pr, jobs, log, comments, capturedAt
   const sessionId = sessionMatches.length === 1 ? sessionMatches[0][1] : null;
   const summaries = [...clean(log).matchAll(/\bVerdict: (approve|comment|block)\. Status check: (success|failure|error)\./gi)];
   const excerpts = clean(log).split('\n').filter(s =>
-    /Jules session:|VERDICT line|Verdict: (approve|comment|block)|Timed out waiting|Collected review|Skipping draft|Review failed:/.test(s));
+    /Jules session:|VERDICT line|Verdict: (approve|comment|block)|Timed out waiting|Collected review|Skipping draft|Review failed:|Jules PR review failed:|Input required and not supplied/.test(s));
   // Reject rather than silently truncate a large reviewer body. No source name is assumed to
   // prove model authorship: github-actions[bot] is a shared identity.
   const candidates = Array.isArray(comments) ? comments.filter(c =>
