@@ -303,6 +303,25 @@ await check("extreme headline values retain every digit at 320px", async () => {
     assert.ok(await headline.evaluate(el => {const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;}));
   }
 });
+for (const width of [390, 1280]) await check(`stage links reopen analysis panels and focus their headings at ${width}px`, async () => {
+  const page = await pageAt("/pilot", width);
+  const sections = page.getByRole("navigation", {name: "Strategy Lab sections"});
+  for (const [label, tab, heading] of [
+    ["Compare", "compare", "compare-strategies-title"],
+    ["Saved scenarios", "saved", "saved-scenarios-title"],
+    ["Sensitivity", "sensitivity", "sensitivity-title"]
+  ]) {
+    await sections.getByRole("link", {name: label, exact: true}).click();
+    await page.waitForFunction(id => document.activeElement?.id === id, heading);
+    assert.equal(await page.locator(`#pilot-tab-${tab}`).getAttribute("aria-selected"), "true");
+    // Keep the URL fragment but close its target panel, then revisit the same link.
+    await page.getByRole("tab", {name: "All Quantities", exact: true}).click();
+    await sections.getByRole("link", {name: label, exact: true}).click();
+    await page.waitForFunction(id => document.activeElement?.id === id, heading);
+    assert.ok(await page.locator(`#${heading}`).isVisible());
+  }
+  await overflow(page);
+});
 await check("restoring an older scenario retains its revision in the workspace and presentation", async () => {
   const page = await pageAt("/pilot#pilot-saved", 1024);
   await page.getByLabel("Name for a new saved scenario").fill("Revision regression");
