@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Status | **Proposed. Not implemented.** No code for this feature exists on any branch. |
-| Decision needed | Go / no-go from the project owner, plus the six open decisions in [section 9](#9-open-decisions-for-the-owner) |
-| Written | 2026-12-10 |
+| Status | **Implemented (M0–M4)** on branch `feat/platform-design-language-and-debt-20261210`; not merged. The *Could* requirements R17–R20 are not built. See [section 11](#11-implementation-notes) |
+| Decisions | The owner asked for it to be built (D1). D2–D6 follow the recommendations in [section 9](#9-open-decisions-for-the-owner) and can still be revisited |
+| Written | 2026-12-10; implemented the same day |
 | Depends on | `04 Planning Brief` (`apps/web/src/pages/BriefPage.tsx`), `@diagnostic-odyssey/brief-core` |
 | Estimated effort | 4 to 5 working days for the first release (section 8) |
 
-This document is a specification, not an authorization to build, merge or deploy.
+This document is a specification, not an authorization to merge or deploy.
 
 ## 1. Summary
 
@@ -423,3 +423,32 @@ The app records no usage data, so success is judged by review, not metrics.
 - Embedding the county map, forest plot or sensitivity charts as slides. Charts from reviewed, Brief-included data could be considered once the Brief itself carries them.
 - Animated "reveal" builds within a slide.
 - Any AI-written narration or summary.
+
+## 11. Implementation notes
+
+Built 2026-12-10 as one commit per milestone, in order: shared Brief source (M0), deck model (M1), stage (M2), presenter aids (M3), palette command (R15), browser QA, documentation (M4).
+
+| Piece | Where |
+| --- | --- |
+| Shared Brief composition and hook | `apps/web/src/data/planningBriefComposition.ts`, `usePlanningBrief.ts` |
+| Headline definitions, decision-state rows | `apps/web/src/data/briefExecutiveHeadlines.ts`, `briefDecisionState.ts` |
+| Deck model | `apps/web/src/data/boardroomDeck.ts` |
+| Keys, touch, fullscreen | `apps/web/src/data/boardroomKeys.ts`, `boardroomFullscreen.ts` |
+| Stage | `apps/web/src/pages/BoardroomPage.tsx`, `BoardroomPage.css` (lazy chunk about 5 kB gzipped) |
+| Unit tests | `apps/web/test/planning-brief-composition.test.ts`, `boardroom-deck.test.ts`, `boardroom-stage.test.ts` |
+| Browser QA | `tests/browser/boardroom.mjs`, workflow `.github/workflows/boardroom-qa.yml` |
+
+Where the build differs from the text above:
+
+- **Slide count.** The 13 sections in 4.2 are fixed, but continuation slides add to the count: with the default workspace the deck has 15 slides, because the ten assumption rows (eight assumptions, target step and mechanism) and the source list each continue onto a second slide.
+- **Assumption slides** list the pathway step and mechanism as rows and carry the assumption-boundary sentence as the note; the Brief's "outside this model" list stays in the Brief.
+- **Local context** shows the Brief's own four-record synopsis (`selectBriefLocalContextPreview`) with the count of included records, not every record; the JSON companion and the Brief appendix hold them all.
+- **Sources** lists the national `source_ref` values the Brief's findings cite, the local sources as agency and release vintage, and evidence sources. Source names and release years from the artifact manifest are not shown, because the Brief does not render them (invariant I1).
+- **Narrow screens.** Below 480 px wide (or 360 px tall) the current slide becomes one scrollable page sized in `rem`; slides are not stacked into one long sequence.
+- **Present** is a link, not a button, so it can be opened in a new tab. Only a plain left click requests fullscreen. The palette command navigates without requesting fullscreen; `F` enters it.
+- **Focus.** On a slide change focus moves to the slide heading unless the presenter is using an on-screen control that is still enabled, so repeated clicks on *Next* keep working. The heading shows no focus ring, since it is not a control.
+- **Overlays** are native modal dialogs. Key handling checks whether a dialog is open rather than React state, because the browser closes a dialog on `Esc` before state updates; without this, a key pressed straight after `Esc` was lost.
+- **Saved scenarios.** The title slide and footer name the linked saved scenario as "Name · v3", with "(edited)" when the applied inputs differ from that version; otherwise the preset or custom label from `describeScenario`.
+- **Unreachable empty states.** A fresh session already has the default scenario applied and the reviewed local records selected, so the "No scenario applied" and "No local context selected" slides appear only after the user clears them. They are covered by unit tests.
+
+Verification on 2026-12-10, from a Slurm compute node: typecheck, lint, unit tests and build passed; `tests/browser/boardroom.mjs` passed against the production build with Playwright's bundled Chromium at all six size and theme combinations, with no axe violations. Not yet done: the GitHub workflow run on a pull request, the projector legibility check, and a check with a physical clicker.

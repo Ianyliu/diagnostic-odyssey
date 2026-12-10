@@ -238,6 +238,7 @@ The workflow generates a **preliminary** candidate and uploads aggregate review 
 - **County map preview** (`/map`): an **unreviewed candidate** layer of CDC PLACES county estimates for West Virginia with global and local Moran's I, bivariate Moran's I and Lee's L (permutation-tested) and a linked scatter plot. It is not Long COVID data and is excluded from the Brief and every export.
 - `Data requests` companion with **Known / Assumed / Unknown** epistemic strip, exact applied inputs, owner confirmation checklist, explicit analyst opt-in, and stale-request protection.
 - `04 Planning Brief` with always-visible **Known · Assumed · Unknown** executive decision memo, opt-in local-context print appendix, canonical JSON companion export, and browser print / save-PDF path.
+- **Present** (boardroom mode, `/brief/present`): the current Planning Brief full screen, one section per slide, driven by keyboard or a presentation clicker. Every figure keeps its interval and interpretation sentence on the same slide, and the deck shows nothing the Brief does not; it is never exported or printed ([specification](docs/specs/boardroom-mode.md)).
 - Deterministic *Planning Insights*, user-operated *Prompt Studio / Analyze with AI*, illustrative four-lens exploration in *Strategy AI Studio*, and hardened Preview-only `/api/ai-guidance` (disabled in public production).
 - GitHub Actions CI and production-browser, accessibility, opening-circuit, security-header, and fail-closed PDF/JSON regression suites.
 
