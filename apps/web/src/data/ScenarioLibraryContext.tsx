@@ -41,7 +41,7 @@ interface ScenarioLibraryState {
   /** The saved family the applied scenario belongs to, if any. */
   readonly linkedFamily: ScenarioFamily | null;
   readonly linkedVersion: ScenarioVersion | null;
-  /** True when the applied scenario differs from the latest saved version of its family. */
+  /** True when the applied scenario differs from its saved or restored version. */
   readonly hasUnsavedChanges: boolean;
   readonly saveAsNew: (name: string) => Promise<ActionResult>;
   readonly saveVersion: () => Promise<ActionResult>;
@@ -78,12 +78,15 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
 
   const [scope, setScope] = useState<LibraryScope>(() => loadScopePreference(storageForScope("device")));
   const [library, setLibrary] = useState(() => loadLibrary(storageForScope(scope)));
+  const [appliedVersionId, setAppliedVersionId] = useState<string | null>(null);
   const writePending = useRef(false);
   const catalog = library.catalog;
 
-  const linkedFamily = scenario ? catalog.families.find(family => family.scenarioId === scenario.scenario_id) ?? null : null;
-  const linkedVersion = linkedFamily
-    ? catalog.versions.find(version => version.versionId === linkedFamily.versionIds[linkedFamily.versionIds.length - 1]) ?? null
+  const linkedVersion = scenario
+    ? catalog.versions.find(version => version.scenarioId === scenario.scenario_id && version.versionId === appliedVersionId) ?? null
+    : null;
+  const linkedFamily = linkedVersion
+    ? catalog.families.find(family => family.scenarioId === linkedVersion.scenarioId) ?? null
     : null;
   const localVersion = localContext?.manifest.artifact_version ?? null;
   const savedContext = linkedVersion?.snapshot.pilotContext;
@@ -168,13 +171,20 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
     saveAsNew: async name => {
       const context = saveContext();
       if (!context) return { ok: false, message: "There is no valid applied scenario to save." };
-      return commit(saveAsNewScenario(catalog, name, context), "Saved as a new scenario.", outcome => activate(outcome.activatedScenario));
+      return commit(saveAsNewScenario(catalog, name, context), "Saved as a new scenario.", outcome => {
+        setAppliedVersionId(outcome.version.versionId);
+        activate(outcome.activatedScenario);
+      });
     },
     saveVersion: async () => {
       const context = saveContext();
       if (!context || !linkedFamily) return { ok: false, message: "Save this scenario as new first." };
       if (!hasUnsavedChanges) return { ok: false, message: "Nothing has changed since the last saved version." };
-      return commit(saveNewVersion(catalog, linkedFamily.scenarioId, context), `Saved version ${linkedFamily.versionIds.length + 1} of ${linkedFamily.currentName}.`);
+      return commit(
+        saveNewVersion(catalog, linkedFamily.scenarioId, context),
+        `Saved version ${linkedFamily.versionIds.length + 1} of ${linkedFamily.currentName}.`,
+        outcome => setAppliedVersionId(outcome.version.versionId)
+      );
     },
     rename: (scenarioId, name) => commit(renameScenario(catalog, scenarioId, name), "Renamed."),
     duplicate: versionId => {
@@ -198,6 +208,7 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
         selectableIndicatorIds: selectable
       });
       if (!planned.ok) return { ok: false, message: planned.reason };
+      setAppliedVersionId(versionId);
       activate(planned.plan.scenario);
       if (planned.plan.pilotIndicatorId) setPilotLocalContext(planned.plan.pilotIndicatorId);
       else clearPilotLocalContext();
@@ -207,6 +218,7 @@ export function ScenarioLibraryProvider({ children }: { children: ReactNode }) {
       if (next === scope || writePending.current) return;
       storeScopePreference(storageForScope("device"), next);
       setScope(next);
+      setAppliedVersionId(null);
       // Scopes are independent libraries: switching never copies, moves or merges anything.
       setLibrary(loadLibrary(storageForScope(next)));
     }

@@ -42,7 +42,7 @@ function PaletteDialog({ advisorAvailable, onOpenRoadmap, onClose }: {
 
   const run = (command: PaletteCommand) => {
     onClose();
-    if (command.run.type === "navigate") navigate(command.run.to);
+    if (command.run.type === "navigate") void navigate(command.run.to);
     else if (command.run.action === "toggle-uncertainty-lens") lens.toggle();
     else onOpenRoadmap();
   };

@@ -117,18 +117,10 @@
   background: var(--do-border);
 }
 
-/* Optional companion to the four stages: dashed like every other information-gap surface. */
+/* Companion to the four stages. It reads as one more destination; only its count carries the
+   information-gap colour. */
 .primary-nav .atlas-requests-link {
-  border: 1px dashed var(--do-gap-border);
-  color: var(--do-gap-text);
-}
-
-.primary-nav .atlas-requests-link.active {
-  border-style: solid;
-  border-color: var(--do-selection-border);
-  background: var(--do-selection-bg);
-  color: var(--do-selection-text);
-  box-shadow: none;
+  color: var(--do-text-muted);
 }
 
 .atlas-requests-count {
@@ -151,50 +143,6 @@
   align-items: center;
   min-width: 0;
   gap: 8px;
-}
-
-.header-ai-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 4px 11px;
-  border-radius: var(--do-radius-pill);
-  border: 1.5px dotted var(--do-ai-border);
-  background: var(--do-ai-bg);
-  color: var(--do-ai-text);
-  font-family: var(--do-font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-decoration: none;
-}
-
-.header-ai-pill:hover,
-.header-ai-pill.active {
-  border-color: var(--do-ai-text);
-  color: var(--do-ai-text);
-  background: var(--do-ai-bg);
-}
-
-.edition-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 38px;
-  padding: 4px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--do-border);
-  background: var(--do-surface);
-  color: var(--do-text);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.edition-trigger:hover {
-  border-color: var(--do-journey-accent);
 }
 
 .theme-select-wrap {
@@ -518,7 +466,7 @@
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1180px) {
   .header-inner {
     width: min(100% - 28px, var(--do-content-width));
     height: auto;
@@ -581,7 +529,7 @@
   }
 }
 
-@media (min-width: 981px) and (max-width: 1180px) {
+@media (min-width: 1181px) and (max-width: 1280px) {
   .header-inner {
     width: min(100% - 28px, var(--do-content-width));
     gap: 10px;
@@ -608,11 +556,6 @@
     gap: 6px;
   }
 
-  .edition-trigger {
-    padding-inline: 9px;
-    font-size: 0.74rem;
-  }
-
   .theme-select-wrap {
     padding-inline: 7px;
   }
@@ -622,7 +565,7 @@
   }
 }
 
-@media (max-width: 980px) {
+@media (max-width: 1180px) {
   :root {
     /* The collapsed header is taller: 44px controls plus 10px block padding. */
     --do-sticky-offset: 84px;
@@ -637,8 +580,6 @@
   }
 
   .primary-nav a,
-  .header-ai-pill,
-  .edition-trigger,
   .menu-toggle,
   .theme-select-wrap {
     min-height: 44px;

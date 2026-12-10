@@ -226,11 +226,6 @@ export function BriefPage({
               briefDataRequestIds
             }}
           />
-          {conceptAvailable && showFutureConcept && (
-            <Link className="button secondary" to="/advisor">
-              Open Strategy AI Studio →
-            </Link>
-          )}
         </div>
 
         <div className="brief-print-controls">

@@ -110,9 +110,9 @@ export function SavedScenariosPanel() {
       </p>
 
       <div className="saved-scenarios-status" role="status">
-        {library.linkedFamily ? (
+        {library.linkedFamily && library.linkedVersion ? (
           <span className={`status ${library.hasUnsavedChanges ? "status-assumption" : "status-neutral"}`}>
-            {library.linkedFamily.currentName} · v{library.linkedFamily.versionIds.length}{library.hasUnsavedChanges ? " · edited since save" : " · saved"}
+            {library.linkedFamily.currentName} · v{library.linkedVersion.revision}{library.hasUnsavedChanges ? " · edited since save" : " · saved"}
           </span>
         ) : (
           <span className="status status-gap">Applied scenario is not saved</span>

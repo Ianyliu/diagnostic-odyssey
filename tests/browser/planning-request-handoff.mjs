@@ -74,6 +74,7 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
     assert.equal(await review.evaluate(element => element === document.activeElement), true);
     await page.keyboard.press("Enter");
     const card = page.locator(".data-request-sheet");
+    await card.waitFor();
     assert.equal(await card.count(), 1);
     assert.match(await card.innerText(), /Can available capacity support the pilot's intended reach\?/);
     assert.match(await card.innerText(), /assumes capacity of 3,000 participants/);

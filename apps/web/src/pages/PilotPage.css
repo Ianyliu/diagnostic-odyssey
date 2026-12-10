@@ -5,12 +5,6 @@
   gap: 8px;
 }
 
-.atlas-section-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 0.82rem;
-}
 
 .atlas-studio-grid {
   display: grid;

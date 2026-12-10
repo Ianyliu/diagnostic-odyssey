@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+
 /** Existing analytical suites use the expanded workspace. The guided-workspace
  * suite separately checks default collapsed state, discoverability and opening. */
 export async function prepareWorkspace(page) {
@@ -12,6 +14,8 @@ export async function prepareWorkspace(page) {
 }
 
 export async function navigateWorkspace(page, name) {
+  const previousPath = new URL(page.url()).pathname;
+  const previousHeading = await page.locator("main h1").elementHandle();
   const labelPattern =
     name === "Burden" || name === "Reviewed evidence"
       ? /^(?:01\s+)?(?:Burden|Reviewed evidence)$/
@@ -25,12 +29,20 @@ export async function navigateWorkspace(page, name) {
               ? "Evidence limits"
               : name;
   const primary = page.getByRole("navigation", {name: "Primary navigation"}).getByRole("link", {name: labelPattern, exact: true});
-  if (await primary.isVisible()) await primary.click();
+  let destination;
+  if (await primary.isVisible()) {
+    destination = await primary.getAttribute("href");
+    await primary.click();
+  }
   else {
     const toggle = page.getByRole("button", {name: "Menu", exact: true});
     if (await toggle.count() && await toggle.isVisible()) await toggle.click();
-    await page.getByRole("navigation", {name: /Primary navigation|Supporting navigation/}).getByRole("link", {name: labelPattern, exact: true}).first().click();
+    const link = page.getByRole("navigation", {name: /Primary navigation|Supporting navigation/}).getByRole("link", {name: labelPattern, exact: true}).first();
+    destination = await link.getAttribute("href");
+    await link.click();
   }
+  await page.waitForURL(url => url.pathname === new URL(destination, page.url()).pathname);
+  if (new URL(destination, page.url()).pathname !== previousPath) await previousHeading?.waitForElementState("hidden");
   await page.locator("main h1").waitFor();
   await prepareWorkspace(page);
 }

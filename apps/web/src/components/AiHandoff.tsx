@@ -43,6 +43,7 @@ export function AiHandoff(props: Props) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-describedby="ai-handoff-launch-note"
+        title="Manual prompt handoff only. No live AI model or API calls."
       >
         Analyze with AI
       </button>

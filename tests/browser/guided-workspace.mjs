@@ -72,6 +72,8 @@ for (const width of [320, 360, 390, 768, 1024, 1440]) for (const theme of ["ligh
     for (const route of ["/", "/burden", "/local-context", "/pilot", "/data-requests", "/brief"]) {
       await page.goto(base + route); await page.locator("main h1").waitFor();
       await overflow(page);
+      const header = await page.locator(".site-header").boundingBox();
+      assert.ok(header.height <= 88, `${route}: collapsed or single-row header stays compact at ${width}px`);
       const navigation = page.getByRole("navigation", {name: "Primary navigation"});
       const menuToggle = page.getByRole("button", {name: "Menu", exact: true});
       if (await menuToggle.isVisible()) await menuToggle.click();
@@ -129,6 +131,7 @@ await check("multiple data requests default selected and support reversible bulk
   await sensitivity.getByRole("button", {name: "Add to data requests", exact: true}).click();
   await sensitivity.getByRole("link", {name: "Review data request", exact: true}).click();
   const checks = page.locator(".data-request-sheet input[type='checkbox']");
+  await checks.first().waitFor();
   assert.equal(await checks.count(), 2);
   assert.equal(await checks.evaluateAll(elements => elements.filter(input => input.checked).length), 2);
   await page.getByRole("button", {name: "Select none", exact: true}).click();
@@ -160,6 +163,8 @@ await check("visible selections, collapsed category state and unchanged Pilot in
   assert.equal(await page.locator(":focus").getAttribute("id"), "sensitivity-title");
   await page.locator("#sensitivity").getByRole("button", {name: "Add to data requests", exact: true}).click();
   await page.getByRole("link", {name: /(?:Review unresolved data needs|Review data request)/}).first().click();
+  // Router navigation completes asynchronously, so wait for the destination before asserting on it.
+  await page.getByRole("checkbox", {name: /Include in (?:Planning )?Brief/}).waitFor();
   assert.ok(await page.getByRole("checkbox", {name: /Include in (?:Planning )?Brief/}).isVisible());
 });
 await check("collapsed report links, print completeness, exact restoration and AI dialog", async () => {
@@ -297,6 +302,43 @@ await check("extreme headline values retain every digit at 320px", async () => {
     assert.equal(await headline.innerText(), Number.MAX_VALUE.toExponential());
     assert.ok(await headline.evaluate(el => {const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect().right <= el.getBoundingClientRect().right + 1;}));
   }
+});
+for (const width of [390, 1280]) await check(`stage links reopen analysis panels and focus their headings at ${width}px`, async () => {
+  const page = await pageAt("/pilot", width);
+  const sections = page.getByRole("navigation", {name: "Strategy Lab sections"});
+  for (const [label, tab, heading] of [
+    ["Compare", "compare", "compare-strategies-title"],
+    ["Saved scenarios", "saved", "saved-scenarios-title"],
+    ["Sensitivity", "sensitivity", "sensitivity-title"]
+  ]) {
+    await sections.getByRole("link", {name: label, exact: true}).click();
+    await page.waitForFunction(id => document.activeElement?.id === id, heading);
+    assert.equal(await page.locator(`#pilot-tab-${tab}`).getAttribute("aria-selected"), "true");
+    // Keep the URL fragment but close its target panel, then revisit the same link.
+    await page.getByRole("tab", {name: "All Quantities", exact: true}).click();
+    await sections.getByRole("link", {name: label, exact: true}).click();
+    await page.waitForFunction(id => document.activeElement?.id === id, heading);
+    assert.ok(await page.locator(`#${heading}`).isVisible());
+  }
+  await overflow(page);
+});
+await check("restoring an older scenario retains its revision in the workspace and presentation", async () => {
+  const page = await pageAt("/pilot#pilot-saved", 1024);
+  await page.getByLabel("Name for a new saved scenario").fill("Revision regression");
+  await page.getByRole("button", {name: "Save as new scenario", exact: true}).click();
+  await page.getByText("Saved as a new scenario.", {exact: true}).waitFor();
+  await page.locator("#pilot-capacity").fill("4000");
+  await page.getByRole("button", {name: "Save new version of Revision regression", exact: true}).click();
+  await page.getByText(/Saved version 2 of Revision regression/).waitFor();
+  await page.locator(".saved-version-list > li").last().getByRole("button", {name: "Restore", exact: true}).click();
+  await page.getByText(/Restored. Results were recalculated/).waitFor();
+  assert.equal(await page.locator("#pilot-capacity").inputValue(), "3000");
+  assert.match(await page.locator(".saved-scenarios-status").textContent(), /Revision regression · v1 · saved/);
+  assert.match(await page.locator(".workspace-context .is-assumption").textContent(), /Revision regression · v1/);
+  await navigateWorkspace(page, "Planning Brief");
+  await page.getByRole("link", {name: "Present", exact: true}).click();
+  await page.locator(".boardroom-slide h1").waitFor();
+  assert.match(await page.locator(".boardroom-footer-facts").textContent(), /Revision regression · v1/);
 });
 await browser.close();
 console.log(JSON.stringify({results, errors}));
