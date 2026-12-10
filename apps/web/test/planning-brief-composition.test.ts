@@ -10,6 +10,7 @@ import { describeBriefDecisionState } from "../src/data/briefDecisionState.ts";
 import { BRIEF_HEADLINES, PLANNING_BRIEF_HEADING } from "../src/data/briefExecutiveHeadlines.ts";
 import { mergeBriefLocalContext } from "../src/data/briefLocalContext.ts";
 import { createSensitivityDataRequest } from "../src/data/dataRequestTemplates.ts";
+import { getEvidenceFreshness } from "../src/data/evidenceFreshness.ts";
 import { deriveBriefContextWithSelectedLocalContext } from "../src/data/localContextSelection.ts";
 import { composePlanningBrief, countStaleSelectedDataRequests, type PlanningBriefSources } from "../src/data/planningBriefComposition.ts";
 import { createPlanningScenarioDefaults } from "../src/data/planningScenarioDefaults.ts";
@@ -24,7 +25,10 @@ const local = loadReviewedWvLocalContextArtifact();
 const scenario = createPlanningScenarioDefaults();
 const capacityRequest = createSensitivityDataRequest(scenario, "capacity");
 
-/** The Brief composition exactly as BriefPage.tsx wrote it inline before the extraction. */
+/**
+ * The Brief composition exactly as BriefPage.tsx wrote it inline before the extraction, including
+ * the source timing the evidence-timing branch (#161) added to that inline composition.
+ */
 function inlineBriefBeforeExtraction(sources: PlanningBriefSources) {
   const { localContext, localContextStatus, selectedLocalContext, pilotLocalContext,
     scenario: input, scenarioResult, briefDataRequestIds, selectedDataRequests } = sources;
@@ -41,7 +45,8 @@ function inlineBriefBeforeExtraction(sources: PlanningBriefSources) {
     scenario: input && scenarioResult ? { input, result: scenarioResult } : null,
     evidence: bundle.evidence,
     dataRequests: selectedDataRequests,
-    generatedAt: GENERATED_AT
+    generatedAt: GENERATED_AT,
+    evidenceFreshness: getEvidenceFreshness(bundle, localContext, new Date(GENERATED_AT))
   });
   return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
 }
@@ -84,6 +89,10 @@ test("the shared Brief composition is byte-identical to the former inline BriefP
     assert.equal(serializeBriefJson(composePlanningBrief(sources)), serializeBriefJson(inlineBriefBeforeExtraction(sources)), name);
     assert.deepEqual(composePlanningBrief(sources), inlineBriefBeforeExtraction(sources), name);
   }
+  // Timing travels only with sources the Brief carries: national MEPS always, local sources once selected.
+  const families = (name: string) => new Set(composePlanningBrief(FIXTURES[name]!).evidence_freshness?.map(entry => entry.source_family));
+  assert.deepEqual([...families("nothing applied, local context still loading")], ["meps"]);
+  assert.deepEqual([...families("defaults applied, all local records, one current request")].sort(), ["acs", "hrsa_hpsa", "meps"]);
   assert.equal(countStaleSelectedDataRequests(["a", "b"], [capacityRequest]), 1);
   assert.equal(countStaleSelectedDataRequests([], [capacityRequest]), 0);
 });

@@ -6,6 +6,7 @@ import { AcquisitionGuidanceCard } from "../components/AcquisitionGuidanceCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { PlanningInsights } from "../components/PlanningInsights";
 import { BriefExecutiveSummary } from "../components/BriefExecutiveSummary";
+import { EvidenceTiming } from "../components/EvidenceTiming";
 import {
   buildPlanningInsights,
   buildVerifiedNationalBriefSection,
@@ -198,7 +199,7 @@ export function BriefPage({
         </header>
 
         {/* Sticky Export & AI Command Dock */}
-        <div className="brief-dock brief-export-actions" role="toolbar" aria-label="Brief export and AI actions">
+        <div id="brief-export-actions" className="brief-dock brief-export-actions" role="toolbar" aria-label="Brief export and AI actions">
           <button type="button" className="button" onClick={printBrief}>Print / save PDF</button>
           <Link
             ref={presentRef}
@@ -300,6 +301,8 @@ export function BriefPage({
         </section>
 
         <article className="card brief-content atlas-memo-body" aria-label="Planning Brief document">
+          <EvidenceTiming entries={brief.evidence_freshness ?? []} />
+
           <section id="brief-pilot-assumptions">
             <h2>Strategy Lab planning assumptions</h2>
             <p className="subtle"><strong>{PLANNING_DEFAULTS_LABEL}.</strong> These inputs are planning assumptions, not observed evidence.</p>
@@ -341,12 +344,12 @@ export function BriefPage({
                     <>
                       <div><dt>Participants within capacity</dt><dd>{isScientificNotationText(reached) ? <span className="brief-scientific-value">{reached}</span> : reached}</dd></div>
                       <div><dt>Person-month planning exposure difference</dt><dd>{isScientificNotationText(diff) ? <span className="brief-scientific-value">{diff}</span> : diff} pm</dd></div>
-                      <div><dt>Program-resource requirement</dt><dd>{isScientificNotationText(res) ? <span className="brief-scientific-value">{res}</span> : res}</dd></div>
+                      <div><dt>Program-resource requirement</dt><dd aria-describedby="brief-resource-basis">{isScientificNotationText(res) ? <span className="brief-scientific-value">{res}</span> : res}</dd></div>
                     </>
                   );
                 })()}
               </dl>
-              <p className="micro-caption brief-resource-basis">
+              <p id="brief-resource-basis" className="micro-caption brief-resource-basis">
                 <strong>Resource requirement basis:</strong> {describeResourceBasis(brief.scenario.result)}
               </p>
               <section className="brief-decision-trace" aria-labelledby="brief-decision-trace-title">

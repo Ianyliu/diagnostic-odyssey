@@ -153,6 +153,7 @@ export function SensitivityExplorer({
               className="button secondary"
               type="button"
               aria-disabled={requestStatus === "current"}
+              aria-describedby="sensitivity-brief-coverage"
               onClick={handleRequest}
             >
               {requestStatus === "current" ? "Request current" : requestStatus === "stale" ? "Refresh data request" : "Add to data requests"}
@@ -163,7 +164,7 @@ export function SensitivityExplorer({
         </div>
       )}
       {!error && onUpsertDataRequest && (
-        <p className="micro-caption sensitivity-boundary">
+        <p id="sensitivity-brief-coverage" className="micro-caption sensitivity-boundary">
           <strong>Stays in Strategy Lab:</strong> this sensitivity series is not part of the Planning Brief, its JSON
           companion or the AI handoff. Only a data request you create here carries forward, through{" "}
           <Link to="/data-requests">Data requests</Link> into the <Link to="/brief">Planning Brief</Link>.

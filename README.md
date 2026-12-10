@@ -125,7 +125,9 @@ See the complete specification in [Design and motion](docs/design-and-motion.md)
 4. **Data requests (optional companion)** — turn sensitivity or capacity gaps into a structured request; new requests start included for the Brief (deselectable before export) and export only when current for the applied scenario.
 5. **04 Planning Brief** — review the **Known · Assumed · Unknown** executive memo, assembled full report, optional deterministic *Planning Insights*, and export the canonical JSON companion or a print/PDF.
 
-Sensitivity testing and scenario comparison are deterministic assumption testing, not evidence-derived effect estimation.
+Sensitivity testing and scenario comparison are deterministic assumption testing, not evidence-derived effect estimation. The full sensitivity results stay in Strategy Lab; a selected, current data request can carry the associated question into the Brief and its exports.
+
+The national, statewide and Brief views state when each reviewed source was observed, released and retrieved. MEPS and ACS figures keep their published vintages; HRSA snapshots carry an observation date and are marked stale once that date has passed.
 
 ## Planning intelligence & Strategy AI Studio
 

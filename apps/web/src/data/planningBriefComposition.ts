@@ -9,6 +9,7 @@ import type {
 } from "@diagnostic-odyssey/contracts";
 import { withStaleSelectedDataRequestWarning } from "./briefDataRequestWarnings.ts";
 import { mergeBriefLocalContext } from "./briefLocalContext.ts";
+import { getEvidenceFreshness } from "./evidenceFreshness.ts";
 import { deriveBriefContextWithSelectedLocalContext } from "./localContextSelection.ts";
 
 /** The workspace state a Planning Brief is built from. */
@@ -49,6 +50,8 @@ export function composePlanningBrief(sources: PlanningBriefSources): PlanningBri
     bundle.context, localContextStatus, localContext, briefLocalContext
   );
   const staleSelectedDataRequestCount = countStaleSelectedDataRequests(briefDataRequestIds, selectedDataRequests);
+  // Source timing is assessed on the day the Brief is generated, so both carry the same instant.
+  const generatedAt = sources.generatedAt ?? new Date().toISOString();
   const baseBrief = buildPlanningBrief({
     context: briefContext,
     estimates,
@@ -56,7 +59,8 @@ export function composePlanningBrief(sources: PlanningBriefSources): PlanningBri
     scenario: scenario && scenarioResult ? { input: scenario, result: scenarioResult } : null,
     evidence: bundle.evidence,
     dataRequests: selectedDataRequests,
-    ...(sources.generatedAt ? { generatedAt: sources.generatedAt } : {})
+    generatedAt,
+    evidenceFreshness: getEvidenceFreshness(bundle, localContext, new Date(generatedAt))
   });
   return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
 }
