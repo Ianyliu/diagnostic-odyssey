@@ -41,6 +41,7 @@ test("evidence coverage counts come from the reviewed bundle and keep every gap 
   assert.equal(typicalRanges, bundle.burden_domains.flatMap(domain => domain.measures).filter(estimate => canExportEstimate(estimate) && estimate.distribution_summary !== undefined).length);
   assert.equal(burden!.rows[3]!.to, "/burden/work");
   // No approved intervention record exists, so every pathway step is an explicit gap.
+  assert.ok(intervention!.rows.every(row => row.to === "/evidence"));
   assert.deepEqual(intervention!.rows.map(row => row.id), longCovidAdapter.pathway_steps.map(step => step.id));
   assert.ok(intervention!.rows.every(row => row.cells.every(cell => cell.count === 0)));
   const matrix = readSource("../src/components/EvidenceCoverageMatrix.tsx");

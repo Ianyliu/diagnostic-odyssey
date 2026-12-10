@@ -142,6 +142,7 @@ try {
       await page.getByRole("button", {name: "Add to data requests", exact: true}).click();
       await page.locator("#sensitivity").getByRole("link", {name: "Review data request", exact: true}).click();
       const selected = page.locator(".data-request-sheet input[type='checkbox']");
+      await selected.first().waitFor();
       assert.equal(await selected.count(), 2);
       assert.equal(await selected.evaluateAll(nodes => nodes.filter(n => n.checked).length), 2);
       await nav(page, "Planning brief");

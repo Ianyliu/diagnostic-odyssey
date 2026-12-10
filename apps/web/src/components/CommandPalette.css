@@ -101,8 +101,8 @@
 }
 .command-palette-trigger kbd { margin-left: auto; }
 
-/* Between the collapsed menu and a roomy header the label gives way to the stages. */
-@media (min-width: 981px) and (max-width: 1180px) {
+/* Just above the collapsed menu the shortcut hint gives way to the stages. */
+@media (min-width: 1181px) and (max-width: 1280px) {
   .command-palette-trigger { min-width: 0; }
   .command-palette-trigger kbd { display: none; }
 }

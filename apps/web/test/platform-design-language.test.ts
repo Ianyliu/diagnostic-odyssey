@@ -65,7 +65,7 @@ test("elevation never derives from text ink, which would invert to a glow in dar
 test("anchored sections clear the sticky header in every shell layout", () => {
   assert.match(lightBlock, /--do-sticky-offset:\s*calc\(var\(--do-shell-height\) \+ 20px\)/);
   const workspace = readSource("../src/workspace.css");
-  assert.match(workspace, /@media \(max-width: 980px\)\s*\{\s*:root\s*\{[^}]*--do-sticky-offset:\s*84px/);
+  assert.match(workspace, /@media \(max-width: 1180px\)\s*\{\s*:root\s*\{[^}]*--do-sticky-offset:\s*84px/);
   // Short viewports unstick the header, so the offset returns to plain breathing room.
   assert.match(workspace, /@media \(max-height: 560px\)\s*\{\s*:root\s*\{[^}]*--do-sticky-offset:\s*16px/);
   assert.match(readSource("../src/styles.css"), /scroll-padding-block-start:\s*var\(--do-sticky-offset\)/);
