@@ -1,4 +1,4 @@
-import candidateJson from "../../../../artifacts/candidates/local-context-wv-county-places-candidate-20261210T153207Z/county-context.candidate.json" with { type: "json" };
+import candidateJson from "../../../../artifacts/candidates/local-context-wv-county-places-candidate-20261210T153639Z/county-context.candidate.json" with { type: "json" };
 import type { Adjacency } from "./spatialAssociation.ts";
 
 /**
@@ -8,7 +8,7 @@ import type { Adjacency } from "./spatialAssociation.ts";
  * unreviewed wherever it appears, and is never passed to the Planning Brief, the AI handoff or any
  * export. Promotion to a reviewed layer goes through docs/analytical-release-workflow.md.
  */
-export const COUNTY_CANDIDATE_VERSION = "local-context-wv-county-places-candidate-20261210T153207Z";
+export const COUNTY_CANDIDATE_VERSION = "local-context-wv-county-places-candidate-20261210T153639Z";
 
 export interface CountyIndicator {
   readonly indicator_id: string;
