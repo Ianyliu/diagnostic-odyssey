@@ -190,6 +190,8 @@ Report separately:
 
 These are **not summed**. AHRQ also notes substantial paper-survey item nonresponse for the time questions; that limitation is carried into artifacts.
 
+AHRQ's 2026-11-23 documentation update (HC-256 documentation, section C.2.5.8) strengthens this caution. About one in five paper-questionnaire respondents did not answer the time questions, and the 11 percent of "own care" respondents who chose a weekly reporting period may include people who reported annual hours as weekly, which inflates the annualized values. AHRQ encourages medians and ordinal categories, further top-coding or recoding of weekly reports, and sensitivity analyses. The released time estimates are means of the AHRQ-edited annualized fields and do not yet include such a sensitivity analysis; whether to add one is an open review question.
+
 For `EQDENY53`, the initial proportion denominator is deliberately narrow: current-Long-COVID ESAQ respondents age 18–64 with a substantive Yes/No response (codes 1 or 2). Codes 3 (never insured) and 4 (not applicable/haven't used services), plus reserved codes, are excluded. The label must name this response universe.
 
 ## Tier 3 — PSAQ mental/human burden
@@ -292,12 +294,29 @@ A successful run produces `display_status="analytical_artifact"` but `release_st
 
 ## Promotion-readiness provenance hardening
 
-The reviewed HC-256 source bytes are pinned by SHA-256 in `analysis/r/config/meps_hc256_source_integrity.json`, based on the successful third-candidate source metadata from workflow run `35745589631` / artifact `10702872683`:
+The reviewed HC-256 source bytes are pinned by SHA-256 in `analysis/r/config/meps_hc256_source_integrity.json`. The released artifacts were built from the third-candidate source bytes of workflow run `35745589631` / artifact `10702872683`:
 
 - official HC-256 Stata ZIP: `653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40`;
 - extracted `h256.dta`: `b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5`.
 
 A hash mismatch is a review event, not an invitation to update the expected value automatically. Candidate generation fails until the changed official source is reviewed.
+
+### Source revision: AHRQ HC-256 Update #1 (reviewed 2026-12-10)
+
+On 2026-11-23 AHRQ replaced the HC-256 files. Its update note says the file now includes a revised `POVLEV24` for 168 records (families of four with three children), with updated programming statements, codebook format and label text, and documentation clarifications. No other data values are listed as changed. The official ZIP is now 5,793,875 bytes (last modified 2026-11-23 20:38:54 GMT), so both pinned hashes failed and every HC-256 pipeline stopped, as designed.
+
+Review before adopting the new bytes:
+
+1. No HC-256 pipeline in this repository reads `POVLEV24`.
+2. The 21-estimate release was regenerated from the revised bytes with the current runner and compared field by field with `artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json`. All 21 estimates are present. Of 228 numeric fields, 211 are identical and the other 17 (interval bounds and widths) differ only in the last floating-point digit (largest relative difference 9.0e-16). Every point estimate, standard error, unweighted N and weighted denominator is identical, as are the interval, denominator and universe descriptions.
+3. The other MEPS files the linked-condition pipeline pins (HC-255 and HC-254D–I) were last modified on or before 2026-08-27 and are unchanged.
+
+The owner adopted the revised bytes on 2026-12-10. The pin now expects:
+
+- official HC-256 Stata ZIP: `81a14caebc57fe3eb71b0e47bea7c113091d756e09c4c1b95c74e309da78aca5`;
+- extracted `h256.dta`: `b87ef02472bc9118d8efd6b59adfb51f73496ca0b475d8cf224203d48966d151`.
+
+The previous hashes stay in the policy file under `source_revision`. Reviewed artifacts are unchanged: their metadata records the bytes they were actually built from. A new release built from the revised bytes needs its own review, as any candidate does.
 
 In GitHub Actions, the checked-out commit must equal `GITHUB_SHA`. The R runner independently checks its `git rev-parse HEAD` value against the same environment SHA and records the result in diagnostics/review metadata.
 

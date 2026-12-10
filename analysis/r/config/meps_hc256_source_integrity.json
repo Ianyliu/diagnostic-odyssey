@@ -9,7 +9,19 @@
     "reviewed_code_commit": "e4c1b9832cd3c4ec7cff69b4f2bd0572a142c970",
     "review_note": "Expected hashes were independently preserved from the successful third-candidate source metadata before the metadata/provenance hardening pass."
   },
-  "expected_zip_sha256": "653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40",
-  "expected_extracted_dta_sha256": "b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5",
+  "source_revision": {
+    "revision": "AHRQ HC-256 Update #1",
+    "published_on": "2026-11-23",
+    "official_notice_url": "https://meps.ahrq.gov/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-256",
+    "official_change": "Revised POVLEV24 for 168 records (families of 4 with 3 children); codebook format and label text and documentation updates. No other data values are listed as changed.",
+    "zip_last_modified": "Mon, 23 Nov 2026 20:38:54 GMT",
+    "zip_bytes": 5793875,
+    "previous_zip_sha256": "653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40",
+    "previous_extracted_dta_sha256": "b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5",
+    "adopted_on": "2026-12-10",
+    "adoption_decision": "Owner decision (2026-12-10) to adopt the revised official bytes. No HC-256 pipeline reads POVLEV24; the released 21-estimate artifact was regenerated from the revised bytes and compared field by field before adoption (docs/methods/meps-2024-long-covid.md, source revision section). Reviewed artifacts keep the hashes of the bytes they were built from."
+  },
+  "expected_zip_sha256": "81a14caebc57fe3eb71b0e47bea7c113091d756e09c4c1b95c74e309da78aca5",
+  "expected_extracted_dta_sha256": "b87ef02472bc9118d8efd6b59adfb51f73496ca0b475d8cf224203d48966d151",
   "change_policy": "Any mismatch is fail-fast. Do not update an expected hash merely to make a run pass; first review the official AHRQ release/source metadata and document why the source bytes changed."
 }
