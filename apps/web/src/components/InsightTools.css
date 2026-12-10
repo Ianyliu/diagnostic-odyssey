@@ -16,11 +16,11 @@
   cursor: pointer;
   transition: border-color var(--do-motion-fast) ease, background-color var(--do-motion-fast) ease, color var(--do-motion-fast) ease;
 }
-.lens-toggle:hover { border-color: var(--do-reviewed-border); color: var(--do-text); }
+.lens-toggle:hover { border-color: var(--do-text-muted); color: var(--do-text); }
 .lens-toggle.is-on {
-  border-color: var(--do-reviewed-text);
-  background: var(--do-reviewed-bg);
-  color: var(--do-reviewed-text);
+  border-color: var(--do-text);
+  background: var(--do-text);
+  color: var(--do-surface);
 }
 
 .lens-figure { display: grid; gap: 4px; }
@@ -148,7 +148,8 @@
   font-size: 0.7rem;
   font-weight: 700;
 }
-.edition-readiness-list .is-done .edition-readiness-mark { background: var(--do-reviewed-text); color: var(--do-surface); }
+/* A completed onboarding step is not reviewed evidence, so it takes ink, not the reviewed colour. */
+.edition-readiness-list .is-done .edition-readiness-mark { background: var(--do-text); color: var(--do-surface); }
 .edition-readiness-list .is-open .edition-readiness-mark { border: 1.5px dashed var(--do-gap-border); }
 
 @media (max-width: 760px) {

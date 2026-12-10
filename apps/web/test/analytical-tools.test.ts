@@ -272,3 +272,24 @@ test("saved scenarios are wired as an explicit Strategy Lab tab and the scope st
   // The workspace itself is still not persisted.
   assert.doesNotMatch(readSource("../src/data/ArtifactContext.tsx"), /localStorage|sessionStorage/);
 });
+
+test("reviewed-evidence styling is reserved for released evidence", () => {
+  // Exploratory arithmetic, unreviewed candidates and saved assumptions must not look reviewed.
+  const notEvidence = [
+    "../src/pages/SynthesisPage.tsx",
+    "../src/pages/SynthesisPage.css",
+    "../src/pages/CountyMapPage.tsx",
+    "../src/pages/CountyMapPage.css",
+    "../src/pages/pilot/SavedScenariosPanel.tsx",
+    "../src/pages/pilot/SavedScenariosPanel.css",
+    "../src/components/CommandPalette.css"
+  ];
+  for (const path of notEvidence) {
+    assert.doesNotMatch(readSource(path), /status-reviewed|--do-reviewed-/, path);
+  }
+  const tools = readSource("../src/components/InsightTools.css");
+  const rulesFor = (selector: string) =>
+    tools.split("}").filter(rule => rule.includes(selector)).join("}");
+  assert.doesNotMatch(rulesFor(".lens-toggle"), /--do-reviewed-/);
+  assert.doesNotMatch(rulesFor(".edition-readiness-"), /--do-reviewed-/);
+});

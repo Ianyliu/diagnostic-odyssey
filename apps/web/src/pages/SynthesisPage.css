@@ -25,7 +25,7 @@
   color: var(--do-text-muted);
 }
 .synthesis-table td { padding: 3px; }
-.synthesis-table tr.is-active td { background: var(--do-reviewed-bg); }
+.synthesis-table tr.is-active td { background: var(--do-surface-elevated); }
 .synthesis-table input {
   width: 100%;
   min-width: 62px;
@@ -51,7 +51,8 @@
   border-radius: var(--do-radius-control);
   background: var(--do-canvas);
 }
-.synthesis-kpis > .is-primary { border-color: var(--do-reviewed-border); background: var(--do-reviewed-bg); }
+/* Pooled results are exploratory arithmetic, so they never take the reviewed-evidence colours. */
+.synthesis-kpis > .is-primary { border-color: var(--do-text-muted); background: var(--do-surface-elevated); }
 .synthesis-kpis dt { font-size: var(--do-text-caption); font-weight: 600; color: var(--do-text-muted); }
 .synthesis-kpis dd { margin: 0; font-family: var(--do-font-display); font-size: 1.55rem; line-height: 1.1; }
 .synthesis-kpis small { color: var(--do-text-muted); font-size: var(--do-text-caption); line-height: 1.4; }
@@ -67,7 +68,7 @@
 .forest-square { fill: var(--do-chart-1); }
 .forest-study { cursor: default; transition: opacity var(--do-motion-fast) ease; }
 .forest-study.is-dimmed { opacity: 0.35; }
-.forest-study.is-active .forest-hit { fill: var(--do-reviewed-bg); }
+.forest-study.is-active .forest-hit { fill: var(--do-surface-elevated); }
 .forest-diamond { fill: var(--do-chart-2); }
 .forest-prediction { stroke: var(--do-chart-2); stroke-width: 3; stroke-dasharray: 9 6; }
 .forest-loo line { stroke: var(--do-chart-3); stroke-width: 3; }
