@@ -42,8 +42,8 @@ export function WorkspaceContextStrip() {
     : 0;
   const scenarioLabel = !scenario
     ? "No valid scenario"
-    : library.linkedFamily
-      ? `${library.linkedFamily.currentName} · v${library.linkedFamily.versionIds.length}${library.hasUnsavedChanges ? " (edited)" : ""}`
+    : library.linkedFamily && library.linkedVersion
+      ? `${library.linkedFamily.currentName} · v${library.linkedVersion.revision}${library.hasUnsavedChanges ? " (edited)" : ""}`
       : describeScenario(scenario).label;
 
   return (
