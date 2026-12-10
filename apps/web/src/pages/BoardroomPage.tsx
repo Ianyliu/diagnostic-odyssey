@@ -42,8 +42,12 @@ type Overlay = "overview" | "help" | null;
 
 /** The slide named in the address, so a reload keeps the place. */
 function initialSlideIndex(deck: BoardroomDeck): number {
-  const id = decodeURIComponent(window.location.hash.slice(1));
-  return id ? findSlideIndex(deck, id) : 0;
+  try {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    return findSlideIndex(deck, id);
+  } catch {
+    return 0;
+  }
 }
 
 function FigureValue({ slide, lensOn }: { slide: Extract<BoardroomSlide, { kind: "figure" }>; lensOn: boolean }) {

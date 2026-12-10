@@ -114,6 +114,9 @@ try {
       await page.locator(".planning-brief-page").waitFor();
       assert.equal(new URL(page.url()).pathname, "/brief");
       assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Present", `${label}: focus returns to Present`);
+      await page.goto(`${base}/brief/present#%E0%A4%A`);
+      await page.locator(".boardroom-slide h1").waitFor();
+      assert.match(await slideLabel(page), /^Slide 1 of /, `${label}: malformed slide link falls back to the first slide`);
       assert.deepEqual(errors, [], `${label}: console errors`);
       results.push({ label, total, titles });
       await context.close();
