@@ -159,7 +159,7 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
   const goTo = useCallback((next: number) => setIndex(Math.max(0, Math.min(total - 1, next))), [total]);
   const exit = useCallback(() => {
     leaveFullscreen(document);
-    navigate("/brief", { state: BOARDROOM_RETURN_STATE });
+    void navigate("/brief", { state: BOARDROOM_RETURN_STATE });
   }, [navigate]);
 
   useEffect(() => {
