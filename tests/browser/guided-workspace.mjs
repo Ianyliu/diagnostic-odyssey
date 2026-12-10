@@ -72,6 +72,8 @@ for (const width of [320, 360, 390, 768, 1024, 1440]) for (const theme of ["ligh
     for (const route of ["/", "/burden", "/local-context", "/pilot", "/data-requests", "/brief"]) {
       await page.goto(base + route); await page.locator("main h1").waitFor();
       await overflow(page);
+      const header = await page.locator(".site-header").boundingBox();
+      assert.ok(header.height <= 88, `${route}: collapsed or single-row header stays compact at ${width}px`);
       const navigation = page.getByRole("navigation", {name: "Primary navigation"});
       const menuToggle = page.getByRole("button", {name: "Menu", exact: true});
       if (await menuToggle.isVisible()) await menuToggle.click();
@@ -129,6 +131,7 @@ await check("multiple data requests default selected and support reversible bulk
   await sensitivity.getByRole("button", {name: "Add to data requests", exact: true}).click();
   await sensitivity.getByRole("link", {name: "Review data request", exact: true}).click();
   const checks = page.locator(".data-request-sheet input[type='checkbox']");
+  await checks.first().waitFor();
   assert.equal(await checks.count(), 2);
   assert.equal(await checks.evaluateAll(elements => elements.filter(input => input.checked).length), 2);
   await page.getByRole("button", {name: "Select none", exact: true}).click();
