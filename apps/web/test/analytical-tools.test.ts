@@ -241,6 +241,8 @@ test("command palette finds pages, measures, indicators and assumptions, ranking
   assert.equal(filterPaletteCommands(commands, "meta analysis")[0]!.id, "go:/synthesis");
   assert.equal(filterPaletteCommands(commands, "moran")[0]!.id, "go:/map");
   assert.equal(filterPaletteCommands(commands, "planning brief")[0]!.id, "go:/brief");
+  assert.equal(filterPaletteCommands(commands, "present")[0]!.id, "go:/brief/present");
+  assert.equal(filterPaletteCommands(commands, "boardroom")[0]!.id, "go:/brief/present");
   assert.equal(filterPaletteCommands(commands, "uncertainty")[0]!.id, "action:lens");
   const capacity = filterPaletteCommands(commands, "program capacity");
   assert.equal(capacity[0]!.run.type === "navigate" && capacity[0]!.run.to, "/pilot#pilot-assumptions");

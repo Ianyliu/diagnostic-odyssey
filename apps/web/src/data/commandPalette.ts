@@ -28,6 +28,7 @@ const DESTINATIONS: readonly (readonly [string, string, string, string])[] = [
   ["/pilot", "03 Strategy Lab", "Planning assumptions and outputs", "pilot scenario simulate capacity reach"],
   ["/pilot#sensitivity", "Sensitivity explorer", "Test one assumption at a time", "strategy lab stress test"],
   ["/brief", "04 Planning Brief", "Review, print and export", "export pdf json memo"],
+  ["/brief/present", "Present the Planning Brief", "Full-screen slides for a meeting", "boardroom slides deck presentation projector meeting"],
   ["/data-requests", "Data requests", "Operational unknowns to verify", "requests gaps"],
   ["/evidence", "Evidence limits", "Intervention evidence and coverage", "coverage matrix gaps"],
   ["/synthesis", "Synthesis workbench", "Pool study results, forest plot", "meta-analysis meta analysis heterogeneity forest"],
