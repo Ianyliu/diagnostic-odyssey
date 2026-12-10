@@ -233,8 +233,7 @@ export function SynthesisPage() {
                           type="button"
                           className="text-button"
                           aria-label={`Remove study ${index + 1}`}
-                          disabled={illustrative}
-                          disabled={rows.length <= 2}
+                          disabled={illustrative || rows.length <= 2}
                           onClick={() => setRows(current => current.filter(candidate => candidate.id !== row.id))}
                         >
                           Remove
