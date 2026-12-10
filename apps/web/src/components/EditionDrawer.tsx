@@ -10,10 +10,10 @@ interface EditionDrawerProps {
   onClose: () => void;
 }
 
-const COMPATIBILITY_STATE_LABEL: Record<CompatibilityRow["state"], string> = {
-  carries_over: "Carries over",
-  available: "Available",
-  unavailable: "Unavailable"
+const COMPATIBILITY_STATUS: Record<CompatibilityRow["state"], { label: string; className: string }> = {
+  carries_over: { label: "Carries over", className: "status-neutral" },
+  available: { label: "Available", className: "status-reviewed" },
+  unavailable: { label: "Unavailable", className: "status-gap" }
 };
 
 function CompatibilityList({ title, rows }: { title: string; rows: readonly CompatibilityRow[] }) {
@@ -24,8 +24,8 @@ function CompatibilityList({ title, rows }: { title: string; rows: readonly Comp
         <ul className="edition-compatibility-list">
           {rows.map(row => (
             <li key={row.id}>
-              <span className={`status ${row.state === "unavailable" ? "status-gap" : "status-reviewed"}`}>
-                {COMPATIBILITY_STATE_LABEL[row.state]}
+              <span className={`status ${COMPATIBILITY_STATUS[row.state].className}`}>
+                {COMPATIBILITY_STATUS[row.state].label}
               </span>
               <span>
                 <strong>{row.label}</strong>
