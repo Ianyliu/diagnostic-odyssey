@@ -43,7 +43,7 @@ Workflow **candidate** artifacts are retained for 14 days and are named `meps-20
 
 ## Source-integrity gate
 
-The current reviewed HC-256 bytes are pinned in `analysis/r/config/meps_hc256_source_integrity.json` using both the official ZIP SHA-256 and extracted Stata-file SHA-256. The downloader and runner fail on a mismatch. Expected hashes may be changed only after explicit review of an updated official AHRQ source; they must never be changed merely to make CI or a candidate run succeed.
+The current reviewed HC-256 bytes are pinned in `analysis/r/config/meps_hc256_source_integrity.json` using both the official ZIP SHA-256 and extracted Stata-file SHA-256. The downloader and runner fail on a mismatch. Expected hashes may be changed only after explicit review of an updated official AHRQ source; they must never be changed merely to make CI or a candidate run succeed. The first such review, for AHRQ HC-256 Update #1 (2026-11-23), is recorded in [the MEPS methods](methods/meps-2024-long-covid.md#source-revision-ahrq-hc-256-update-1-reviewed-2026-12-10).
 
 ## Candidate generation
 
