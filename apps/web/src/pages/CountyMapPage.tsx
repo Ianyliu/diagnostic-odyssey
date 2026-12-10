@@ -239,7 +239,7 @@ export function CountyMapPage() {
                 {shownLocal && (
                   <div>
                     <dt>Local pattern</dt>
-                    <dd>{CLUSTER_LABELS[shownLocal.cluster]} (p = {stat.format(shownLocal.pValue)})</dd>
+                    <dd>{CLUSTER_LABELS[shownLocal.cluster]} (p = {pFormat.format(shownLocal.pValue)})</dd>
                   </div>
                 )}
                 <div><dt>Neighbours</dt><dd>{neighbourNames.join(", ") || "None within the state"}</dd></div>

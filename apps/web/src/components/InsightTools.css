@@ -25,6 +25,7 @@
 
 .lens-figure { display: grid; gap: 4px; }
 .lens-range { font-size: 0.72em; letter-spacing: -0.02em; white-space: nowrap; }
+.lens-unit { font-family: var(--do-font-body); font-size: var(--do-text-small); font-weight: 600; letter-spacing: 0; color: var(--do-text-muted); overflow-wrap: anywhere; }
 .lens-point-only { opacity: 0.55; }
 .lens-caption {
   font-family: var(--do-font-mono);
@@ -42,7 +43,7 @@
 .coverage-matrix { display: grid; gap: 12px; min-width: 0; }
 .coverage-matrix h2 { margin: 0; font-family: var(--do-font-display); font-size: var(--do-display-s); font-weight: 500; }
 .coverage-matrix .subtle { margin: 0; }
-.coverage-table-wrap { min-width: 0; overflow-x: auto; }
+.coverage-table-wrap { position: relative; min-width: 0; overflow-x: auto; }
 .coverage-table { width: 100%; border-collapse: separate; border-spacing: 6px; }
 .coverage-table caption {
   padding: 6px 6px 2px;

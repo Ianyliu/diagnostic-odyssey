@@ -11,7 +11,8 @@
 .synthesis-scale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; border: 0; font-size: var(--do-text-small); }
 .synthesis-scale label { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 .synthesis-illustrative { justify-self: start; white-space: normal; }
-.synthesis-table-wrap { min-width: 0; overflow-x: auto; }
+/* Positioned so visually hidden labels inside the scrolling table are clipped with it, not laid out past the page edge. */
+.synthesis-table-wrap { position: relative; min-width: 0; overflow-x: auto; }
 .synthesis-table { width: 100%; min-width: 500px; border-collapse: collapse; }
 .synthesis-table th {
   padding: 0 6px 6px;

@@ -142,7 +142,7 @@
 }
 .scatter-point.is-active { fill: var(--do-chart-3); fill-opacity: 1; stroke: var(--do-text); stroke-width: 1.5; }
 .county-association-stats { display: grid; gap: 10px; min-width: 0; }
-.county-table-wrap { max-height: 420px; overflow: auto; margin-top: 10px; }
+.county-table-wrap { position: relative; max-height: 420px; overflow: auto; margin-top: 10px; }
 .county-table-wrap table { width: 100%; border-collapse: collapse; }
 .county-table-wrap th, .county-table-wrap td { padding: 6px 10px; border-bottom: 1px solid var(--do-border); text-align: left; }
 .county-table-wrap caption { padding: 6px 0; text-align: left; color: var(--do-text-muted); }

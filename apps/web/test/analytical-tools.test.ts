@@ -90,7 +90,12 @@ test("uncertainty lens leads with the published interval and never invents one",
   const spending = measures.find(estimate => estimate.measure_id === "gross-all-cause-spending-total")!;
   assert.equal(formatEstimateRange(spending), "$72.0B–$122.5B");
   assert.equal(formatEstimateRange({ ...spending, interval_low: null }), null);
+  // A unit that follows the numbers is split off so a long unit can wrap without breaking the range.
+  const hours = measures.find(estimate => estimate.unit === "hours/person/year")!;
+  const hoursRange = formatEstimateRange(hours)!;
+  assert.match(hoursRange, /^[\d.]+–[\d.]+ hours\/person\/year$/);
   const lens = readSource("../src/components/UncertaintyLens.tsx");
+  assert.match(lens, /const \[numbers, unit\] = splitRangeUnit\(range\)/);
   assert.match(lens, /No published interval/);
   assert.match(lens, /if \(!on \|\| estimate\.value === null\) return <>\{point\}<\/>/);
   assert.match(lens, /aria-pressed=\{on\}/);

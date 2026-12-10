@@ -51,6 +51,11 @@ export function UncertaintyLensToggle() {
   );
 }
 
+export function splitRangeUnit(range: string): [string, string | null] {
+  const space = range.indexOf(" ");
+  return space === -1 ? [range, null] : [range.slice(0, space), range.slice(space + 1)];
+}
+
 /**
  * A reviewed estimate's headline figure. With the lens off it renders `point` unchanged; with the
  * lens on it leads with the published interval and keeps the point as a caption.
@@ -67,9 +72,13 @@ export function EstimateFigure({ estimate, point }: { estimate: Estimate; point:
       </span>
     );
   }
+  // A range such as "13.5–41.5 hours/person/year" carries its unit after a space; keep the numbers
+  // on one line at headline size and let the unit wrap beneath them.
+  const [numbers, unit] = splitRangeUnit(range);
   return (
     <span className="lens-figure">
-      <span className="lens-range">{range}</span>
+      <span className="lens-range">{numbers}</span>
+      {unit && <small className="lens-unit">{unit}</small>}
       <small className="lens-caption">{formatIntervalLabel(estimate.interval_type)} · point estimate {point}</small>
     </span>
   );
