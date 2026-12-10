@@ -166,12 +166,13 @@ test("Planning Brief uses semantic grouped tables and promotes every warning", (
 test("new grouped Brief presentation remains print-safe without hiding critical boundaries", () => {
   const styles = readSource("../src/styles.css");
 
-  assert.match(styles, /\.brief-burden-table-wrap\{[^}]*overflow-x:auto/);
-  assert.match(styles, /\.brief-burden-table\{[^}]*border-collapse:collapse/);
+  // Whitespace-tolerant: the stylesheet is kept human-readable (issue #39), not minified.
+  assert.match(styles, /\.brief-burden-table-wrap\s*\{[^}]*overflow-x:\s*auto/);
+  assert.match(styles, /\.brief-burden-table\s*\{[^}]*border-collapse:\s*collapse/);
   assert.match(styles, /@media print/);
-  assert.match(styles, /\.brief-burden-table-wrap\{overflow:visible/);
-  assert.match(styles, /thead\{display:table-header-group\}/);
-  assert.match(styles, /\.brief-burden-table tr\{break-inside:avoid/);
+  assert.match(styles, /@media print[\s\S]*\.brief-burden-table-wrap\s*\{\s*overflow:\s*visible/);
+  assert.match(styles, /thead\s*\{\s*display:\s*table-header-group;?\s*\}/);
+  assert.match(styles, /\.brief-burden-table tr\s*\{\s*break-inside:\s*avoid/);
   assert.doesNotMatch(styles, /\.interpretation-boundaries\s*\{[^}]*display:none/i);
   assert.doesNotMatch(styles, /\.brief-burden-table\s*\{[^}]*display:none/i);
   assert.match(styles, /\.brief-export-actions/);

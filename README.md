@@ -8,7 +8,7 @@
 
 <p>
   <strong>Make hidden diagnostic burden visible. Turn reviewed evidence into a defensible plan.</strong><br>
-  A statistically grounded <strong>Strategic Atlas (Edition 01)</strong> decision workspace for service planning around Long COVID, ME/CFS, and other complex conditions.
+  Decision intelligence for health-care burden and cost. <strong>Edition 01</strong> is a statistically grounded workspace for Long COVID service planning; the same evidence architecture is designed to extend to other conditions, geographies, and cost lenses.
 </p>
 
 <p>
@@ -44,6 +44,8 @@
 
 ## Why this exists
 
+Health systems rarely lack data about what illness costs; they lack a defensible path from that data to a decision. Diagnostic Odyssey is built as a platform for that path. Each **edition** pairs one condition's reviewed burden evidence with local context and explicit planning assumptions. Edition 01 (Long COVID · U.S. national & West Virginia) is the only live edition. Planned editions (ME/CFS, additional states and counties, a payer and source-of-payment lens, complex chronic care pathways) are listed in the in-app **Coverage & Roadmap** drawer with their scope and limits, and load no data until an independent review releases it.
+
 Complex-condition planning often fails at the handoff between evidence and action. Diagnostic Odyssey keeps those layers visible and separate:
 
 | Evidence layer | Planning question |
@@ -65,6 +67,8 @@ The workspace uses the consolidated **Strategic Atlas** design system across lig
 - **Self-hosted editorial typography:** `Newsreader Variable` for display headlines, `Plus Jakarta Sans Variable` for body copy and controls, and `IBM Plex Mono` for data/kickers with global `tabular-nums` and zero external font requests under strict CSP ([`vercel.json`](apps/web/vercel.json), [`theme-init.js`](apps/web/public/theme-init.js)).
 - **7-role semantic grammar ("Grammar of Honesty"):** Reviewed evidence (solid evidence blue), local access context (slate-blue double-line border), pilot assumptions (45° diagonal hatching in iris violet), information gaps / optional data requests (dashed neutral border), warnings (plum), errors / capacity gaps (rose + hatching), and Strategy AI Studio (indigo dotted pill) always pair color with explicit labels and WCAG 2.1 AA contrast.
 - **Six-chapter *Atlas Unfolded* landing & Edition 01 shell:** Opens with the porcelain *Care Horizon* artwork, sticky *Evidence Architecture* strata, inset Midnight Navy *From data to action* cartographic pathway, separated National/West Virginia lenses, live deterministic *Strategy Sandbox*, governed AI handoff preview, Planning Brief finale, and the header **Edition 01** Coverage & Roadmap drawer.
+- **Workspace scope strip & platform framing:** Every workspace route carries a slim scope line under the header (edition, national evidence, local context, applied scenario) and a *Session only · not saved* note; the landing page leads with the platform promise, names Long COVID as the live edition, and closes Chapter V with a *One method, many editions* roadmap whose planned cards state "No data loaded".
+- **Token scales:** Shape, spacing, type, elevation and motion scales live with the colour roles in [`packages/ui/src/styles.css`](packages/ui/src/styles.css); status pills and the scope strip pair each colour role with a matching glyph (solid, ring, hatch, dashed).
 
 See the complete specification in [Design and motion](docs/design-and-motion.md).
 

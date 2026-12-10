@@ -1,17 +1,33 @@
-/* Strategic Atlas base geometry, utilities, and print rules. */
+/* Strategic Atlas base geometry, shared primitives, utilities, and print rules. */
 *, *::before, *::after { box-sizing: border-box; }
+
 html {
   font-family: var(--do-font-body);
   color: var(--do-text);
   background: var(--do-canvas);
   font-variant-numeric: tabular-nums;
   scroll-padding-block-start: var(--do-sticky-offset);
+  scrollbar-color: var(--do-control-border) transparent;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
+
 body { margin: 0; min-width: 320px; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; }
-button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+h1, h2, h3, h4 { text-wrap: balance; }
+
+::selection {
+  background: color-mix(in srgb, var(--do-journey-accent) 26%, transparent);
+  color: var(--do-text);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--do-focus);
   outline-offset: 3px;
 }
@@ -47,33 +63,43 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 #main-content:focus { outline: none; }
 
 main { min-height: calc(100vh - 132px); }
-.page { width: min(1240px, calc(100% - 48px)); margin: 0 auto; padding: 32px 0 64px; }
-.page-stack { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 28px; }
 
+.page {
+  width: min(var(--do-content-width), calc(100% - 2 * var(--do-gutter)));
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+.page-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 28px;
+}
+
+/* Page heading: mono kicker, serif title, one muted orientation sentence. */
 .page-heading { display: grid; gap: 8px; }
 .page-heading h1 {
   margin: 0;
   font-family: var(--do-font-display);
   font-weight: 500;
-  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  font-size: var(--do-display-l);
   line-height: 1.08;
   letter-spacing: -0.025em;
   color: var(--do-text);
-  text-wrap: balance;
 }
 .page-heading p {
   margin: 0;
   color: var(--do-text-muted);
-  font-size: 1rem;
+  font-size: var(--do-text-body);
   line-height: 1.5;
   max-width: 60ch;
 }
 .eyebrow, .visual-kicker {
   margin: 0;
   font-family: var(--do-font-mono);
-  font-size: 0.72rem;
+  font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: var(--do-tracking-label);
   text-transform: uppercase;
   color: var(--do-journey-accent);
 }
@@ -85,6 +111,7 @@ main { min-height: calc(100vh - 132px); }
   padding: 24px;
 }
 
+/* Buttons: one primary action per view; secondary and quiet variants never compete with it. */
 .button {
   display: inline-flex;
   width: fit-content;
@@ -93,7 +120,7 @@ main { min-height: calc(100vh - 132px); }
   justify-content: center;
   gap: 8px;
   padding: 10px 20px;
-  border-radius: 999px;
+  border-radius: var(--do-radius-pill);
   background: var(--do-accent);
   color: var(--do-accent-contrast);
   border: 1px solid var(--do-accent);
@@ -107,7 +134,26 @@ main { min-height: calc(100vh - 132px); }
   color: var(--do-text);
   border-color: var(--do-border);
 }
-.button:disabled { opacity: 0.55; cursor: not-allowed; }
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* :where() keeps state rules at base specificity so component-level button skins still win. */
+.button:where(:hover:not(:disabled, [aria-disabled="true"])) {
+  background: color-mix(in srgb, var(--do-accent) 86%, var(--do-text));
+  border-color: color-mix(in srgb, var(--do-accent) 86%, var(--do-text));
+  box-shadow: var(--do-elevation-1);
+}
+.button.secondary:where(:hover:not(:disabled, [aria-disabled="true"])) {
+  background: var(--do-surface-elevated);
+  border-color: var(--do-control-border);
+}
+.button:where(:active:not(:disabled, [aria-disabled="true"])) {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
 .text-button {
   display: inline-flex;
   align-items: center;
@@ -116,22 +162,82 @@ main { min-height: calc(100vh - 132px); }
   background: transparent;
   color: var(--do-reviewed-text);
   border: 0;
+  border-radius: var(--do-radius-xs);
   font-weight: 650;
   font-size: 0.85rem;
   text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
   cursor: pointer;
 }
+.text-button:where(:hover) {
+  text-decoration-color: currentColor;
+  background: color-mix(in srgb, var(--do-reviewed-bg) 70%, transparent);
+}
 
+/* Link bar: related views grouped as one quiet, scannable row instead of loose underlined links. */
+.atlas-linkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.atlas-linkbar-label {
+  margin-right: 4px;
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+  color: var(--do-text-muted);
+}
+.atlas-linkbar a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-pill);
+  background: var(--do-surface);
+  color: var(--do-text);
+  font-size: var(--do-text-small);
+  font-weight: 600;
+  text-decoration: none;
+}
+.atlas-linkbar a:hover {
+  border-color: var(--do-accent);
+  color: var(--do-accent);
+}
+.atlas-linkbar a.is-unavailable {
+  border-style: dashed;
+  border-color: var(--do-gap-border);
+  color: var(--do-gap-text);
+  background: transparent;
+}
+
+/* Status pills: colour is always paired with a written label and a role glyph. */
 .status {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 26px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--do-radius-pill);
   font-size: 0.74rem;
   font-weight: 650;
   white-space: nowrap;
+}
+.status::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .status-ok, .status-reviewed { color: var(--do-reviewed-text); background: var(--do-reviewed-bg); border: 1px solid var(--do-reviewed-border); }
 .status-assumption { color: var(--do-assumption-text); background: var(--do-assumption-bg); border: 1px solid var(--do-assumption-border); }
@@ -143,16 +249,32 @@ main { min-height: calc(100vh - 132px); }
 .status-error { color: var(--do-error-text); background: var(--do-error-bg); border: 1px solid var(--do-error-border); }
 .status-neutral { color: var(--do-text-muted); background: var(--do-surface-elevated); border: 1px solid var(--do-border); }
 
+/* Role glyphs mirror the border grammar: solid = reviewed, ring = local selection, hatch = assumption, hollow = gap. */
+.status-selection::before { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+.status-assumption::before {
+  border-radius: 2px;
+  background: repeating-linear-gradient(45deg, currentColor 0 1.5px, transparent 1.5px 3px);
+}
+.status-gap::before, .status-unavailable::before { background: transparent; border: 1.5px dashed currentColor; }
+.status-ai::before { background: transparent; border: 1.5px dotted currentColor; }
+.status-warning::before, .status-scaffold::before, .status-fixture::before { border-radius: 1px; transform: rotate(45deg); }
+.status-error::before { border-radius: 1px; }
+.status-positive::before { background: var(--do-success-dot); }
+.status-neutral::before { display: none; }
+
 .subtle, .limitations, .visual-note { color: var(--do-text-muted); font-size: 0.85rem; }
 .numeric-unit { display: inline-block; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .micro-caption {
   margin: 0;
   font-family: var(--do-font-body);
-  font-size: 0.78rem;
+  font-size: var(--do-text-caption);
   line-height: 1.45;
   color: var(--do-text-muted);
   letter-spacing: 0.005em;
 }
+
+.micro-caption strong { color: var(--do-text); font-weight: 650; }
+.micro-caption a { color: var(--do-reviewed-text); text-underline-offset: 3px; }
 
 .empty-state, .state-card {
   padding: 20px;
@@ -173,7 +295,7 @@ main { min-height: calc(100vh - 132px); }
   color: var(--do-assumption-text);
   display: grid;
   gap: 4px;
-  font-size: 0.86rem;
+  font-size: var(--do-text-small);
 }
 .caution.cool { border-color: var(--do-selection-border); background: var(--do-selection-bg); color: var(--do-selection-text); }
 .guardrail p { margin: 0; color: var(--do-text-muted); }
@@ -192,8 +314,21 @@ main { min-height: calc(100vh - 132px); }
 .technical-disclosure summary { cursor: pointer; font-weight: 650; color: var(--do-text); }
 .technical-disclosure p { margin: 8px 0 0; }
 
-.brief-burden-table-wrap{width:100%;min-width:0;max-width:100%;overflow-x:auto;border:1px solid var(--do-border);border-radius:var(--do-radius-control)}
-.brief-burden-table{width:100%;min-width:580px;border-collapse:collapse;background:var(--do-surface)}
+/* Planning Brief burden table. */
+.brief-burden-table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-control);
+}
+.brief-burden-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  background: var(--do-surface);
+}
 @media (max-width: 680px) {
   .brief-burden-table {
     min-width: 0;
@@ -211,17 +346,30 @@ main { min-height: calc(100vh - 132px); }
     width: 42%;
   }
 }
-.brief-burden-table th,.brief-burden-table td{padding:10px 12px;border-bottom:1px solid var(--do-border);text-align:left;vertical-align:top}
-.brief-burden-table thead th{background:var(--do-surface-elevated);color:var(--do-text);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em}
-.brief-burden-table tbody th{font-weight:650;color:var(--do-text)}
-.brief-burden-table tbody tr:last-child th,.brief-burden-table tbody tr:last-child td{border-bottom:0}
+.brief-burden-table th,
+.brief-burden-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--do-border);
+  text-align: left;
+  vertical-align: top;
+}
+.brief-burden-table thead th {
+  background: var(--do-surface-elevated);
+  color: var(--do-text);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.brief-burden-table tbody th { font-weight: 650; color: var(--do-text); }
+.brief-burden-table tbody tr:last-child th,
+.brief-burden-table tbody tr:last-child td { border-bottom: 0; }
 
 .brief-export-actions, .print-provenance { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .print-provenance { display: none; }
 .brief-export-status:empty { display: none; }
 
 @media (max-width: 720px) {
-  .page { width: min(100% - 28px, 1240px); padding: 20px 0 48px; }
+  .page { width: min(100% - 28px, var(--do-content-width)); padding: 20px 0 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -232,12 +380,14 @@ main { min-height: calc(100vh - 132px); }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  .button:where(:active) { transform: none; }
 }
 
 @media (forced-colors: active) {
-  .card, .button, .status, .caution, .guardrail, .technical-disclosure, .brief-burden-table-wrap {
+  .card, .button, .status, .caution, .guardrail, .technical-disclosure, .brief-burden-table-wrap, .atlas-linkbar a {
     border: 1px solid CanvasText;
   }
+  .status::before { forced-color-adjust: none; }
   button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
     outline: 2px solid Highlight;
   }
@@ -246,14 +396,14 @@ main { min-height: calc(100vh - 132px); }
 @page { margin: 0.6in; }
 @media print {
   html, body { background: #ffffff; color: var(--do-text); }
-  .skip-link, .site-header, .site-footer, .prototype-strip, footer, .planning-brief-page > .context-bar, .brief-export-actions, .brief-dock, .brief-content .button, .brief-content .text-button { display: none !important; }
+  .skip-link, .site-header, .site-footer, .workspace-context, .prototype-strip, footer, .planning-brief-page > .context-bar, .brief-export-actions, .brief-dock, .brief-content .button, .brief-content .text-button { display: none !important; }
   main { min-height: 0; }
   .planning-brief-page { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
   .print-provenance { display: grid; gap: 3pt; margin: 0 0 12pt; padding: 8pt 10pt; border: 1px solid var(--do-border); font-size: 8.5pt; break-inside: avoid; }
-  .brief-burden-table-wrap{overflow:visible;border-color:var(--do-border)}
+  .brief-burden-table-wrap { overflow: visible; border-color: var(--do-border); }
   .brief-burden-table { min-width: 0; }
-  .brief-burden-table tr{break-inside:avoid}
-  thead{display:table-header-group}
+  .brief-burden-table tr { break-inside: avoid; }
+  thead { display: table-header-group; }
   .card { box-shadow: none; }
   a { text-decoration: none; }
 }

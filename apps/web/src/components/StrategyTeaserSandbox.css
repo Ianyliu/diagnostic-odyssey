@@ -110,7 +110,7 @@
   color: var(--do-text);
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--do-motion-short) ease, background var(--do-motion-short) ease;
+  transition: border-color var(--do-motion-fast) ease, background var(--do-motion-fast) ease;
 }
 
 .teaser-preset-btn:hover {
@@ -264,24 +264,24 @@
 
 .teaser-svg-fill-primary {
   fill: var(--do-chart-1);
-  transition: width var(--do-motion-medium) ease-out;
+  transition: width var(--do-motion-standard) ease-out;
 }
 
 .teaser-svg-fill-gap {
   fill: url(#teaser-gap-stripe);
   stroke: var(--do-error-text);
   stroke-width: 1;
-  transition: x var(--do-motion-medium) ease-out, width var(--do-motion-medium) ease-out;
+  transition: x var(--do-motion-standard) ease-out, width var(--do-motion-standard) ease-out;
 }
 
 .teaser-svg-fill-fixed {
   fill: var(--do-assumption-text);
-  transition: width var(--do-motion-medium) ease-out;
+  transition: width var(--do-motion-standard) ease-out;
 }
 
 .teaser-svg-fill-variable {
   fill: var(--do-chart-1);
-  transition: x var(--do-motion-medium) ease-out, width var(--do-motion-medium) ease-out;
+  transition: x var(--do-motion-standard) ease-out, width var(--do-motion-standard) ease-out;
 }
 
 .teaser-svg-legend {

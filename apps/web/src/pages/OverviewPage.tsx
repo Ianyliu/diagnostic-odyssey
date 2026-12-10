@@ -7,8 +7,9 @@ import { LandingBurdenStrata } from "../components/LandingBurdenStrata";
 import { LandingJourney } from "../components/LandingJourney";
 import { StrategyTeaserSandbox } from "../components/StrategyTeaserSandbox";
 import { LandingAiDemo } from "../components/LandingAiDemo";
+import { LandingPlatformRoadmap } from "../components/LandingPlatformRoadmap";
 import { useEditionDrawer } from "../components/EditionDrawerContext";
-import { useOpeningMotion, OpeningMotionContext } from "./OpeningProvenance";
+import { useOpeningMotion } from "./useOpeningMotion";
 import { useScrollReveal } from "./useScrollReveal";
 import "./OverviewPage.css";
 
@@ -18,7 +19,7 @@ import "./OverviewPage.css";
  *   I.   The Hook (porcelain canvas, question hook + 2.6s Care Horizon)
  *   II–III. Burden Scale & Human Cost (sticky 3-strata survey-layer separation)
  *   IV.  Introduce Diagnostic Odyssey (inset rounded navy stage + independent 3.8s pathway)
- *   V.   How It Works (Two Lenses kept apart + live deterministic Strategy Sandbox + Governed AI Demo)
+ *   V.   How It Works (Two Lenses kept apart + live deterministic Strategy Sandbox + Governed AI Demo + platform editions)
  *   VI.  The Result (inset rounded navy Planning Brief finale with scroll-unfurling paper fan)
  */
 export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
@@ -37,7 +38,7 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
     : null;
 
   return (
-    <OpeningMotionContext.Provider value={opening}>
+    <>
       <div ref={pageRef} className={"overview-page" + (opening.playing ? " is-opening" : "")}>
         <div className="atlas-scroll-progress" aria-hidden="true" />
 
@@ -46,12 +47,12 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
           <div className="atlas-hero-atmosphere" aria-hidden="true" />
           <div className="atlas-band-inner atlas-first-screen">
             <div className="atlas-hero-header">
-              <p className="atlas-hero-eyebrow">Long COVID · U.S. Public-Health Planning</p>
+              <p className="atlas-hero-eyebrow">Decision intelligence for health-care burden &amp; cost</p>
               <h1 id="overview-title" className="atlas-hero-title">
                 What does chronic illness <em>really cost us?</em>
               </h1>
               <p className="atlas-hero-sub">
-                Medical bills tell part of the story. Paperwork takes time, and serious distress affects some adults living with Long COVID. Explore the national evidence, then use local access data to plan a pilot.
+                Medical bills tell only part of the story. Diagnostic Odyssey brings reviewed evidence on spending, time and distress together with local access data, so a health system can plan a pilot it can defend.
               </p>
               <div className="atlas-hero-ctas">
                 <a className="button" href="#story-burden">
@@ -61,6 +62,11 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
                   Enter workspace <span aria-hidden="true">→</span>
                 </Link>
               </div>
+              <button type="button" className="atlas-edition-chip" aria-haspopup="dialog" onClick={() => openEdition()}>
+                <span className="atlas-edition-chip-tag">Edition 01 · Live</span>
+                <span>Long COVID · U.S. national &amp; West Virginia</span>
+                <span className="atlas-edition-chip-more">What comes next <span aria-hidden="true">▾</span></span>
+              </button>
             </div>
 
             <LandingCareHorizon />
@@ -140,6 +146,9 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
 
             {/* Beat V-3: Governed AI Handoff Demonstration */}
             <LandingAiDemo advisorAvailable={advisorAvailable} />
+
+            {/* Beat V-4: One method, many editions (live module + planned extensions, no borrowed data) */}
+            <LandingPlatformRoadmap />
           </div>
         </section>
 
@@ -191,6 +200,6 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
           </div>
         </section>
       </div>
-    </OpeningMotionContext.Provider>
+    </>
   );
 }

@@ -48,6 +48,26 @@ Color is always supplemental: every semantic role combines dedicated text/surfac
 
 Automated token contrast assertions in [`apps/web/test/wcag-contrast.test.ts`](../apps/web/test/wcag-contrast.test.ts) verify `≥4.5:1` contrast for all text/background pairs and `≥3.0:1` for interactive borders, focus rings, and chart strokes in both light and dark modes.
 
+### Scale tokens
+
+Non-colour scales live in the same file as the colour roles, so components never hard-code geometry:
+
+| Scale | Tokens | Notes |
+| --- | --- | --- |
+| Shape | `--do-radius-xs` `6px` · `-control` `10px` · `-card` `16px` · `-panel` `22px` · `-stage` `28px` · `-pill` | Controls, cards, landing panels, inset midnight stages, pills |
+| Spacing | `--do-space-1` … `--do-space-8` (`4, 8, 12, 16, 24, 32, 48, 64px`) | 4px base |
+| Type | `--do-text-micro` `0.72rem` · `-caption` `0.78rem` · `-small` `0.86rem` · `-body` · `-lead`; `--do-display-s/m/l/xl` (fluid `clamp()`) · `--do-tracking-label` | Mono micro-labels, sans body, serif display |
+| Elevation | `--do-elevation-1/2/3` over `--do-shadow-color` (`#101B32` light · `#000000` dark); `--do-shadow-soft` aliases level 2 | Never derived from text ink, which would invert into a glow in dark mode; `none` in print |
+| Motion | `--do-motion-fast` `150ms` · `-standard` `240ms` · `-enter` `680ms` · `--do-ease-out` | One scale; `motion.css` consumes it and defines none |
+| Shell | `--do-shell-height` `56px` · `--do-content-width` `1240px` · `--do-gutter` `24px` · `--do-sticky-offset` | The sticky offset clears the sticky header (`76px` desktop, `84px` collapsed header, `16px` where short viewports unstick it) |
+| Inset stage ink | `--do-ink-band-accent` `#C1B5FF` · `-emphasis` `#B8C9FF` · `-soft` `#C6D4E6` · `-border` | On-dark ink for the midnight stages in every theme; AA against both stage colours |
+
+### Shared primitives
+
+- **Buttons (`.button`, `.button.secondary`, `.text-button`):** hover and pressed states are declared with `:where()` so they sit at base specificity and a component's own button skin always wins. `aria-disabled="true"` is styled like `:disabled`.
+- **Status pills (`.status-*`):** every colour role carries a matching glyph before its label: solid dot (reviewed), ring (local selection), 45° hatch (assumption), dashed ring (gap / unavailable), dotted ring (AI), diamond (caution), square (error).
+- **Link bar (`.atlas-linkbar`):** related views are grouped as one row of quiet pills with a mono label; an unavailable destination is dashed.
+
 ## Self-hosted typography
 
 All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`](../apps/web/src/main.tsx) so zero external font requests leave the browser:
@@ -60,11 +80,13 @@ All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`]
 ## Shell, navigation, and workspace patterns
 
 - **Sticky 56px frosted header (`AppShell.tsx`, `workspace.css`):** Brand astrolabe link, four numbered primary stages (`01 Burden`, `02 Local context`, `03 Strategy Lab`, `04 Planning Brief`), vertical divider + dashed optional companion `Data requests`, `AI` studio pill (`/advisor`), **Edition 01** `EditionDrawer` trigger, and `ThemeControl` (`System` / `Light` / `Dark`). Unsticks at short viewport heights (`max-height: 560px`) and collapses cleanly below `980px` with 44px minimum touch targets.
+- **Workspace scope strip ([`WorkspaceContextStrip.tsx`](../apps/web/src/components/WorkspaceContextStrip.tsx)):** A slim, non-sticky line under the header on every route except the landing page. It states the edition and population, the reviewed national measure count and year, the local geography with how many indicators are in the Brief, and the applied scenario by its reader-facing name (never an internal identifier). A *Session only · not saved* disclosure explains that the workspace lives in the current tab, that exports are records which cannot be re-imported, and links to the Planning Brief. On phones it collapses to the edition and the session note on one line. It reports loaded state only; it is not a readiness score and is hidden in print.
+- **Platform footer:** Brand statement, supporting navigation, the edition line, the product boundary (*Not medical advice, a forecast, or a savings estimate*), and the verified source revision.
 - **Six-chapter *Atlas Unfolded* landing (`OverviewPage.tsx`):**
-  1. *Chapter I — Light Porcelain Hook:* Editorial question (*"What does chronic illness really cost us?"*) + decorative 3-ribbon [`LandingCareHorizon`](../apps/web/src/components/LandingCareHorizon.tsx) gliding into a folded Brief mark without enclosing the first screen in a heavy box.
+  1. *Chapter I — Light Porcelain Hook:* Editorial question (*"What does chronic illness really cost us?"*) + decorative 3-ribbon [`LandingCareHorizon`](../apps/web/src/components/LandingCareHorizon.tsx) gliding into a folded Brief mark without enclosing the first screen in a heavy box. The eyebrow states the platform promise (*Decision intelligence for health-care burden & cost*) and an edition chip under the calls to action names the one live edition and opens the roadmap.
   2. *Chapters II–III — Burden Scale & Sticky Evidence Strata:* Three headline national MEPS figures paired with a desktop sticky *Evidence Architecture* strata panel ([`LandingBurdenStrata`](../apps/web/src/components/LandingBurdenStrata.tsx)) that preserves cohort boundaries.
   3. *Chapter IV — Inset Midnight Navy Stage:* Rounded `#101B32` stage (*"From data to action."*) housing the sweeping `1024×380` Bezier cartographic pathway ([`LandingJourney`](../apps/web/src/components/LandingJourney.tsx)) with primary spine `01→04` and dashed optional `Data requests` spur.
-  4. *Chapter V — Three Selective Product Beats:* Separated National MEPS vs. Statewide West Virginia lenses, live deterministic [`StrategyTeaserSandbox`](../apps/web/src/components/StrategyTeaserSandbox.tsx) (*Load into Strategy Lab*), and governed manual AI handoff demo ([`LandingAiDemo`](../apps/web/src/components/LandingAiDemo.tsx)).
+  4. *Chapter V — Four Selective Product Beats:* Separated National MEPS vs. Statewide West Virginia lenses, live deterministic [`StrategyTeaserSandbox`](../apps/web/src/components/StrategyTeaserSandbox.tsx) (*Load into Strategy Lab*), and governed manual AI handoff demo ([`LandingAiDemo`](../apps/web/src/components/LandingAiDemo.tsx)). The fourth beat, [`LandingPlatformRoadmap`](../apps/web/src/components/LandingPlatformRoadmap.tsx) (*One method, many editions*), renders the coverage catalog: the live edition as a solid reviewed card listing its reviewed inventory, and each planned edition as a dashed card that says "No data loaded" and opens the Coverage & Roadmap drawer at its entry.
   5. *Chapter VI — Planning Brief Finale:* Inset Midnight Navy closing frame with paper-fan graphic and direct links to `/brief`, `/burden`, `/evidence`, and the **Edition 01** roadmap drawer.
 - **Workspace ledgers & drawers:** `01 Burden` and `02 Local context` default to `Focus` mode with `Overview` expansion (`PresentationMode`), `LedgerGroup` disclosures, and a split provenance inspector paired with native `<dialog>` `DetailDrawer` focus restoration.
 - **Strategy Lab split studio (`PilotPage.tsx`):** Three-column studio on wide viewports (presets/inputs, container-queried `PilotDecisionVisuals`, and rule-based Decision Inspector) plus four bottom tabs (`Sensitivity` with deterministic capacity threshold curve, `Compare Strategies`, `All Quantities`, and `Context & Requests`).
@@ -74,7 +96,7 @@ All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`]
 
 All motion is native CSS + lightweight browser observers (`IntersectionObserver` and `matchMedia`); zero animation libraries or inline `style={{}}` attributes are used.
 
-- **Chapter I opening (`openingMotion.ts`, `motion.css`, `LandingCareHorizon.css`):** Plays once per tab session on a fresh, unqualified `/` visit (`OPENING_SESSION_KEY = "diagnostic-odyssey.opening-seen"`, `OPENING_DURATION_MS = 3800`; 2.6s *Care Horizon* ribbon and Brief-mark stagger). Immediately settles on `pointerdown`, `keydown`, `wheel`, `touchstart`, or hidden visibility, and bypasses automatically on deep links, query parameters, unavailable `sessionStorage`, or `prefers-reduced-motion: reduce`.
+- **Chapter I opening (`openingMotion.ts`, `useOpeningMotion.ts`, `motion.css`, `LandingCareHorizon.css`):** Plays once per tab session on a fresh, unqualified `/` visit (`OPENING_SESSION_KEY = "diagnostic-odyssey.opening-seen"`, `OPENING_DURATION_MS = 3800`; 2.6s *Care Horizon* ribbon and Brief-mark stagger). Immediately settles on `pointerdown`, `keydown`, `wheel`, `touchstart`, or hidden visibility, and bypasses automatically on deep links, query parameters, unavailable `sessionStorage`, or `prefers-reduced-motion: reduce`.
 - **Chapter IV cartographic pathway (`LandingJourney.tsx`, `LandingJourney.css`):** Has an independent viewport-triggered lifecycle (`IntersectionObserver` at `threshold ≥ 0.25`, `JOURNEY_SESSION_KEY = "diagnostic-odyssey.journey-seen"`, `JOURNEY_DURATION_MS = 4000`, 2.65s stroke + staggered node choreography through `2700ms` + finite two-pulse destination halo). Wheel scroll inertia does **not** cancel the Chapter IV trace; deliberate `pointerdown`, `keydown`, and visibility changes settle it, and an accessible `Replay animation` button allows re-triggering when reduced motion is off.
 - **Scroll-driven accents:** When supported by the browser, CSS `animation-timeline: scroll(root)` drives the top hairline progress bar and `animation-timeline: view()` drives subtle scroll emphasis along the Care Horizon and Journey trace. Lower-page beats use [`useScrollReveal.ts`](../apps/web/src/pages/useScrollReveal.ts) (`680ms`, `cubic-bezier(0.16, 1, 0.3, 1)`).
 - **Routine feedback & reduced motion:** Hover, border, and surface transitions use `--do-motion-fast` (`150ms`) and `--do-motion-standard` (`240ms`). `@media (prefers-reduced-motion: reduce)` and `@media print` disable animations and transitions and keep all routes, ribbons, and text immediately visible.
