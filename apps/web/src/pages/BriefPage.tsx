@@ -18,6 +18,7 @@ import {
   type Estimate
 } from "@diagnostic-odyssey/contracts";
 import { getEvidenceParameterReadiness, getNationalBurdenReadiness } from "../data/workspaceReadiness";
+import { describeResourceBasis } from "../data/pilotDecisionPresentation.ts";
 import { DecisionTrace } from "../components/DecisionTrace";
 import { DistributionSummaryText } from "../components/DistributionSummaryText";
 import { useArtifact } from "../data/ArtifactContext";
@@ -357,6 +358,9 @@ export function BriefPage({
                   );
                 })()}
               </dl>
+              <p className="micro-caption brief-resource-basis">
+                <strong>Resource requirement basis:</strong> {describeResourceBasis(brief.scenario.result)}
+              </p>
               <section className="brief-decision-trace" aria-labelledby="brief-decision-trace-title">
                 <h3 id="brief-decision-trace-title">Decision trace</h3>
                 <DecisionTrace

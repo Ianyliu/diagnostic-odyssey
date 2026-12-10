@@ -35,11 +35,9 @@ export function ContextPanel({
       ) : (
         <p className="subtle">No local indicator attached; context never alters numeric scenario math.</p>
       )}
-      <div className="atlas-footer-links">
-        <Link className="button secondary" to="/data-requests">
-          Open Data Requests ({currentOperationalDataRequests.length})
-        </Link>
-      </div>
+      <Link className="button secondary" to="/data-requests">
+        Open Data Requests ({currentOperationalDataRequests.length})
+      </Link>
     </section>
   );
 }

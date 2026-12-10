@@ -12,14 +12,14 @@
   left: 0;
   right: 0;
   height: 2.5px;
-  z-index: 35;
+  z-index: var(--do-z-progress);
   pointer-events: none;
   background: linear-gradient(90deg, var(--do-reviewed-text), var(--do-journey-accent));
   transform: scaleX(0);
 }
 
 .atlas-band-inner {
-  width: min(1200px, calc(100% - 48px));
+  width: min(1200px, calc(100% - 2 * var(--do-gutter)));
   min-width: 0;
   margin-inline: auto;
 }
@@ -71,7 +71,7 @@
   margin: 0;
   font-family: var(--do-font-display);
   font-weight: 400;
-  font-size: clamp(2.55rem, 5.6vw, 4.95rem);
+  font-size: var(--do-display-xl);
   line-height: 1.02;
   letter-spacing: -0.032em;
   color: var(--do-text);
@@ -86,7 +86,7 @@
 
 .atlas-hero-sub {
   margin: 0;
-  font-size: clamp(1rem, 1.45vw, 1.16rem);
+  font-size: var(--do-text-lead);
   line-height: 1.56;
   color: var(--do-text-muted);
   max-width: 60ch;
@@ -124,6 +124,49 @@
   background: var(--do-surface-elevated);
 }
 
+/* Edition chip: the platform is condition-agnostic; this names the one edition that is live. */
+.atlas-edition-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  min-height: 44px;
+  margin-top: 2px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-pill);
+  background: color-mix(in srgb, var(--do-surface) 78%, transparent);
+  color: var(--do-text-muted);
+  font-size: var(--do-text-small);
+  font-weight: 550;
+  cursor: pointer;
+  transition: border-color var(--do-motion-fast) ease, background-color var(--do-motion-fast) ease;
+}
+
+.atlas-edition-chip:hover,
+.atlas-edition-chip:focus-visible {
+  border-color: var(--do-journey-accent);
+  background: var(--do-surface);
+}
+
+.atlas-edition-chip-tag {
+  padding: 5px 11px;
+  border-radius: var(--do-radius-pill);
+  background: var(--do-reviewed-bg);
+  color: var(--do-reviewed-text);
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.atlas-edition-chip-more {
+  color: var(--do-accent);
+  font-weight: 650;
+}
+
 .atlas-hero-provenance {
   display: flex;
   flex-wrap: wrap;
@@ -152,15 +195,15 @@
   position: relative;
   overflow: hidden;
   overflow: clip;
-  border-radius: 28px;
+  border-radius: var(--do-radius-stage);
   padding: clamp(32px, 4.8vw, 64px) clamp(22px, 4vw, 56px);
   background:
     radial-gradient(circle at 82% 14%, rgba(113, 84, 216, 0.2) 0%, transparent 44%),
     radial-gradient(circle at 12% 86%, rgba(49, 87, 213, 0.16) 0%, transparent 46%),
     var(--do-ink-band);
   color: var(--do-ink-band-text);
-  border: 1px solid rgba(145, 170, 255, 0.18);
-  box-shadow: 0 28px 68px color-mix(in srgb, #101b32 18%, transparent);
+  border: 1px solid var(--do-ink-band-border);
+  box-shadow: var(--do-elevation-3);
 }
 
 .atlas-stage-grid {
@@ -188,7 +231,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #c1b5ff;
+  color: var(--do-ink-band-accent);
 }
 
 .atlas-stage-title {
@@ -198,11 +241,11 @@
   font-size: clamp(2.1rem, 4vw, 3.4rem);
   line-height: 1.06;
   letter-spacing: -0.028em;
-  color: #f5f7fc;
+  color: var(--do-ink-band-text);
 }
 
 .atlas-stage-title em {
-  color: #b8c9ff;
+  color: var(--do-ink-band-emphasis);
   font-style: italic;
 }
 
@@ -210,7 +253,7 @@
   margin: 0;
   font-size: clamp(0.95rem, 1.35vw, 1.06rem);
   line-height: 1.56;
-  color: #c6d4e6;
+  color: var(--do-ink-band-soft);
 }
 
 /* Chapter V — Selective Product Demonstrations on Spacious Porcelain */
@@ -239,7 +282,7 @@
   margin: 0;
   font-family: var(--do-font-display);
   font-weight: 400;
-  font-size: clamp(1.95rem, 3.6vw, 3rem);
+  font-size: var(--do-display-m);
   line-height: 1.08;
   letter-spacing: -0.025em;
   color: var(--do-text);
@@ -270,7 +313,7 @@
   display: grid;
   gap: 10px;
   padding: clamp(26px, 3.2vw, 38px);
-  border-radius: 22px;
+  border-radius: var(--do-radius-panel);
   border: 1px solid var(--do-border);
   background: var(--do-surface);
   text-decoration: none;
@@ -334,14 +377,14 @@
 .atlas-closing-frame {
   position: relative;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--do-radius-stage);
   padding: clamp(34px, 5vw, 68px) clamp(24px, 4.5vw, 60px);
   background:
     radial-gradient(circle at 86% 12%, rgba(113, 84, 216, 0.2) 0%, transparent 46%),
     var(--do-ink-band);
   color: var(--do-ink-band-text);
-  border: 1px solid rgba(145, 170, 255, 0.18);
-  box-shadow: 0 28px 68px color-mix(in srgb, #101b32 18%, transparent);
+  border: 1px solid var(--do-ink-band-border);
+  box-shadow: var(--do-elevation-3);
 }
 
 .atlas-closing-grid {
@@ -364,13 +407,13 @@
   font-size: clamp(2rem, 3.8vw, 3.1rem);
   line-height: 1.07;
   letter-spacing: -0.028em;
-  color: #f5f7fc;
+  color: var(--do-ink-band-text);
   text-wrap: balance;
 }
 
 .atlas-closing-copy p {
   margin: 0;
-  color: #c6d4e6;
+  color: var(--do-ink-band-soft);
   font-size: 1rem;
   line-height: 1.58;
   max-width: 54ch;
@@ -410,8 +453,8 @@
 
 .atlas-ghost-cta:hover,
 .atlas-ghost-cta:focus-visible {
-  border-color: #c1b5ff;
-  color: #c1b5ff;
+  border-color: var(--do-ink-band-accent);
+  color: var(--do-ink-band-accent);
 }
 
 .atlas-closing-meta {
@@ -557,9 +600,8 @@
   .atlas-band-inner { width: min(100% - 28px, 1200px); }
   .atlas-lenses-grid,
   .atlas-closing-grid { grid-template-columns: minmax(0, 1fr); }
-  .atlas-never-blended { justify-self: start; }
   .atlas-inset-stage,
-  .atlas-closing-frame { border-radius: 22px; }
+  .atlas-closing-frame { border-radius: var(--do-radius-panel); }
 }
 
 @media (max-width: 760px) {

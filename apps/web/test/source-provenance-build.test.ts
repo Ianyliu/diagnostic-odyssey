@@ -84,6 +84,34 @@ test("a valid but conflicting Git HEAD stops the build", () => {
   );
 });
 
+test("a Git-less platform build is labelled with the commit the platform reports it is deploying (#117)", () => {
+  assert.deepEqual(resolveBuildProvenance(inputs({ platformSha: shaA.toUpperCase() })), {
+    sourceSha: shaA, sourceCommitDate: null, buildDate: null
+  });
+  // An explicit operator revision that agrees with the platform is accepted.
+  assert.equal(resolveBuildProvenance(inputs({ envSha: shaA, platformSha: shaA })).sourceSha, shaA);
+});
+
+test("the platform commit never outranks Git HEAD and never mislabels a conflicting explicit revision", () => {
+  // Git HEAD is what was actually built; a differing platform value cannot relabel it.
+  assert.deepEqual(resolveBuildProvenance(inputs({ gitSha: shaA, gitCommitDate: "2026-10-17", platformSha: shaB })), {
+    sourceSha: shaA, sourceCommitDate: "2026-10-17", buildDate: null
+  });
+  assert.throws(
+    () => resolveBuildProvenance(inputs({ envSha: shaA, platformSha: shaB })),
+    /VITE_SOURCE_SHA conflicts with the commit the hosting platform is deploying/
+  );
+});
+
+test("an empty or malformed platform commit is ignored instead of failing or labelling the build", () => {
+  for (const bad of ["", "12345678", shaA + " ", "x".repeat(40), shaA + "/evil"]) {
+    assert.deepEqual(resolveBuildProvenance(inputs({ platformSha: bad })), {
+      sourceSha: null, sourceCommitDate: null, buildDate: null
+    });
+    assert.equal(resolveBuildProvenance(inputs({ gitSha: shaA, platformSha: bad })).sourceSha, shaA);
+  }
+});
+
 test("no Git and no supplied revision truthfully yield no source identity", () => {
   assert.deepEqual(resolveBuildProvenance(inputs()), {
     sourceSha: null, sourceCommitDate: null, buildDate: null

@@ -1,11 +1,4 @@
 /* Strategic Atlas deliberate landing choreography + analytical hover transitions; zero motion under reduced-motion or print. */
-:root {
-  --do-motion-fast: 150ms;
-  --do-motion-standard: 240ms;
-  --do-motion-enter: 680ms;
-  --do-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 @media screen and (prefers-reduced-motion: no-preference) {
   /* Chapter I deliberate 2.6s opening stagger (never a 0.5s flash) */
   .overview-page.is-opening .atlas-hero-eyebrow {
@@ -19,6 +12,9 @@
   }
   .overview-page.is-opening .atlas-hero-ctas {
     animation: atlas-rise 620ms var(--do-ease-out) 580ms both;
+  }
+  .overview-page.is-opening .atlas-edition-chip {
+    animation: atlas-rise 620ms var(--do-ease-out) 760ms both;
   }
   .overview-page.is-opening .atlas-hero-provenance {
     animation: atlas-rise 620ms var(--do-ease-out) 1950ms both;
@@ -37,12 +33,14 @@
   .atlas-lens-card,
   .atlas-metric-row,
   .atlas-terrain-tile,
-  .atlas-preset-card {
+  .atlas-preset-card,
+  .atlas-linkbar a {
     transition:
       border-color var(--do-motion-fast) ease,
       box-shadow var(--do-motion-standard) ease,
       background-color var(--do-motion-fast) ease,
-      color var(--do-motion-fast) ease;
+      color var(--do-motion-fast) ease,
+      transform var(--do-motion-fast) ease;
   }
 
   @media (hover: hover) {
@@ -83,7 +81,7 @@
     transition: none !important;
   }
 
-  .overview-page :is(.atlas-hero-eyebrow, .atlas-hero-title, .atlas-hero-sub, .atlas-hero-ctas, .atlas-hero-provenance),
+  .overview-page :is(.atlas-hero-eyebrow, .atlas-hero-title, .atlas-hero-sub, .atlas-hero-ctas, .atlas-edition-chip, .atlas-hero-provenance),
   .atlas-lens-card:hover,
   [data-reveal] {
     opacity: 1 !important;

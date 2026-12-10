@@ -1,3 +1,4 @@
+import { describeScenario } from "../data/scenarioPresentation";
 import "./DataRequestsPage.css";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -67,7 +68,7 @@ export function DataRequestsPage() {
         <div className="request-epistemic-cell is-assumed">
           <span>ASSUMED (STRATEGY LAB)</span>
           <strong>{scenarioResult ? "Active scenario" : "Invalid draft"}</strong>
-          <small>{scenario ? scenario.scenario_id : "No scenario loaded"}</small>
+          <small>{scenario ? describeScenario(scenario).label : "No scenario loaded"}</small>
         </div>
         <div className="request-epistemic-cell is-unknown">
           <span>UNKNOWN (DATA REQUESTS)</span>

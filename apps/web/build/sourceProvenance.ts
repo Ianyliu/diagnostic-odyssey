@@ -9,6 +9,11 @@ export interface GitSource {
 
 export interface ProvenanceInputs extends GitSource {
   envSha: string | undefined;
+  /**
+   * Commit the hosting platform reports it is deploying (Vercel: VERCEL_GIT_COMMIT_SHA). Platform
+   * builders often clone without `.git`, so this is the only identity available in production.
+   */
+  platformSha?: string | undefined;
   explicitBuildDate: string | undefined;
 }
 
@@ -61,8 +66,11 @@ export function readGitSource(sourceRoot: string): GitSource {
 }
 
 /**
- * Trust only complete source identities. A caller-provided revision is required
- * for archive builds; a conflicting native Git checkout must stop the build.
+ * Trust only complete source identities, in this order: an explicit operator-supplied revision,
+ * the native Git checkout, then the commit the hosting platform reports it is deploying.
+ * A conflicting native Git checkout or platform commit must stop the build rather than mislabel it.
+ * The platform value is not an operator override: an absent, empty or malformed one is ignored
+ * (CLI deploys without Git metadata set it to an empty string) and never outranks Git HEAD.
  * Source commit date never substitutes for the actual, explicitly supplied build date.
  */
 export function resolveBuildProvenance(input: ProvenanceInputs): ResolvedBuildProvenance {
@@ -74,10 +82,14 @@ export function resolveBuildProvenance(input: ProvenanceInputs): ResolvedBuildPr
   if (envSha && gitSha && envSha !== gitSha) {
     throw new Error("VITE_SOURCE_SHA conflicts with the checked-out Git HEAD");
   }
+  const platformSha = input.platformSha && isSha(input.platformSha) ? input.platformSha.toLowerCase() : null;
+  if (envSha && platformSha && envSha !== platformSha) {
+    throw new Error("VITE_SOURCE_SHA conflicts with the commit the hosting platform is deploying");
+  }
   if (input.explicitBuildDate !== undefined && !isCalendarDate(input.explicitBuildDate)) {
     throw new Error("VITE_BUILD_DATE must be a real UTC date in YYYY-MM-DD format");
   }
-  const sourceSha = envSha ?? gitSha;
+  const sourceSha = envSha ?? gitSha ?? platformSha;
   return {
     sourceSha,
     sourceCommitDate: sourceSha && gitSha === sourceSha && input.gitCommitDate &&

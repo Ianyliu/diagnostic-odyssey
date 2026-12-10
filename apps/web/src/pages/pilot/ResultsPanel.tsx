@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 import { PilotDecisionVisuals } from "../../components/PilotDecisionVisuals";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting.ts";
+import { describeResourceBasis } from "../../data/pilotDecisionPresentation.ts";
 import { renderPlanningText, resultNumber } from "./pilotFormat";
 
 export function ResultsPanel({
@@ -42,6 +43,9 @@ export function ResultsPanel({
           <dd>{renderPlanningText(formatPlanningCurrency(scenarioResult.program_resource_requirement))}</dd>
         </div>
       </dl>
+      <p id="pilot-resource-basis" className="micro-caption pilot-resource-basis">
+        <strong>Resource requirement basis:</strong> {describeResourceBasis(scenarioResult)}
+      </p>
 
       <PilotDecisionVisuals scenario={scenario} result={scenarioResult} />
 

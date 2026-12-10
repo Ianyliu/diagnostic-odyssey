@@ -50,15 +50,64 @@
   --do-font-body: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --do-font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
   --do-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --do-shadow-soft: 0 10px 30px color-mix(in srgb, var(--do-text) 5%, transparent);
+  /* Inset midnight stages keep their own on-dark ink in every theme. */
+  --do-ink-band-accent: #c1b5ff;
+  --do-ink-band-emphasis: #b8c9ff;
+  --do-ink-band-soft: #c6d4e6;
+  --do-ink-band-border: #273557;
+
+  /* Elevation: one shadow hue, three depths. Never derived from text ink (which inverts in dark mode). */
+  --do-shadow-color: #101b32;
+  --do-elevation-1: 0 1px 2px color-mix(in srgb, var(--do-shadow-color) 7%, transparent);
+  --do-elevation-2: 0 2px 6px color-mix(in srgb, var(--do-shadow-color) 4%, transparent), 0 10px 30px color-mix(in srgb, var(--do-shadow-color) 6%, transparent);
+  --do-elevation-3: 0 4px 12px color-mix(in srgb, var(--do-shadow-color) 6%, transparent), 0 28px 68px color-mix(in srgb, var(--do-shadow-color) 16%, transparent);
+  --do-shadow-soft: var(--do-elevation-2);
+
+  /* Shape scale. */
+  --do-radius-xs: 6px;
   --do-radius-control: 10px;
   --do-radius-card: 16px;
-  --do-motion-short: 150ms;
-  --do-motion-medium: 240ms;
+  --do-radius-panel: 22px;
+  --do-radius-stage: 28px;
+  --do-radius-pill: 999px;
+
+  /* Spacing scale (4px base). */
+  --do-space-1: 4px;
+  --do-space-2: 8px;
+  --do-space-3: 12px;
+  --do-space-4: 16px;
+  --do-space-5: 24px;
+  --do-space-6: 32px;
+  --do-space-7: 48px;
+  --do-space-8: 64px;
+
+  /* Type scale: mono micro-labels, sans body, serif display. */
+  --do-text-micro: 0.72rem;
+  --do-text-caption: 0.78rem;
+  --do-text-small: 0.86rem;
+  --do-text-body: 1rem;
+  --do-text-lead: clamp(1rem, 1.45vw, 1.16rem);
+  --do-display-s: clamp(1.32rem, 2vw, 1.6rem);
+  --do-display-m: clamp(1.95rem, 3.6vw, 3rem);
+  --do-display-l: clamp(2rem, 3.6vw, 2.85rem);
+  --do-display-xl: clamp(2.55rem, 5.6vw, 4.95rem);
+  --do-tracking-label: 0.1em;
+
+  /* Motion: routine feedback, state change, deliberate entrance. */
+  --do-motion-fast: 150ms;
+  --do-motion-standard: 240ms;
+  --do-motion-enter: 680ms;
+  --do-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Layers and shell geometry. */
   --do-z-header: 20;
+  --do-z-progress: 35;
   --do-z-skip: 40;
   --do-shell-height: 56px;
-  --do-sticky-offset: 16px;
+  --do-content-width: 1240px;
+  --do-gutter: 24px;
+  /* Anchored sections must clear the sticky header, not slide beneath it. */
+  --do-sticky-offset: calc(var(--do-shell-height) + 20px);
 }
 
 :root[data-theme="dark"] {
@@ -110,6 +159,11 @@
   --do-chart-4: #94a3b8;
   --do-chart-track: #1f2d3d;
   --do-chart-grid: #3b4f66;
+  --do-ink-band-border: #21293e;
+  --do-shadow-color: #000000;
+  --do-elevation-1: 0 1px 2px color-mix(in srgb, var(--do-shadow-color) 40%, transparent);
+  --do-elevation-2: 0 2px 6px color-mix(in srgb, var(--do-shadow-color) 28%, transparent), 0 12px 32px color-mix(in srgb, var(--do-shadow-color) 34%, transparent);
+  --do-elevation-3: 0 4px 12px color-mix(in srgb, var(--do-shadow-color) 30%, transparent), 0 28px 68px color-mix(in srgb, var(--do-shadow-color) 52%, transparent);
 }
 
 @media print {
@@ -163,5 +217,12 @@
     --do-chart-4: #4b596d;
     --do-chart-track: #e5eaf4;
     --do-chart-grid: #8995aa;
+    --do-ink-band-accent: #5f3db5;
+    --do-ink-band-emphasis: #2457a6;
+    --do-ink-band-soft: #4b596d;
+    --do-ink-band-border: #8995aa;
+    --do-elevation-1: none;
+    --do-elevation-2: none;
+    --do-elevation-3: none;
   }
 }

@@ -20,9 +20,9 @@ const TABS: ReadonlyArray<{ id: DomainTab; label: string }> = [
   { id: "mental-human", label: "Mental & Human" }
 ];
 
-const SUB_ROUTES: ReadonlyArray<{ to: string; label: string }> = [
+const SUB_ROUTES: ReadonlyArray<{ to: string; label: string; unavailable?: boolean }> = [
   { to: "/burden/medical", label: "Medical costs ledger" },
-  { to: "/burden/work", label: "Work & function (unavailable)" },
+  { to: "/burden/work", label: "Work & function (unavailable)", unavailable: true },
   { to: "/burden/admin", label: "Administrative time" },
   { to: "/burden/human", label: "Quality of life & distress" }
 ];
@@ -168,19 +168,23 @@ export function BurdenPage() {
         })}
       </div>
 
-      <nav className="atlas-subroute-links" aria-label="Focused domain ledgers">
+      <nav className="atlas-linkbar" aria-label="Focused domain ledgers">
+        <span className="atlas-linkbar-label" aria-hidden="true">Focused ledgers</span>
         {SUB_ROUTES.map(route => (
-          <Link key={route.to} className="text-button" to={route.to}>{route.label} →</Link>
+          <Link key={route.to} className={route.unavailable ? "is-unavailable" : undefined} to={route.to}>
+            {route.label} <span aria-hidden="true">→</span>
+          </Link>
         ))}
       </nav>
 
       <div className="atlas-page-footer-bar">
-        <div className="atlas-footer-links">
-          <Link className="text-button" to="/burden/medical#linked-condition-secondary-heading">
-            Linked-condition secondary note →
+        <div className="atlas-linkbar">
+          <span className="atlas-linkbar-label" aria-hidden="true">Read with</span>
+          <Link to="/burden/medical#linked-condition-secondary-heading">
+            Linked-condition secondary note <span aria-hidden="true">→</span>
           </Link>
-          <Link className="text-button" to="/evidence">
-            Evidence limits →
+          <Link to="/evidence">
+            Evidence limits <span aria-hidden="true">→</span>
           </Link>
         </div>
         <Link className="button" to="/local-context">

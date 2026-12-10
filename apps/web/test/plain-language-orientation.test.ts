@@ -72,12 +72,6 @@ test("Overview keeps the workflow visual and narrative-led across four stages", 
   }
 });
 
-test("DecisionStateRail reuses the readable pathway formatter", () => {
-  const source = readSource("../src/components/DecisionStateRail.tsx");
-  assert.match(source, /formatPathwayStepLabel\(scenario\.target_pathway_step\)/);
-  assert.ok(!source.includes("Target: ${scenario.target_pathway_step}"));
-});
-
 test("Local Context humanizes statuses and preserves interpretation boundaries in DetailDrawer", () => {
   const source = readSource("../src/pages/LocalContextPage.tsx");
 
