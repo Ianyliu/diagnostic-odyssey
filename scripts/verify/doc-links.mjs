@@ -69,6 +69,8 @@ export function maintainedMarkdown(root) {
   const walk = directory => {
     for (const name of readdirSync(join(root, directory))) {
       if (["node_modules", ".git", "artifacts", "dist", ".kilo", ".maintenance-local", ".vercel", "coverage"].includes(name)) continue;
+      // Root-level /work/ is the gitignored local-tooling directory; vendored READMEs there are not project docs.
+      if (directory === "" && name === "work") continue;
       const path = directory ? `${directory}/${name}` : name;
       if (statSync(join(root, path)).isDirectory()) walk(path);
       else if (name.endsWith(".md")) out.push(path.split(sep).join("/"));

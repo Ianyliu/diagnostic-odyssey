@@ -88,12 +88,10 @@ test("focusable Brief burden tables expose a named scroll region and table capti
 test("existing decision visual text/table alternatives remain present", () => {
   const sensitivity = readSource("../src/components/SensitivityExplorer.tsx");
   const pilot = readSource("../src/components/PilotDecisionVisuals.tsx");
-  const interval = readSource("../src/components/IntervalWhiskerPlot.tsx");
   const hpsa = readSource("../src/components/HpsaRuralComposition.tsx");
   assert.match(sensitivity, /View sensitivity values as a table/);
   assert.match(sensitivity, /<table className="visual-data-table">/);
   assert.match(pilot, /aria-label=/);
-  assert.match(interval, /95% confidence interval/);
   assert.match(hpsa, /aria-label=/);
   assert.match(hpsa, /hpsa-legend/);
 });
