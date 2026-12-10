@@ -1,0 +1,160 @@
+/* Chapter V, beat 4: platform editions. Live = solid reviewed border; planned = dashed gap border. */
+.atlas-platform-beat {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+.atlas-platform-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.atlas-platform-grid > li {
+  display: grid;
+  min-width: 0;
+}
+
+/* The live edition leads the grid at double width. */
+.atlas-platform-grid > li:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.atlas-platform-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: clamp(18px, 2.2vw, 26px);
+  border-radius: var(--do-radius-panel);
+  background: var(--do-surface);
+  color: var(--do-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--do-motion-fast) ease, box-shadow var(--do-motion-standard) ease, transform var(--do-motion-standard) var(--do-ease-out);
+}
+
+.atlas-platform-card.is-live {
+  border: 1px solid var(--do-reviewed-border);
+  background:
+    radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--do-accent) 9%, transparent), transparent 52%),
+    var(--do-surface);
+  box-shadow: var(--do-elevation-2);
+}
+
+.atlas-platform-card.is-planned {
+  border: 1px dashed var(--do-gap-border);
+  background: color-mix(in srgb, var(--do-surface) 55%, transparent);
+}
+
+.atlas-platform-card:hover,
+.atlas-platform-card:focus-visible {
+  border-color: var(--do-journey-accent);
+  box-shadow: var(--do-elevation-2);
+}
+
+.atlas-platform-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.atlas-platform-ordinal {
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  font-weight: 600;
+  letter-spacing: var(--do-tracking-label);
+  color: var(--do-text-muted);
+}
+
+.atlas-platform-card strong {
+  font-family: var(--do-font-display);
+  font-size: 1.16rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+
+.atlas-platform-card.is-live strong {
+  font-size: var(--do-display-s);
+}
+
+.atlas-platform-summary {
+  color: var(--do-text-muted);
+  font-size: var(--do-text-small);
+  line-height: 1.5;
+}
+
+.atlas-platform-card.is-live .atlas-platform-summary {
+  font-size: 0.95rem;
+  max-width: 46ch;
+}
+
+/* Reviewed inventory of the live edition, in the same mono voice as other provenance lines. */
+.atlas-platform-sources {
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--do-border);
+}
+
+.atlas-platform-sources > span {
+  position: relative;
+  padding-left: 16px;
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  line-height: 1.55;
+  color: var(--do-text-muted);
+}
+
+.atlas-platform-sources > span::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--do-reviewed-text);
+}
+
+.atlas-platform-foot {
+  align-self: end;
+  margin-top: 4px;
+  font-size: var(--do-text-caption);
+  font-weight: 650;
+  color: var(--do-gap-text);
+}
+
+.atlas-platform-card.is-live .atlas-platform-foot {
+  color: var(--do-accent);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .atlas-platform-card:hover { transform: translateY(-2px); }
+}
+
+@media (max-width: 1040px) {
+  .atlas-platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atlas-platform-grid > li:first-child { grid-row: auto; }
+}
+
+@media (max-width: 620px) {
+  .atlas-platform-grid { grid-template-columns: minmax(0, 1fr); }
+  .atlas-platform-grid > li:first-child { grid-column: auto; }
+}
+
+@media print {
+  .atlas-platform-card { box-shadow: none; }
+}

@@ -1,0 +1,116 @@
+name: AI Handoff Exact Head
+on:
+  pull_request:
+    paths:
+      # Layout changes can break the shared extreme-value and PDF regressions.
+      - "apps/web/src/**/*.css"
+      - "apps/web/src/data/aiHandoff*.ts"
+      - "apps/web/src/components/AiHandoff.*"
+      - "apps/web/src/pages/BriefPage.tsx"
+      - "apps/web/test/ai-handoff*.test.ts"
+      - "apps/web/test/fixtures/ai-handoff-*.json"
+      - "tests/browser/ai-handoff*"
+      - "tests/browser/ai-handoff-fixture/**"
+      - "docs/ai-handoff/**"
+      - "packages/contracts/**"
+      - "packages/planning-guidance/**"
+      - "packages/brief-core/**"
+      - "scripts/verify/reviewed-artifacts.*"
+      - ".github/workflows/ai-handoff-core.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+      - ".nvmrc"
+      - "requirements-test.txt"
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pull requests share one group per PR, so a newer push supersedes older runs. Every other event
+  # (push to main, workflow_dispatch) gets a unique group per run, so no pending run is ever dropped.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  exact-head:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Verify exact revision and Node version
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node -e 'if (process.versions.node.split(".")[0] !== "22") process.exit(1)'
+      - name: Clean install and complete workspace verification
+        run: |
+          npm ci --no-audit --no-fund
+          python3 -m pip install --disable-pip-version-check -r requirements-test.txt
+          npm run typecheck
+          npm test
+          npm run lint
+          npm run build
+          python3 -m unittest discover -s packages/narrative-references/test -p 'test_provenance.py'
+          python3 -m unittest discover -s analysis/local_context/tests -p 'test_*.py'
+          bash analysis/local_context/tests/test_candidate_output_verifier.sh
+          npm run verify:artifacts
+      - name: Install isolated browser runner
+        run: |
+          npm install --prefix /tmp/diagnostic-browser-runner --no-audit --no-fund --save-exact @playwright/test@1.64.0 axe-core@4.11.1
+          node /tmp/diagnostic-browser-runner/node_modules/playwright/cli.js install chrome
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+      - name: Run existing browser acceptance and accessibility suites
+        env:
+          PLAYWRIGHT_RUNNER: /tmp/diagnostic-browser-runner/package.json
+          QA_BASE_URL: http://127.0.0.1:4186
+          QA_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ./node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 4186 --strictPort >/tmp/ai-handoff-preview.log 2>&1 &
+          for n in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4186/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:4186/ -o /dev/null
+          QA_OUTPUT=/tmp/ai-handoff-acceptance node tests/browser/acceptance.mjs
+          QA_OUTPUT=/tmp/ai-handoff-accessibility node tests/browser/gate0-accessibility.mjs
+      - name: Run AI handoff rendered regression suite
+        env:
+          PLAYWRIGHT_RUNNER: /tmp/diagnostic-browser-runner/package.json
+          QA_BASE_URL: http://127.0.0.1:4186
+          QA_AI_FIXTURE_URL: http://127.0.0.1:4197
+          QA_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          ./node_modules/.bin/vite --config tests/browser/ai-handoff-fixture/vite.config.mjs >/tmp/ai-handoff-fixture.log 2>&1 &
+          for n in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4197/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:4197/ -o /dev/null
+          QA_OUTPUT=/tmp/ai-handoff-browser node tests/browser/ai-handoff.mjs
+          pdftotext -layout /tmp/ai-handoff-browser/default-closed.pdf /tmp/ai-handoff-browser/default-closed.txt
+          pdftotext -layout /tmp/ai-handoff-browser/default-open.pdf /tmp/ai-handoff-browser/default-open.txt
+          cmp /tmp/ai-handoff-browser/default-closed.txt /tmp/ai-handoff-browser/default-open.txt
+      - name: Retain exact-head browser evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ai-handoff-${{ github.event.pull_request.head.sha }}
+          path: |
+            /tmp/ai-handoff-acceptance/
+            /tmp/ai-handoff-accessibility/
+            /tmp/ai-handoff-browser/
+            /tmp/ai-handoff-fixture.log
+            /tmp/ai-handoff-preview.log
+          if-no-files-found: warn

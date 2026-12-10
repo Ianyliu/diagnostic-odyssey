@@ -108,34 +108,33 @@ test("brief grouping preserves unmatched gated findings in an explicit fallback"
   assert.equal(new Set(groupedIds).size, 22);
 });
 
-test("Burden and Domain pages share plain-language measure presentation", () => {
+test("Burden and Domain pages share plain-language measure presentation with DetailDrawer provenance", () => {
   const burden = readSource("../src/pages/BurdenPage.tsx");
   const domain = readSource("../src/pages/DomainPage.tsx");
   const measures = readSource("../src/components/BurdenMeasureList.tsx");
 
   assert.match(burden, /className="burden-domain-stack"/);
   assert.match(burden, /formatDataStateLabel\(domain\.availability_state\)/);
-  assert.match(burden, /<BurdenMeasureList estimates=\{domain\.measures\} \/>/);
+  assert.match(burden, /<BurdenMeasureList\s+estimates=\{domain\.measures\}/);
   assert.doesNotMatch(burden, /Reviewed analytical estimate/);
   assert.doesNotMatch(burden, />\{domain\.availability_state\}</);
 
   assert.match(domain, /formatDataStateLabel\(domain\.availability_state\)/);
   assert.match(domain, /<BurdenMeasureList estimates=\{domain\.measures\} \/>/);
   assert.doesNotMatch(domain, /State: \{domain\.availability_state\}/);
-  assert.match(domain, /Not yet represented by a standalone reviewed domain/);
+  assert.match(domain, /Standalone route reserved without proxy borrowing/);
 
   assert.match(measures, /formatEstimateValue\(estimate\)/);
   assert.match(measures, /formatEstimateInterval\(estimate\)/);
-  assert.match(measures, /<details className="burden-measure-details technical-disclosure">/);
-  assert.match(measures, /Interpretation and technical details/);
-  assert.match(measures, /estimate\.allowed_interpretation/);
-  assert.match(measures, /estimate\.universe/);
-  assert.match(measures, /estimate\.denominator/);
-  assert.match(measures, /estimate\.system_boundary/);
-  assert.match(measures, /estimate\.source_ref/);
-  assert.match(measures, /formatReleaseStatusLabel\(estimate\.release_status\)/);
+  assert.match(measures, /<DetailDrawer/);
+  assert.match(measures, /activeEstimate\.allowed_interpretation/);
+  assert.match(measures, /activeEstimate\.universe/);
+  assert.match(measures, /activeEstimate\.denominator/);
+  assert.match(measures, /activeEstimate\.system_boundary/);
+  assert.match(measures, /activeEstimate\.source_ref/);
+  assert.match(measures, /formatReleaseStatusLabel\(activeEstimate\.release_status\)/);
   assert.match(measures, /estimate\.component_of_measure_id/);
-  assert.match(measures, /do not add this value to the parent total/);
+  assert.match(measures, /do not add/);
 });
 
 test("Planning Brief uses semantic grouped tables and promotes every warning", () => {
@@ -167,12 +166,13 @@ test("Planning Brief uses semantic grouped tables and promotes every warning", (
 test("new grouped Brief presentation remains print-safe without hiding critical boundaries", () => {
   const styles = readSource("../src/styles.css");
 
-  assert.match(styles, /\.brief-burden-table-wrap\{[^}]*overflow-x:auto/);
-  assert.match(styles, /\.brief-burden-table\{[^}]*border-collapse:collapse/);
+  // Whitespace-tolerant: the stylesheet is kept human-readable (issue #39), not minified.
+  assert.match(styles, /\.brief-burden-table-wrap\s*\{[^}]*overflow-x:\s*auto/);
+  assert.match(styles, /\.brief-burden-table\s*\{[^}]*border-collapse:\s*collapse/);
   assert.match(styles, /@media print/);
-  assert.match(styles, /\.brief-burden-table-wrap\{overflow:visible/);
-  assert.match(styles, /thead\{display:table-header-group\}/);
-  assert.match(styles, /\.brief-burden-table tr\{break-inside:avoid/);
+  assert.match(styles, /@media print[\s\S]*\.brief-burden-table-wrap\s*\{\s*overflow:\s*visible/);
+  assert.match(styles, /thead\s*\{\s*display:\s*table-header-group;?\s*\}/);
+  assert.match(styles, /\.brief-burden-table tr\s*\{\s*break-inside:\s*avoid/);
   assert.doesNotMatch(styles, /\.interpretation-boundaries\s*\{[^}]*display:none/i);
   assert.doesNotMatch(styles, /\.brief-burden-table\s*\{[^}]*display:none/i);
   assert.match(styles, /\.brief-export-actions/);
