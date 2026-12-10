@@ -58,7 +58,7 @@ export function describeEvidenceCoverage(bundle: ArtifactBundle, adapter: Condit
   const interventionRows: CoverageRow[] = adapter.pathway_steps.map(step => ({
     id: step.id,
     label: step.label,
-    to: "/synthesis",
+    to: "/evidence",
     cells: [
       { columnId: "approved", count: approved.filter(record => record.pathway_step === step.id).length },
       { columnId: "pending", count: bundle.evidence.filter(record => record.reviewer_status !== "approved" && record.pathway_step === step.id).length }
