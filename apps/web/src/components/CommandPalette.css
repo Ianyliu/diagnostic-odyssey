@@ -94,10 +94,16 @@
   font-size: var(--do-text-micro);
 }
 
-/* The desktop header has no room for labels: icon only there, labelled inside the collapsed menu. */
-@media (min-width: 981px) {
-  .command-palette-trigger { padding-inline: 10px; }
-  .command-palette-trigger span,
+/* The header search reads as a field, so it is found without knowing the shortcut. */
+.command-palette-trigger {
+  min-width: 168px;
+  justify-content: flex-start;
+}
+.command-palette-trigger kbd { margin-left: auto; }
+
+/* Between the collapsed menu and a roomy header the label gives way to the stages. */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .command-palette-trigger { min-width: 0; }
   .command-palette-trigger kbd { display: none; }
 }
 @media print {

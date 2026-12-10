@@ -340,14 +340,13 @@ export function LocalContextPage() {
           <p className="eyebrow">02 · LOCAL CONTEXT · EDITION 01</p>
           <h1>West Virginia access conditions</h1>
           <p>Reviewed indicators from HRSA and the 2024 Census ACS describe statewide access conditions in West Virginia. They cannot estimate local Long COVID prevalence.</p>
-          <p className="ledger-orientation">Open an indicator group to review Brief selections, or attach one indicator as context for your Strategy Lab scenario.</p>
         </header>
 
         <div className="atlas-selection-bar" id="local-selection-summary">
           <span className="status status-selection">{selectedCount} of {eligibleCount} in Brief</span>
           <button
             type="button"
-            className="button secondary"
+            className="text-button"
             onClick={selectAllLocalContext}
             disabled={selectedCount === eligibleCount}
           >
@@ -355,7 +354,7 @@ export function LocalContextPage() {
           </button>
           <button
             type="button"
-            className="button secondary"
+            className="text-button"
             onClick={clearSelectedLocalContext}
             disabled={selectedCount === 0}
           >
@@ -364,7 +363,7 @@ export function LocalContextPage() {
           {category !== "all" && selectableInView.length > 0 && (
             <button
               type="button"
-              className="button secondary"
+              className="text-button"
               onClick={() => setLocalContextGroupSelected(selectableInView, !allFilteredSelected)}
             >
               {allFilteredSelected ? "Clear filtered group" : "Include filtered group"}
@@ -400,7 +399,6 @@ export function LocalContextPage() {
       </p>
 
       <div className="atlas-toolbar-row ledger-mode-row">
-        <PresentationMode value={presentation} onChange={changePresentation} />
         <div className="atlas-tab-bar" role="group" aria-label="Filter local context indicators">
           <button
             type="button"
@@ -435,6 +433,7 @@ export function LocalContextPage() {
             ACS Access ({counts.acs})
           </button>
         </div>
+        <PresentationMode value={presentation} onChange={changePresentation} />
 
         <p className="micro-caption">
           Designations count shortage areas, populations or facilities. They cannot quantify severity or unmet care volume. This release covers statewide access conditions only. Missing information does not mean zero.
@@ -466,24 +465,20 @@ export function LocalContextPage() {
         })}
       </div>
 
-      {upcomingGeographies.length > 0 && (
-        <div className="atlas-soon-strip" aria-label="Upcoming geographic editions">
-          <span className="edition-pill is-soon">More States · Soon</span>
-          <strong>West Virginia figures are never borrowed or rescaled across states.</strong>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => openEdition(upcomingGeographies[0]?.id)}
-          >
-            Preview planned editions ({upcomingGeographies.length}) ↗
-          </button>
-        </div>
-      )}
-
       <div className="atlas-page-footer-bar">
         <div className="atlas-linkbar">
           <Link to="/brief">View selected terrain in Brief <span aria-hidden="true">→</span></Link>
-          <Link className="is-unavailable" to="/map">County map preview (unreviewed) <span aria-hidden="true">→</span></Link>
+          {upcomingGeographies.length > 0 && (
+            <button
+              type="button"
+              className="is-unavailable"
+              aria-haspopup="dialog"
+              title="West Virginia figures are never borrowed or rescaled across states."
+              onClick={() => openEdition(upcomingGeographies[0]?.id)}
+            >
+              More states: preview planned editions ({upcomingGeographies.length})
+            </button>
+          )}
         </div>
         <Link className="button" to="/pilot">
           Continue to 03 Strategy Lab →

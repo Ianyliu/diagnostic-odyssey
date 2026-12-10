@@ -23,7 +23,7 @@ import {
   type PilotInputDraft,
   type PilotNumericField
 } from "../data/pilotInputDraft";
-import { getPilotFragmentTargetId } from "../data/pilotFragmentScroll";
+import { bottomTabForFragment, getPilotFragmentTargetId } from "../data/pilotFragmentScroll";
 import { type PilotStrategyPreset } from "../data/planningScenarioDefaults";
 import { AssumptionsForm } from "./pilot/AssumptionsForm";
 import { CompareStrategiesPanel } from "./pilot/CompareStrategiesPanel";
@@ -95,19 +95,30 @@ function PilotPlannerWorkspace({
     clearPilotLocalContext
   } = useArtifact();
 
-  const [bottomTab, setBottomTab] = useState<BottomTab>(() =>
-    hash === "#pilot-context" ? "context" : hash === "#pilot-saved" ? "saved" : "sensitivity"
-  );
+  const [bottomTab, setBottomTab] = useState<BottomTab>(() => bottomTabForFragment(hash) ?? "sensitivity");
   const [boundaryOpen, setBoundaryOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const tabButtonRefs = useRef<Partial<Record<BottomTab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
-    if (getPilotFragmentTargetId(hash) === "sensitivity") setBottomTab("sensitivity");
-    if (hash === "#pilot-context") setBottomTab("context");
-    if (hash === "#pilot-saved") setBottomTab("saved");
+    const tab = bottomTabForFragment(hash);
+    if (tab) setBottomTab(tab);
   }, [hash]);
+
+  // The section links in the bar under the header are plain fragment links. Selecting the tab on the
+  // click itself (not only when the hash changes) makes a second click on the same link work after
+  // the analyst has moved to another tab, and renders the target before the shell scrolls to it.
+  useEffect(() => {
+    const selectTabForLink = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href^="#"]');
+      const tab = link ? bottomTabForFragment(link.hash) : null;
+      if (tab) setBottomTab(tab);
+    };
+    document.addEventListener("click", selectTabForLink, true);
+    return () => document.removeEventListener("click", selectTabForLink, true);
+  }, []);
 
   const draft: PilotInputDraft = pilotInputDraft ?? createPilotInputDraft(scenario);
   const evaluation = useMemo(
@@ -188,7 +199,7 @@ function PilotPlannerWorkspace({
         <div className="atlas-page-top-actions">
           <button
             type="button"
-            className="button secondary"
+            className="text-button"
             aria-expanded={inspectorOpen}
             aria-controls={inspectorOpen ? "pilot-decision-inspector" : undefined}
             onClick={() => setInspectorOpen(open => !open)}
@@ -197,25 +208,13 @@ function PilotPlannerWorkspace({
           </button>
           <button
             type="button"
-            className="button secondary"
+            className="text-button"
             onClick={() => setBoundaryOpen(true)}
           >
             Pathway boundary
           </button>
         </div>
       </div>
-
-      <nav className="atlas-section-jump" aria-label="Strategy Lab sections">
-        <a className="text-button" href="#pilot-assumptions">Assumptions</a>
-        <a className="text-button" href="#pilot-results">Outputs</a>
-        <a
-          className="text-button"
-          href="#sensitivity"
-          onClick={() => setBottomTab("sensitivity")}
-        >
-          Sensitivity
-        </a>
-      </nav>
 
       {/* Three-region workspace */}
       <div className={`atlas-studio-grid${inspectorOpen ? "" : " is-inspector-collapsed"}`}>
