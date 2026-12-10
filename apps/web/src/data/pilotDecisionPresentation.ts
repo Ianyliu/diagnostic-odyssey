@@ -46,15 +46,22 @@ export function formatRecognitionWindowDifference(
   return formatPlanningNumber(baselineMonths - alternativeMonths, windowDelta);
 }
 
-export function describeProgramResourceRequirement(result: ScenarioResult): string {
-  const reached = formatPlanningNumber(result.reached_participants);
-  const intended = formatPlanningNumber(result.intended_reach);
-  const gap = formatPlanningNumber(result.capacity_gap);
-  const scope = result.intended_reach === 0
-    ? "includes fixed costs with no intended participants."
-    : `covers ${reached} of ${intended} intended participants served within capacity.`;
-  const exclusion = result.capacity_gap > 0
-    ? ` It excludes ${gap} unmet ${result.capacity_gap === 1 ? "participant" : "participants"}.`
-    : "";
-  return `Analyst-modeled expenditure ${scope}${exclusion} Impact and savings are outside the calculation.`;
+function participants(count: number): string {
+  return `${formatPlanningNumber(count, integer)} ${count === 1 ? "participant" : "participants"}`;
+}
+
+/**
+ * State the denominator of the program-resource requirement. The engine costs only participants
+ * served within capacity, so a capacity gap must never be read as funded, and the figure is planning
+ * expenditure rather than an impact or savings estimate.
+ */
+export function describeResourceBasis(result: ScenarioResult): string {
+  const boundary = "Analyst-modeled program expenditure, not an estimated impact or savings.";
+  if (result.intended_reach === 0) {
+    return `No participants are intended under the current reach assumption, so only fixed program cost is counted. ${boundary}`;
+  }
+  if (result.capacity_gap > 0) {
+    return `Covers the ${participants(result.reached_participants)} served within capacity, not all ${formatPlanningNumber(result.intended_reach, integer)} intended. The ${formatPlanningNumber(result.capacity_gap, integer)} beyond capacity ${result.capacity_gap === 1 ? "is" : "are"} excluded from this figure. ${boundary}`;
+  }
+  return `Covers all ${participants(result.reached_participants)} intended, who fit within capacity. ${boundary}`;
 }

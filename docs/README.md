@@ -6,7 +6,7 @@
 | --- | --- |
 | [README](../README.md) | Repository overview, Strategic Atlas summary, quick start, workflow, and guardrails |
 | [Design and motion](design-and-motion.md) | Strategic Atlas brand identity, astrolabe assets, light/dark/print tokens, 7-role semantic grammar, typography, layout, and motion contract |
-| [Architecture](architecture.md) | Monorepo package boundaries, runtime flow, routing (`01 Burden`–`05 Planning Brief` + `Strategy AI Studio`), and AI/data boundaries |
+| [Architecture](architecture.md) | Monorepo package boundaries, runtime flow, routing (`01 Burden`–`04 Planning Brief` + `Strategy AI Studio`), and AI/data boundaries |
 | [Scientific guardrails](scientific-guardrails.md) | Mandatory burden, local-context, scenario, release, admissibility, and privacy rules |
 | [Capability status](capability-status.md) | Production vs Preview-only vs illustrative vs candidate-only vs not implemented, and the AI data/security boundary |
 | [Testing and validation strategy](testing.md) | Unit, WCAG contrast, JSON Schema, R synthetic, browser, PDF, and CSP security verification |
@@ -15,6 +15,7 @@
 | [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Open governance items](governance/open-items.md) | Setup, checks, hard rules; reporting and scope; decisions that need the project owner |
 | [Analytical release workflow](analytical-release-workflow.md) | Offline MEPS, HRSA/ACS, Typical Range, and linked-condition candidate → review → promotion workflow |
 | [Decision workspace product decisions](decision-workspace-design-decisions.md) | Accepted product rules for county maps, analyst data requests, claim templates, decision traces, and scenario comparison |
+| [Boardroom mode specification](specs/boardroom-mode.md) | Product, functional and technical specification for *Present* (`/brief/present`), with its coordination rules, invariants, implementation notes and the decisions still open |
 | [Implementation plan](implementation-plan.md) | Delivery phases P0–P7 and Edition 01 status |
 | [Gemini Preview setup](gemini-preview-setup.md) | Retired `/api/ai-preview` (`404`) and Strategy AI Studio / Preview-only `/api/ai-guidance` overview |
 | [Stage 2 Preview operator acceptance](operations/stage2-gemini-reviewed-preview.md) | Operator runbook and security/scientific bounds for Preview-only `/api/ai-guidance` |

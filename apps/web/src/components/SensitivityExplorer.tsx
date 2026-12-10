@@ -147,10 +147,6 @@ export function SensitivityExplorer({
                   ? "Adjust Brief selection in Data Requests."
                   : "Create a structured data request. New requests start selected in the Brief."}
             </span>
-            <span id="sensitivity-brief-coverage">
-              Full sensitivity results stay in Strategy Lab. A selected, current data request can carry the
-              operational question into the Planning Brief, JSON companion, and AI handoff.
-            </span>
           </div>
           <div className="sensitivity-action-controls">
             <button
@@ -162,12 +158,17 @@ export function SensitivityExplorer({
             >
               {requestStatus === "current" ? "Request current" : requestStatus === "stale" ? "Refresh data request" : "Add to data requests"}
             </button>
-            <Link className="text-button" to="/data-requests">
-              {requestStatus === "current" ? "Review data request" : "Open Data Requests"}
-            </Link>
+            {requestStatus === "current" && <Link className="text-button" to="/data-requests">Review data request</Link>}
           </div>
           <span className="sr-only" aria-live="polite" aria-atomic="true">{requestAnnouncement}</span>
         </div>
+      )}
+      {!error && onUpsertDataRequest && (
+        <p id="sensitivity-brief-coverage" className="micro-caption sensitivity-boundary">
+          <strong>Stays in Strategy Lab:</strong> this sensitivity series is not part of the Planning Brief, its JSON
+          companion or the AI handoff. Only a data request you create here carries forward, through{" "}
+          <Link to="/data-requests">Data requests</Link> into the <Link to="/brief">Planning Brief</Link>.
+        </p>
       )}
       {!error && thresholdResult && thresholdResult.status === "unavailable" && (
         <figure className="capacity-threshold-figure capacity-threshold-unavailable">

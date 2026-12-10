@@ -13,6 +13,7 @@ import {
   formatMechanismLabel,
   formatPathwayStepLabel
 } from "../data/pathwayBoundary";
+import { EvidenceCoverageMatrix } from "../components/EvidenceCoverageMatrix";
 import "./EvidencePage.css";
 
 export function EvidencePage() {
@@ -43,6 +44,9 @@ export function EvidencePage() {
       </section>
 
       <EvidenceTiming entries={getEvidenceFreshness(bundle, localContext)} />
+
+      <EvidenceCoverageMatrix />
+
 
       {planningInsightsEnabled && (
         <>

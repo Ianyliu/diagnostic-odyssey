@@ -228,7 +228,6 @@ test("PR 1 does not wire reviewed linked-condition evidence into active runtime/
     "../../../apps/web/src/pages/OverviewPage.tsx",
     "../../../apps/web/src/pages/PilotPage.tsx",
     "../../../apps/web/src/pages/EvidencePage.tsx",
-    "../../../apps/web/src/components/DecisionStateRail.tsx",
     "../../../apps/web/src/pages/DomainPage.tsx"
   ];
   for (const relative of paths) {

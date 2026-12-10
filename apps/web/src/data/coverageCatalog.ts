@@ -73,6 +73,24 @@ export const COVERAGE_CATALOG: readonly CoverageCatalogEntry[] = Object.freeze([
     ])
   }),
   Object.freeze({
+    id: "payer-source-of-payment",
+    editionLabel: "Coming soon",
+    title: "Payer & Source-of-Payment Lens",
+    status: "coming_soon",
+    compatibilityStatus: "planned",
+    badgeLabel: "Planned",
+    summary: "Who pays: reviewed spending split by source of payment, with an adjusted comparator where the survey design supports one.",
+    conditionLabel: "Cross-edition cost lens (planned)",
+    geographyLabel: "U.S. national survey evidence (planned)",
+    sourceHighlights: Object.freeze([]),
+    plannedScope: "Source-of-payment composition and adjusted comparator outputs for a live edition once survey-weighted estimates pass independent methods review.",
+    whyNotBorrowed: "Payer shares are never borrowed or imputed from another condition, year, or population. Gross all-cause spending stays distinct from illness-attributable cost until a reviewed estimate exists.",
+    limitations: Object.freeze([
+      "Planned cost lens only; no payer split, attributable cost, or savings figure is loaded.",
+      "An adjusted comparator describes association in survey data; it is not an intervention effect."
+    ])
+  }),
+  Object.freeze({
     id: "complex-chronic-pathways",
     editionLabel: "Coming soon",
     title: "Complex Chronic Care Pathways",

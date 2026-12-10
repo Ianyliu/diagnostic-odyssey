@@ -1,52 +1,53 @@
+/* A reading rule, not a card: timing sits beside the figures it qualifies without adding a box. */
 .evidence-timing {
-  padding: 0.65rem 0.9rem;
-  border: 1px solid var(--do-border);
-  border-radius: var(--do-radius-card);
-  background: var(--do-surface);
-  color: var(--do-text);
+  max-width: 96ch;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--do-border);
+  color: var(--do-text-muted);
   font-size: 0.84rem;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
+.evidence-timing > strong { color: var(--do-text); }
+
 .evidence-timing-summary {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0.35rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.1rem;
+  row-gap: 0.1rem;
+  margin: 0.2rem 0;
   padding: 0;
   list-style: none;
 }
 
 .evidence-timing-summary li {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  column-gap: 0.7rem;
+  column-gap: 0.45rem;
 }
 
-.evidence-timing-summary span,
-.evidence-timing p,
-.evidence-timing-provenance dd {
-  color: var(--do-text-muted);
-}
+.evidence-timing-summary strong { color: var(--do-text); font-weight: 600; }
+.evidence-timing-summary span + span::before { content: "· "; }
 
-.evidence-timing p { margin: 0.2rem 0; }
+.evidence-timing p { margin: 0.15rem 0; }
 .evidence-timing summary { width: fit-content; cursor: pointer; }
 .evidence-timing-provenance { margin: 0.4rem 0 0; }
 .evidence-timing-provenance > div + div { margin-top: 0.35rem; }
-.evidence-timing-provenance dt { font-weight: 600; }
+.evidence-timing-provenance dt { font-weight: 600; color: var(--do-text); }
 .evidence-timing-provenance dd { margin: 0; }
 
 @media print {
   .evidence-timing {
-    padding: 4pt 6pt;
-    color: #000;
-    background: #fff;
-    border-color: #aaa;
+    padding: 2pt 0 2pt 6pt;
+    color: #262626;
+    border-left-color: #aaa;
     font-size: 8pt;
     break-inside: avoid;
   }
 
-  .evidence-timing-summary span,
-  .evidence-timing p,
-  .evidence-timing-provenance dd { color: #262626; }
+  .evidence-timing > strong,
+  .evidence-timing-summary strong,
+  .evidence-timing-provenance dt { color: #000; }
   .evidence-timing summary { display: none; }
 }

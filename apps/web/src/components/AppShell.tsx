@@ -7,6 +7,10 @@ import { EditionDrawerContext } from "./EditionDrawerContext";
 import { focusTarget, scrollToFragment } from "../data/fragmentNavigation";
 import { ThemeControl } from "./ThemeControl";
 import { displayBuildProvenance, type BuildProvenance } from "../data/buildProvenance";
+import { useArtifact } from "../data/ArtifactContext";
+import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
+import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
+import { CommandPalette } from "./CommandPalette";
 
 /** Replaced with a validated Git checkout identity by Vite at build time. */
 declare const __DO_BUILD_PROVENANCE__: BuildProvenance;
@@ -16,6 +20,7 @@ const savedScroll = new Map<string, number>();
 export function AppShell({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
   const location = useLocation();
   const navigationType = useNavigationType();
+  const { scenario, analystDataRequests } = useArtifact();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editionOpen, setEditionOpen] = useState(false);
   const [editionId, setEditionId] = useState<string | null>(null);
@@ -111,10 +116,14 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
   }, [location.key, location.hash, navigationType]);
 
   const activeStage = workspaceStageForPath(location.pathname);
-  const advisorActive = location.pathname === "/advisor" || location.pathname === "/concept/future-ai";
   const buildIdentity = displayBuildProvenance(__DO_BUILD_PROVENANCE__);
+  const isWorkspaceRoute = location.pathname !== "/";
+  const currentRequestCount = scenario
+    ? analystDataRequests.filter(request => isDataRequestCurrentForScenario(request, scenario)).length
+    : 0;
 
   return (
+    <EditionDrawerContext.Provider value={editionContextValue}>
     <div className="app-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="site-header">
@@ -126,6 +135,7 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
             <strong className="brand-name">Diagnostic Odyssey</strong>
           </Link>
 
+          {/* Before the navigation it opens, so the next Tab after "Menu" reaches the first stage. */}
           <button
             ref={menuToggle}
             className="menu-toggle"
@@ -152,57 +162,75 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
                 <span className="atlas-stage-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span> {label}
               </NavLink>
             ))}
+            <span className="atlas-nav-divider" aria-hidden="true" />
+            <NavLink
+              to="/data-requests"
+              end
+              className="atlas-requests-link"
+              onClick={() => setMenuOpen(false)}
+            >
+              Data requests
+              {/* Decorative count: the link's accessible name stays exactly "Data requests". */}
+              {currentRequestCount > 0 && <span className="atlas-requests-count" aria-hidden="true">{currentRequestCount}</span>}
+            </NavLink>
           </nav>
 
           <div id="workspace-tools" className={"header-controls" + (menuOpen ? " open" : "")}>
-            {advisorAvailable && <Link
-              to="/advisor"
-              className={"header-ai-pill" + (advisorActive ? " active" : "")}
-              aria-label="Strategy AI Studio"
-            >
-              AI
-            </Link>}
-            <button
-              type="button"
-              className="edition-trigger"
-              onClick={() => openEdition()}
-              aria-haspopup="dialog"
-            >
-              Edition 01 <span aria-hidden="true">▾</span>
-            </button>
+            {/* Two tools only. Views and supporting tools of a stage live in the bar below; the
+                edition roadmap opens from its Scope disclosure and from search. */}
+            <CommandPalette advisorAvailable={advisorAvailable} onOpenRoadmap={() => openEdition()} />
             <ThemeControl />
           </div>
         </div>
       </header>
 
-      <EditionDrawerContext.Provider value={editionContextValue}>
-        <DisclosureProvider>
-          <main id="main-content" tabIndex={-1} data-navigation={navigationType}>
-            <Outlet />
-          </main>
-        </DisclosureProvider>
-      </EditionDrawerContext.Provider>
+      {/* Remount per route so an open session note never follows the analyst to the next page. */}
+      {isWorkspaceRoute && <WorkspaceContextStrip key={location.pathname} advisorAvailable={advisorAvailable} />}
+
+      <DisclosureProvider>
+        <main id="main-content" tabIndex={-1} data-navigation={navigationType}>
+          <Outlet />
+        </main>
+      </DisclosureProvider>
 
       <footer className="site-footer">
         <div className="footer-inner">
-          <span>Diagnostic Odyssey · Edition 01: Long COVID (U.S.) · West Virginia</span>
+          <div className="footer-brand">
+            <p className="footer-wordmark">
+              <img src="/diagnostic-odyssey-mark.svg" width="22" height="22" alt="" />
+              <strong>Diagnostic Odyssey</strong>
+            </p>
+            <p className="footer-statement">
+              Decision intelligence for health-care burden and cost: reviewed evidence, local context and
+              explicit assumptions, kept separate from first question to final brief.
+            </p>
+          </div>
           <nav className="footer-links" aria-label="Supporting navigation">
             <Link to="/">Overview</Link>
-            <Link to="/evidence">Evidence</Link>
+            <Link to="/evidence">Evidence limits</Link>
             <Link to="/data-requests">Data requests</Link>
+            <Link to="/synthesis">Synthesis</Link>
+            <Link to="/map">County map</Link>
             {advisorAvailable && <Link to="/advisor">Strategy AI</Link>}
           </nav>
-          <small className="source-revision" aria-label="Application source revision">
-            {buildIdentity.url ? (
-              <a href={buildIdentity.url} target="_blank" rel="noopener noreferrer">{buildIdentity.label}</a>
-            ) : (
-              buildIdentity.label
-            )}
-          </small>
+          <div className="footer-meta">
+            <p className="footer-meta-lines">
+              <span>Diagnostic Odyssey · Edition 01: Long COVID (U.S.) · West Virginia</span>
+              <span>Descriptive planning evidence. Not medical advice, a forecast, or a savings estimate.</span>
+            </p>
+            <small className="source-revision" aria-label="Application source revision">
+              {buildIdentity.url ? (
+                <a href={buildIdentity.url} target="_blank" rel="noopener noreferrer">{buildIdentity.label}</a>
+              ) : (
+                buildIdentity.label
+              )}
+            </small>
+          </div>
         </div>
       </footer>
 
       <EditionDrawer open={editionOpen} initialEditionId={editionId} onClose={() => setEditionOpen(false)} />
     </div>
+    </EditionDrawerContext.Provider>
   );
 }

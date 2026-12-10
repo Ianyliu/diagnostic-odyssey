@@ -57,7 +57,7 @@
 .gauge-track { stroke: var(--do-chart-track); }
 .gauge-fill {
   stroke: var(--do-chart-1);
-  transition: stroke-dasharray var(--do-motion-medium) ease-out;
+  transition: stroke-dasharray var(--do-motion-standard) ease-out;
 }
 .gauge-fill.has-gap { stroke: var(--do-chart-2); }
 .gauge-value {
@@ -117,6 +117,11 @@
 
 @container pilot-result (min-width: 540px) {
   .pilot-visual-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* In the two-column range the third visual spans the row instead of leaving an empty cell. */
+@container pilot-result (min-width: 540px) and (max-width: 779.98px) {
+  .pilot-visual-stack > .decision-visual:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 @container pilot-result (min-width: 780px) {

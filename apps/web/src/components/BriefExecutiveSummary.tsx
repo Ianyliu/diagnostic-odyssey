@@ -1,34 +1,16 @@
 import type { PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import type { PlanningInsightsModelV1 } from "../data/planningInsights";
 import { formatEstimateInterval, formatEstimateValue } from "../data/formatEstimateValue";
-import { BRIEF_HEADLINE_IDS } from "../data/briefExecutiveHeadlines";
+import {
+  BRIEF_HEADLINE_BOUNDARY,
+  BRIEF_HEADLINE_WITHHELD,
+  BRIEF_HEADLINES,
+  selectVerifiedHeadlines
+} from "../data/briefExecutiveHeadlines";
 import { formatMechanismLabel, formatPathwayStepLabel } from "../data/pathwayBoundary";
 import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNumberFormatting.ts";
 
 const resultNumber = new Intl.NumberFormat("en-US");
-
-const HEADLINES = [
-  {
-    key: "population",
-    title: "U.S. population represented",
-    meaning: "Survey-weighted adults ages 18–64 meeting the operational current Long COVID definition."
-  },
-  {
-    key: "spending",
-    title: "Total national all-cause spending",
-    meaning: "2024 health care spending for the represented population—not spending attributable to Long COVID or potential savings."
-  },
-  {
-    key: "paperwork",
-    title: "Health care paperwork time",
-    meaning: "Mean annualized paperwork/navigation time among eligible later ESAQ respondents; this is a different outcome sample."
-  },
-  {
-    key: "distress",
-    title: "Serious psychological distress",
-    meaning: "Share with K6 score ≥ 13 among eligible later PSAQ respondents. Nonspecific screening, not a psychiatric diagnosis."
-  }
-] as const;
 
 interface Props {
   brief: PlanningBrief;
@@ -52,19 +34,7 @@ export function BriefExecutiveSummary({
   const checkboxIncludedCount = brief.local_context.filter(record => selectedIds.has(record.indicator_id)).length;
   const pilotOnlyCount = pilotLocalContextId && includedIds.has(pilotLocalContextId) && !selectedIds.has(pilotLocalContextId) ? 1 : 0;
 
-  const byKey = {
-    population: national.context.population,
-    spending: national.context.allCauseSpending,
-    paperwork: national.context.paperwork,
-    distress: national.context.seriousDistress
-  };
-
-  const highlights = HEADLINES.flatMap(item => {
-    const finding = byKey[item.key];
-    return finding && finding.estimate.estimate_id === BRIEF_HEADLINE_IDS[item.key]
-      ? [{ ...item, finding }]
-      : [];
-  });
+  const highlights = selectVerifiedHeadlines(national);
 
   const scenarioSummary = brief.scenario;
   const localText =
@@ -135,15 +105,11 @@ export function BriefExecutiveSummary({
         ))}
       </div>
 
-      {highlights.length !== HEADLINES.length && (
-        <p role="status" className="subtle">
-          One or more national headlines cannot be verified against this reviewed Brief and have been withheld, not imputed. Consult the original evidence records.
-        </p>
+      {highlights.length !== BRIEF_HEADLINES.length && (
+        <p role="status" className="subtle">{BRIEF_HEADLINE_WITHHELD}</p>
       )}
 
-      <p className="brief-executive-boundary">
-        The national figures are descriptive, not attributable to Long COVID or diagnostic delay. ESAQ and PSAQ have their own outcome-specific respondent universes. Screening is not diagnosis; no causal intervention-effect, savings or ROI claim follows.
-      </p>
+      <p className="brief-executive-boundary">{BRIEF_HEADLINE_BOUNDARY}</p>
     </section>
   );
 }

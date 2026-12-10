@@ -4,6 +4,8 @@ import { AppShell } from "./components/AppShell";
 import { ArtifactState } from "./components/ArtifactState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ArtifactProvider } from "./data/ArtifactContext";
+import { ScenarioLibraryProvider } from "./data/ScenarioLibraryContext";
+import { UncertaintyLensProvider } from "./components/UncertaintyLens";
 import { OverviewPage } from "./pages/OverviewPage";
 import { BurdenPage } from "./pages/BurdenPage";
 import { DomainPage } from "./pages/DomainPage";
@@ -18,6 +20,13 @@ import { BriefPage } from "./pages/BriefPage";
 const FutureAIExperiencePage = import.meta.env.VITE_FUTURE_AI_EXPERIENCE_DEMO !== "off"
   ? lazy(() => import("./concept/FutureAIExperiencePage")) : null;
 
+// Analytical tools load on demand: the county candidate and plotting code stay out of the main bundle.
+const SynthesisPage = lazy(() => import("./pages/SynthesisPage"));
+const CountyMapPage = lazy(() => import("./pages/CountyMapPage"));
+// Boardroom mode renders without the application chrome, so it sits beside the shell, not inside it.
+const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
+const toolFallback = <p className="page" role="status">Opening…</p>;
+
 export function App() {
   const [showFutureConcept, setShowFutureConcept] = useState(FutureAIExperiencePage !== null);
   const advisorAvailable = FutureAIExperiencePage !== null && showFutureConcept;
@@ -25,7 +34,10 @@ export function App() {
     <ErrorBoundary>
       <ArtifactProvider>
         <ArtifactState>
+          <ScenarioLibraryProvider>
+          <UncertaintyLensProvider>
           <Routes>
+            <Route path="brief/present" element={<Suspense fallback={toolFallback}><BoardroomPage /></Suspense>} />
             <Route element={<AppShell advisorAvailable={advisorAvailable} />}>
               <Route index element={<OverviewPage advisorAvailable={advisorAvailable} />} />
               <Route path="burden" element={<BurdenPage />} />
@@ -36,6 +48,8 @@ export function App() {
               <Route path="local-context" element={<LocalContextPage />} />
               <Route path="pilot" element={<PilotPage advisorAvailable={advisorAvailable} />} />
               <Route path="evidence" element={<EvidencePage />} />
+              <Route path="synthesis" element={<Suspense fallback={toolFallback}><SynthesisPage /></Suspense>} />
+              <Route path="map" element={<Suspense fallback={toolFallback}><CountyMapPage /></Suspense>} />
               <Route path="data-requests" element={<DataRequestsPage />} />
               <Route
                 path="brief"
@@ -66,6 +80,8 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
+          </UncertaintyLensProvider>
+          </ScenarioLibraryProvider>
         </ArtifactState>
       </ArtifactProvider>
     </ErrorBoundary>

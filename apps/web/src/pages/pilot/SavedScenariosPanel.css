@@ -1,0 +1,79 @@
+/* Saved scenarios: explicit save bar, library list, side-by-side comparison. */
+.saved-scenarios { display: grid; gap: 16px; min-width: 0; }
+.saved-scenarios h3 { margin: 2px 0 0; font-size: 1.05rem; }
+.saved-scenarios h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.98rem; }
+
+.saved-scenarios-save { display: grid; gap: 6px; }
+.saved-scenarios-save > label { font-size: var(--do-text-small); font-weight: 650; }
+.saved-scenarios-save > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.saved-scenarios-save input,
+.saved-rename input {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid var(--do-control-border);
+  border-radius: var(--do-radius-control);
+  background: var(--do-surface);
+  color: var(--do-text);
+}
+
+.saved-scenarios-scope {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-control);
+}
+.saved-scenarios-scope legend { padding: 0 6px; font-size: var(--do-text-small); font-weight: 650; }
+.saved-scenarios-scope label { display: flex; align-items: flex-start; gap: 8px; min-height: 36px; font-size: var(--do-text-small); cursor: pointer; }
+.saved-scenarios-scope label span { color: var(--do-text-muted); }
+.saved-scenarios-scope label strong { margin-right: 4px; color: var(--do-text); }
+
+.saved-feedback { margin: 0; padding: 10px 14px; border-radius: var(--do-radius-control); font-size: var(--do-text-small); font-weight: 600; }
+.saved-feedback.is-ok { border: 1px solid var(--do-success-border); background: var(--do-success-bg); color: var(--do-success-text); }
+.saved-feedback.is-error { border: 1px solid var(--do-error-border); background: var(--do-error-bg); color: var(--do-error-text); }
+
+.saved-family-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.saved-family {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--do-border);
+  border-radius: var(--do-radius-card);
+  background: var(--do-canvas);
+  transition: border-color var(--do-motion-fast) ease, box-shadow var(--do-motion-standard) ease;
+}
+.saved-family:hover { border-color: var(--do-control-border); box-shadow: var(--do-elevation-1); }
+.saved-family.is-linked { border-color: var(--do-selection-border); box-shadow: inset 0 0 0 1px var(--do-selection-border); }
+.saved-family-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.saved-family-actions, .saved-version-actions, .saved-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.saved-danger { color: var(--do-error-text); }
+
+.saved-version-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.saved-version-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--do-border);
+}
+.saved-version-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; font-size: var(--do-text-caption); color: var(--do-text-muted); }
+.saved-version-meta strong { font-family: var(--do-font-mono); font-size: var(--do-text-small); color: var(--do-text); }
+.saved-version-inputs { flex-basis: 100%; }
+.saved-compare-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: var(--do-text-small); cursor: pointer; }
+
+.saved-comparison { display: grid; gap: 10px; min-width: 0; }
+.saved-comparison-table small { color: var(--do-text-muted); font-weight: 500; }
+.saved-comparison-section th {
+  background: var(--do-surface-elevated);
+  font-family: var(--do-font-mono);
+  font-size: var(--do-text-micro);
+  letter-spacing: var(--do-tracking-label);
+  text-transform: uppercase;
+}
+.saved-comparison-table td.is-different { background: var(--do-assumption-bg); color: var(--do-assumption-text); font-weight: 650; }
+.saved-delta { font-family: var(--do-font-mono); white-space: nowrap; }

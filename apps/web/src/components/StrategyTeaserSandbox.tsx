@@ -61,7 +61,7 @@ export function StrategyTeaserSandbox() {
   const handleLoadIntoLab = () => {
     setScenario(previewScenario);
     setPilotInputDraft(createPilotInputDraft(previewScenario));
-    navigate("/pilot");
+    void navigate("/pilot");
   };
 
   return (

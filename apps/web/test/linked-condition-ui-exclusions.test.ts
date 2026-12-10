@@ -166,10 +166,10 @@ test("Planning Brief remains 21 ordinary findings and excludes Candidate A", () 
   assert.doesNotMatch(briefPage, /reviewedLinkedConditionArtifact|LinkedConditionServiceUseFootprint/);
 });
 
-test("Overview, DecisionStateRail, Pilot, Evidence, and ArtifactProvider remain unaware of Candidate A", () => {
+test("Overview, workspace context strip, Pilot, Evidence, and ArtifactProvider remain unaware of Candidate A", () => {
   const paths = [
     "../src/pages/OverviewPage.tsx",
-    "../src/components/DecisionStateRail.tsx",
+    "../src/components/WorkspaceContextStrip.tsx",
     ...pilotSourcePathsFromTests(),
     "../src/pages/EvidencePage.tsx",
     "../src/data/ArtifactContext.tsx"
@@ -181,9 +181,9 @@ test("Overview, DecisionStateRail, Pilot, Evidence, and ArtifactProvider remain 
     assert.doesNotMatch(source, /LinkedConditionServiceUseFootprint/);
   }
 
-  const rail = readSource("../src/components/DecisionStateRail.tsx");
-  assert.match(rail, /bundle\.burden_domains/);
-  assert.match(rail, /\.filter\(canExportEstimate\)\.length/);
+  const strip = readSource("../src/components/WorkspaceContextStrip.tsx");
+  assert.match(strip, /bundle\.burden_domains/);
+  assert.match(strip, /\.filter\(canExportEstimate\)\.length/);
   assert.equal(nationalEstimates.filter(canExportEstimate).length, 21);
 });
 

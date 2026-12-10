@@ -1,0 +1,66 @@
+import { buildPlanningBrief, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
+import type {
+  ArtifactBundle,
+  DataRequest,
+  LocalContextArtifact,
+  LocalContextRecord,
+  Scenario,
+  ScenarioResult
+} from "@diagnostic-odyssey/contracts";
+import { withStaleSelectedDataRequestWarning } from "./briefDataRequestWarnings.ts";
+import { mergeBriefLocalContext } from "./briefLocalContext.ts";
+import { getEvidenceFreshness } from "./evidenceFreshness.ts";
+import { deriveBriefContextWithSelectedLocalContext } from "./localContextSelection.ts";
+
+/** The workspace state a Planning Brief is built from. */
+export interface PlanningBriefSources {
+  bundle: ArtifactBundle;
+  localContext: LocalContextArtifact | null;
+  localContextStatus: "loading" | "loaded" | "error";
+  selectedLocalContext: LocalContextRecord[];
+  pilotLocalContext: LocalContextRecord | null;
+  scenario: Scenario | null;
+  scenarioResult: ScenarioResult | null;
+  briefDataRequestIds: readonly string[];
+  selectedDataRequests: DataRequest[];
+  /** Only for reproducible tests; the workspace always uses the current time. */
+  generatedAt?: string;
+}
+
+/** Requests selected for the Brief that are no longer current for the applied scenario. */
+export function countStaleSelectedDataRequests(
+  briefDataRequestIds: readonly string[],
+  selectedDataRequests: readonly DataRequest[]
+): number {
+  return Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
+}
+
+/**
+ * The one composition of the Planning Brief from workspace state. The Brief page, its JSON
+ * export and the boardroom view all read the object this returns, so they cannot disagree.
+ */
+export function composePlanningBrief(sources: PlanningBriefSources): PlanningBrief {
+  const {
+    bundle, localContext, localContextStatus, selectedLocalContext, pilotLocalContext,
+    scenario, scenarioResult, briefDataRequestIds, selectedDataRequests
+  } = sources;
+  const estimates = bundle.burden_domains.flatMap(domain => domain.measures);
+  const briefLocalContext = mergeBriefLocalContext(selectedLocalContext, pilotLocalContext);
+  const briefContext = deriveBriefContextWithSelectedLocalContext(
+    bundle.context, localContextStatus, localContext, briefLocalContext
+  );
+  const staleSelectedDataRequestCount = countStaleSelectedDataRequests(briefDataRequestIds, selectedDataRequests);
+  // Source timing is assessed on the day the Brief is generated, so both carry the same instant.
+  const generatedAt = sources.generatedAt ?? new Date().toISOString();
+  const baseBrief = buildPlanningBrief({
+    context: briefContext,
+    estimates,
+    localContext: briefLocalContext,
+    scenario: scenario && scenarioResult ? { input: scenario, result: scenarioResult } : null,
+    evidence: bundle.evidence,
+    dataRequests: selectedDataRequests,
+    generatedAt,
+    evidenceFreshness: getEvidenceFreshness(bundle, localContext, new Date(generatedAt))
+  });
+  return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
+}

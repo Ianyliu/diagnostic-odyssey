@@ -40,6 +40,11 @@ test("links inside fenced blocks are not checked and in-page anchors are", () =>
   try { assert.equal(checkFile(root, "a.md").length, 1); } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("the gitignored root work/ tooling directory is skipped, but a nested docs folder named work is still checked", () => {
+  const root = fixture({ "README.md": "x", "work/node/README.md": "[gone](missing.md)", "docs/work/notes.md": "x" });
+  try { assert.deepEqual(maintainedMarkdown(root).sort(), ["README.md", "docs/work/notes.md"]); } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("historical archives are excluded from the maintained set", () => {
   const root = fixture({ "README.md": "x", "docs/guided-workspace/old.md": "x", "docs/audit-2026-10-16/a.md": "x", "docs/testing.md": "x" });
   try { assert.deepEqual(maintainedMarkdown(root).sort(), ["README.md", "docs/testing.md"]); } finally { rmSync(root, { recursive: true, force: true }); }

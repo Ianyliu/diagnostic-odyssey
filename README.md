@@ -8,7 +8,7 @@
 
 <p>
   <strong>Make hidden diagnostic burden visible. Turn reviewed evidence into a defensible plan.</strong><br>
-  A statistically grounded <strong>Strategic Atlas (Edition 01)</strong> decision workspace for service planning around Long COVID, ME/CFS, and other complex conditions.
+  Decision intelligence for health-care burden and cost. <strong>Edition 01</strong> is a statistically grounded workspace for Long COVID service planning; the same evidence architecture is designed to extend to other conditions, geographies, and cost lenses.
 </p>
 
 <p>
@@ -44,6 +44,8 @@
 
 ## Why this exists
 
+Health systems rarely lack data about what illness costs; they lack a defensible path from that data to a decision. Diagnostic Odyssey is built as a platform for that path. Each **edition** pairs one condition's reviewed burden evidence with local context and explicit planning assumptions. Edition 01 (Long COVID · U.S. national & West Virginia) is the only live edition. Planned editions (ME/CFS, additional states and counties, a payer and source-of-payment lens, complex chronic care pathways) are listed in the in-app **Coverage & Roadmap** drawer with their scope and limits, and load no data until an independent review releases it.
+
 Complex-condition planning often fails at the handoff between evidence and action. Diagnostic Odyssey keeps those layers visible and separate:
 
 | Evidence layer | Planning question |
@@ -65,6 +67,8 @@ The workspace uses the consolidated **Strategic Atlas** design system across lig
 - **Self-hosted editorial typography:** `Newsreader Variable` for display headlines, `Plus Jakarta Sans Variable` for body copy and controls, and `IBM Plex Mono` for data/kickers with global `tabular-nums` and zero external font requests under strict CSP ([`vercel.json`](apps/web/vercel.json), [`theme-init.js`](apps/web/public/theme-init.js)).
 - **7-role semantic grammar ("Grammar of Honesty"):** Reviewed evidence (solid evidence blue), local access context (slate-blue double-line border), pilot assumptions (45° diagonal hatching in iris violet), information gaps / optional data requests (dashed neutral border), warnings (plum), errors / capacity gaps (rose + hatching), and Strategy AI Studio (indigo dotted pill) always pair color with explicit labels and WCAG 2.1 AA contrast.
 - **Six-chapter *Atlas Unfolded* landing & Edition 01 shell:** Opens with the porcelain *Care Horizon* artwork, sticky *Evidence Architecture* strata, inset Midnight Navy *From data to action* cartographic pathway, separated National/West Virginia lenses, live deterministic *Strategy Sandbox*, governed AI handoff preview, Planning Brief finale, and the header **Edition 01** Coverage & Roadmap drawer.
+- **Stage bar & platform framing:** Every workspace route carries one slim bar under the header. On the left it lists everything that belongs to the current stage (the domain ledgers, *Evidence limits* and *Synthesis* under Burden; the county map preview under Local context; the sections of Strategy Lab; *Strategy AI* beside the Brief). On the right, one *Scope* disclosure holds the edition, national evidence, local context and applied scenario, the *Session only · not saved* note and the coverage roadmap. The header itself keeps only the four stages, *Data requests*, search and appearance; the landing page leads with the platform promise, names Long COVID as the live edition, and closes Chapter V with a *One method, many editions* roadmap whose planned cards state "No data loaded".
+- **Token scales:** Shape, spacing, type, elevation and motion scales live with the colour roles in [`packages/ui/src/styles.css`](packages/ui/src/styles.css); status pills and the Scope disclosure pair each colour role with a matching glyph (solid, ring, hatch, dashed).
 
 See the complete specification in [Design and motion](docs/design-and-motion.md).
 
@@ -101,29 +105,29 @@ See the complete specification in [Design and motion](docs/design-and-motion.md)
 
 ```text
 ┌──────────┐     ┌───────────┐     ┌──────────────────┐     ┌──────────────────┐     ┌───────────────────┐
-│ Overview │ ──▶ │ 01 Burden │ ──▶ │ 02 Local context │ ──▶ │ 03 Strategy Lab  │ ──▶ │ 05 Planning Brief │
+│ Overview │ ──▶ │ 01 Burden │ ──▶ │ 02 Local context │ ──▶ │ 03 Strategy Lab  │ ──▶ │ 04 Planning Brief │
 └──────────┘     └─────┬─────┘     └──────────────────┘     └────────┬─────────┘     └─────────┬─────────┘
                        │                                             │                           │
-                       ▼                                             ▼ (optional)                ▼
-                 ┌───────────┐                              ┌──────────────────┐        ┌────────────────────┐
-                 │ Evidence  │                              │ 04 Data requests │        │ Strategy AI Studio │
-                 │  limits   │                              └──────────────────┘        │ (optional/manual)  │
+                       ▼                                             ┆ (optional)                ▼
+                 ┌───────────┐                               ┌───────────────┐          ┌────────────────────┐
+                 │ Evidence  │                               │ Data requests │ ────────▶│ Strategy AI Studio │
+                 │  limits   │                               └───────────────┘          │ (optional/manual)  │
                  └───────────┘                                                          └────────────────────┘
 ```
 
 ### Working vertical slice
 
-**01 Burden → 02 Local context → 03 Strategy Lab → 04 Data requests (optional) → 05 Planning Brief**
+**01 Burden → 02 Local context → 03 Strategy Lab → 04 Planning Brief** (with optional **Data requests**)
 
 1. **01 Burden** — inspect domains (economic/healthcare, administrative time, mental/human; Work & Function stays explicitly missing), native units, release state, and reviewed intervals in `Focus` or `Overview` mode with a split/drawer provenance inspector.
 2. **02 Local context** — review the 34 statewide West Virginia HRSA and ACS indicators (no county-level data), filter by category, attach an indicator to Strategy Lab, or include records in the Brief.
 3. **03 Strategy Lab** — choose a preset or set eight planning assumptions, review container-queried decision visuals and the rule-based Decision Inspector, compare scenarios deterministically in *Compare Strategies*, and run one-way sensitivity plus the capacity sufficiency threshold curve.
-4. **04 Data requests (optional)** — turn sensitivity or capacity gaps into a structured request. New requests start selected for the Brief and export only when current for the applied scenario. Change the selection before exporting.
-5. **05 Planning Brief** — review the **Known · Assumed · Unknown** executive memo, assembled full report, optional deterministic *Planning Insights*, and export the canonical JSON companion or a print/PDF.
+4. **Data requests (optional companion)** — turn sensitivity or capacity gaps into a structured request; new requests start included for the Brief (deselectable before export) and export only when current for the applied scenario.
+5. **04 Planning Brief** — review the **Known · Assumed · Unknown** executive memo, assembled full report, optional deterministic *Planning Insights*, and export the canonical JSON companion or a print/PDF.
 
-Sensitivity testing and scenario comparison test deterministic assumptions. The full sensitivity results stay in Strategy Lab. A selected, current data request can carry the associated question into the Brief and its exports.
+Sensitivity testing and scenario comparison are deterministic assumption testing, not evidence-derived effect estimation. The full sensitivity results stay in Strategy Lab; a selected, current data request can carry the associated question into the Brief and its exports.
 
-Scenario edits, local context selections, and data requests stay in the current tab until reload or close. Export the Planning Brief for your records and re-enter your settings to resume work in a fresh tab.
+The national, statewide and Brief views state when each reviewed source was observed, released and retrieved. MEPS and ACS figures keep their published vintages; HRSA snapshots carry an observation date and are marked stale once that date has passed.
 
 ## Planning intelligence & Strategy AI Studio
 
@@ -136,7 +140,7 @@ Diagnostic Odyssey separates deterministic summaries, user-operated prompt hando
 | **Illustrative exploration** | Four non-admitted interactive lenses inside **Strategy AI Studio** (`/advisor`, `/concept/future-ai`): explain a Brief, explore interventions, identify gaps, and compare strategies | Illustrative, scientifically unadmitted content; never admits evidence or mutates analyst state |
 | **Authenticated preview guidance** | Protected `VERCEL_ENV=preview` operator lane (`POST /api/ai-guidance`) using bearer token, signed HMAC challenge (`AI_CHALLENGE_SECRET`), same-origin `Origin`, and Redis/KV rate & replay guards | Available only on authenticated Vercel Previews when enabled; returns `404` in public production (`/api/ai-preview` is permanently retired `404`) |
 
-When Strategy AI Studio is enabled in the build, visitors can toggle **Show Strategy AI Studio** on the Planning Brief or select **Hide studio** inside the studio (preserving analyst state) and access it via the header `AI` pill or `/advisor` (`/concept/future-ai`).
+When Strategy AI Studio is enabled in the build, visitors can toggle **Show Strategy AI Studio** on the Planning Brief or select **Hide studio** inside the studio (preserving analyst state) and access it via *Strategy AI* in the bar under the header on the Planning Brief, search (`Ctrl/⌘ K`), or `/advisor` (`/concept/future-ai`).
 
 ### Build-time availability
 
@@ -230,8 +234,13 @@ The workflow generates a **preliminary** candidate and uploads aggregate review 
 - Six-chapter *Atlas Unfolded* landing experience (`Care Horizon`, sticky *Evidence Architecture* strata, sweeping 1024×380 *From data to action* pathway, separated lenses, live deterministic *Strategy Sandbox*, and governed AI demo) with independent reduced-motion and interruptible choreography.
 - `01 Burden` and `02 Local context` ledgers with `Focus`/`Overview` presentation modes, split provenance inspector, accessible `DetailDrawer`, `EditionDrawer` coverage roadmap, and explicit **Use in Strategy Lab** selection.
 - `03 Strategy Lab` split studio with 3 presets, synchronized sliders, container-queried decision visuals, rule-based contextual Decision Inspector, deterministic *Compare Strategies* table, one-way sensitivity explorer, and *Capacity sufficiency threshold* curve.
-- `04 Data requests` with **Known / Assumed / Unknown** epistemic strip, exact applied inputs, owner confirmation checklist, analyst-controlled Brief selection, and stale-request protection.
-- `05 Planning Brief` with always-visible **Known · Assumed · Unknown** executive decision memo, opt-in local-context print appendix, canonical JSON companion export, and browser print / save-PDF path.
+- **Saved scenarios** (`03 Strategy Lab` → *Saved scenarios*): explicit save, immutable versions, rename, duplicate, delete, restore with recalculated results, and a side-by-side comparison of two or three saved versions. Kept in the current tab by default; *Keep on this device* is opt-in.
+- **Analytical lenses** over the reviewed data: an *uncertainty lens* that leads with published intervals, a *provenance lineage* for every estimate, an *evidence coverage matrix* on `/evidence`, a *payer lens* on the medical ledger (total spending with its nested out-of-pocket component; other payers are not split in this release), an *edition onboarding checklist* in Coverage & Roadmap, and a `Ctrl/⌘ K` command palette.
+- **Evidence synthesis workbench** (`/synthesis`): pools analyst-entered study results (fixed and DerSimonian-Laird random effects, I², τ², Hartung-Knapp and prediction intervals) with an interactive forest plot. Exploratory only: nothing entered is saved, sent, or carried into Strategy Lab or the Brief.
+- **County map preview** (`/map`): an **unreviewed candidate** layer of CDC PLACES county estimates for West Virginia with global and local Moran's I, bivariate Moran's I and Lee's L (permutation-tested) and a linked scatter plot. It is not Long COVID data and is excluded from the Brief and every export.
+- `Data requests` companion with **Known / Assumed / Unknown** epistemic strip, exact applied inputs, owner confirmation checklist, explicit analyst opt-in, and stale-request protection.
+- `04 Planning Brief` with always-visible **Known · Assumed · Unknown** executive decision memo, opt-in local-context print appendix, canonical JSON companion export, and browser print / save-PDF path.
+- **Present** (boardroom mode, `/brief/present`): the current Planning Brief full screen, one section per slide, driven by keyboard or a presentation clicker. Every figure keeps its interval and interpretation sentence on the same slide, and the deck shows nothing the Brief does not; it is never exported or printed ([specification](docs/specs/boardroom-mode.md)).
 - Deterministic *Planning Insights*, user-operated *Prompt Studio / Analyze with AI*, illustrative four-lens exploration in *Strategy AI Studio*, and hardened Preview-only `/api/ai-guidance` (disabled in public production).
 - GitHub Actions CI and production-browser, accessibility, opening-circuit, security-header, and fail-closed PDF/JSON regression suites.
 

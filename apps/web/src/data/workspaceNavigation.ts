@@ -3,14 +3,95 @@ export const workspaceStages = [
   {to: "/burden", label: "Burden", shortLabel: "Burden", role: "National descriptive evidence"},
   {to: "/local-context", label: "Local context", shortLabel: "Local context", role: "Implementation constraints"},
   {to: "/pilot", label: "Strategy Lab", shortLabel: "Strategy Lab", role: "Explicit planning assumptions"},
-  {to: "/data-requests", label: "Data requests", shortLabel: "Data requests", role: "Operational questions to verify"},
   {to: "/brief", label: "Planning Brief", shortLabel: "Planning Brief", role: "Evidence into a decision"}
 ] as const;
 
 export function workspaceStageForPath(path: string): string | null {
-  if (path === "/evidence" || path.startsWith("/burden")) return "/burden";
+  if (path === "/evidence" || path === "/synthesis" || path.startsWith("/burden")) return "/burden";
+  if (path === "/map") return "/local-context";
+  if (path === "/data-requests") return null;
   if (path.startsWith("/concept/") || path === "/advisor") return null;
   return workspaceStages.find(stage => stage.to === path)?.to ?? null;
+}
+
+/**
+ * One entry in the bar under the header. A "place" is a route; a "section" is a fragment on the
+ * current page. The label is the link's whole accessible name.
+ */
+export interface StageView {
+  readonly to: string;
+  readonly label: string;
+  readonly kind: "place" | "section";
+  /** Short qualifier shown beside the label, for example an unreviewed preview. */
+  readonly tag?: string;
+}
+
+export interface StageViews {
+  /** Accessible name of the navigation landmark. */
+  readonly label: string;
+  readonly views: readonly StageView[];
+}
+
+const BURDEN_VIEWS: StageViews = {
+  label: "Burden views",
+  views: [
+    {to: "/burden", label: "All domains", kind: "place"},
+    {to: "/burden/medical", label: "Medical", kind: "place"},
+    {to: "/burden/admin", label: "Administrative time", kind: "place"},
+    {to: "/burden/human", label: "Human & distress", kind: "place"},
+    {to: "/evidence", label: "Evidence limits", kind: "place"},
+    {to: "/synthesis", label: "Synthesis", kind: "place"}
+  ]
+};
+
+const LOCAL_VIEWS: StageViews = {
+  label: "Local context views",
+  views: [
+    {to: "/local-context", label: "Statewide indicators", kind: "place"},
+    {to: "/map", label: "County map", kind: "place", tag: "preview"}
+  ]
+};
+
+/** The name is relied on by the browser suites, which jump to Sensitivity through this landmark. */
+const STRATEGY_LAB_VIEWS: StageViews = {
+  label: "Strategy Lab sections",
+  views: [
+    {to: "#pilot-assumptions", label: "Assumptions", kind: "section"},
+    {to: "#pilot-results", label: "Outputs", kind: "section"},
+    {to: "#sensitivity", label: "Sensitivity", kind: "section"},
+    {to: "#pilot-compare", label: "Compare", kind: "section"},
+    {to: "#pilot-saved", label: "Saved scenarios", kind: "section"}
+  ]
+};
+
+const BRIEF_VIEWS: StageViews = {
+  label: "Planning Brief views",
+  views: [
+    {to: "/brief", label: "Brief", kind: "place"},
+    {to: "/advisor", label: "Strategy AI", kind: "place"}
+  ]
+};
+
+/**
+ * Where everything in the current stage lives. Supporting tools sit with the stage they serve
+ * (Evidence limits and Synthesis with Burden, the county map with Local context, Strategy AI with
+ * the Brief it reads) instead of in separate header buttons. Data requests has no views of its own.
+ */
+export function stageViewsForPath(path: string, options: {advisorAvailable?: boolean} = {}): StageViews | null {
+  if (path === "/brief" || path === "/advisor" || path.startsWith("/concept/")) {
+    return options.advisorAvailable ? BRIEF_VIEWS : null;
+  }
+  const stage = workspaceStageForPath(path);
+  if (stage === "/burden") return BURDEN_VIEWS;
+  if (stage === "/local-context") return LOCAL_VIEWS;
+  if (stage === "/pilot") return STRATEGY_LAB_VIEWS;
+  return null;
+}
+
+/** The one place that is current for a path. The reserved Work and function ledger has none. */
+export function activeStageView(path: string, views: StageViews): string | null {
+  const target = path.startsWith("/concept/") ? "/advisor" : path;
+  return views.views.find(view => view.kind === "place" && view.to === target)?.to ?? null;
 }
 
 export function pageTitleForPath(path: string): string {
@@ -24,7 +105,10 @@ export function pageTitleForPath(path: string): string {
   if (path === "/pilot") return "Strategy Lab | Diagnostic Odyssey";
   if (path === "/data-requests") return "Data requests | Diagnostic Odyssey";
   if (path === "/brief") return "Planning Brief | Diagnostic Odyssey";
+  if (path === "/brief/present") return "Present · Planning Brief | Diagnostic Odyssey";
   if (path === "/evidence") return "Intervention Evidence & Limits | Diagnostic Odyssey";
+  if (path === "/synthesis") return "Evidence Synthesis Workbench | Diagnostic Odyssey";
+  if (path === "/map") return "County Map Preview · Local context | Diagnostic Odyssey";
   if (path === "/advisor" || path === "/concept/future-ai") return "Strategy AI Studio | Diagnostic Odyssey";
   return "Diagnostic Odyssey";
 }

@@ -93,9 +93,9 @@ test("reducedMotionRequested handles state, unavailable APIs, and missing window
   assert.deepEqual(Object.getOwnPropertyDescriptor(globalThis, "window"), originalWindow);
 });
 
-test("opening uses session storage and remains decorative", () => {
+test("opening uses session storage, settles on deliberate input, and stays decorative", () => {
   const source = readFileSync(
-    fileURLToPath(new URL("../src/pages/OpeningProvenance.tsx", import.meta.url)), "utf8"
+    fileURLToPath(new URL("../src/pages/useOpeningMotion.ts", import.meta.url)), "utf8"
   );
   const motionSource = readFileSync(
     fileURLToPath(new URL("../src/pages/openingMotion.ts", import.meta.url)), "utf8"
@@ -103,17 +103,24 @@ test("opening uses session storage and remains decorative", () => {
   assert.match(source, /sessionStorageOrNull/);
   assert.match(motionSource, /window\.sessionStorage/);
   assert.doesNotMatch(source, /localStorage/);
-  assert.match(source, /className="preview-lanes" role="group" aria-label="Evidence roles remain separate"/);
-  assert.match(source, /Reviewed evidence/);
-  assert.match(source, /Local context/);
-  assert.match(source, /Analyst assumptions/);
-  assert.doesNotMatch(source, /diagnostic-odyssey-icon\.png/);
   assert.match(source, /pointerdown/);
   assert.match(source, /keydown/);
   assert.match(source, /prefers-reduced-motion: reduce/);
-  assert.match(source, /<Fragment key=\{runId\}>/);
-  assert.match(source, /className="workspace-preview" data-replay-cycle=\{runId % 2\}/);
-  assert.doesNotMatch(source, /className="workspace-preview" key=\{runId\}/);
+});
+
+test("Replay keeps its DOM identity so keyboard focus survives an animation restart (#130)", () => {
+  const journey = readFileSync(
+    fileURLToPath(new URL("../src/components/LandingJourney.tsx", import.meta.url)), "utf8"
+  );
+  // Only the animated SVG remounts on replay; a keyed ancestor of the button would drop focus to <body>.
+  assert.match(journey, /<svg key=\{runId\}/);
+  assert.match(journey, /className="atlas-journey-canvas" data-replay-cycle=\{runId % 2\}/);
+  assert.doesNotMatch(journey, /className="atlas-journey-canvas" key=\{runId\}/);
+  assert.doesNotMatch(journey, /<nav[^>]*key=\{runId\}/);
+  const svgEnd = journey.indexOf("</svg>");
+  const replayButton = journey.indexOf('className="preview-replay atlas-journey-replay"');
+  assert.ok(svgEnd > 0 && replayButton > svgEnd, "Replay control must sit outside the remounting SVG");
+  assert.equal(journey.match(/key=\{runId\}/g)?.length, 1);
 });
 
 test("manual replay is independent of the once-per-session flag", async () => {

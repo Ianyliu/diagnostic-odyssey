@@ -38,11 +38,13 @@ function stableWebfontLoading(): Plugin {
 /**
  * VITE_SOURCE_SHA is the complete source commit downloaded for this build.
  * Native Git checkouts verify it against HEAD; archives require an explicit SHA.
+ * On Vercel, which builds without `.git`, the deployed commit comes from VERCEL_GIT_COMMIT_SHA.
  * Build date is independent of source commit date and is never inferred.
  */
 const sourceRoot = findSourceRoot(process.cwd());
 const provenance = resolveBuildProvenance({
   envSha: process.env.VITE_SOURCE_SHA,
+  platformSha: process.env.VERCEL_GIT_COMMIT_SHA,
   explicitBuildDate: process.env.VITE_BUILD_DATE,
   ...readGitSource(sourceRoot)
 });

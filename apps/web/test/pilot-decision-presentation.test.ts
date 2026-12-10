@@ -5,7 +5,7 @@ import test from "node:test";
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { calculateScenario } from "@diagnostic-odyssey/scenario-engine";
 import {
-  describeProgramResourceRequirement,
+  describeResourceBasis,
   formatRecognitionWindowDifference,
   getCapacityCoveragePresentation
 } from "../src/data/pilotDecisionPresentation.ts";
@@ -93,15 +93,16 @@ test("PilotDecisionVisuals uses the recognition-window display formatter", () =>
 test("modeled expenditure covers served participants and excludes unmet participants", () => {
   const result = calculateScenario({...baseScenario, reach: 0.4});
   assert.equal(result.program_resource_requirement, 1200000);
-  assert.match(describeProgramResourceRequirement(result), /3,000 of 4,800 intended participants served within capacity/);
-  assert.match(describeProgramResourceRequirement(result), /1,800 unmet participants/);
-  assert.match(describeProgramResourceRequirement(result), /Impact and savings are outside the calculation/);
+  const basis = describeResourceBasis(result);
+  assert.match(basis, /Covers the 3,000 participants served within capacity, not all 4,800 intended\./);
+  assert.match(basis, /The 1,800 beyond capacity are excluded from this figure\./);
+  assert.match(basis, /not an estimated impact or savings\.$/);
 });
 
 test("the expenditure description handles fully covered reach, zero demand and a single unmet participant", () => {
-  const fullyCovered = calculateScenario(baseScenario);
-  assert.match(describeProgramResourceRequirement(fullyCovered), /3,000 of 3,000 intended participants/);
-  assert.doesNotMatch(describeProgramResourceRequirement(fullyCovered), /unmet participant/);
-  assert.match(describeProgramResourceRequirement(calculateScenario({...baseScenario, reach: 0})), /includes fixed costs with no intended participants/);
-  assert.match(describeProgramResourceRequirement(calculateScenario({...baseScenario, capacity: 2999})), /1 unmet participant\./);
+  const fullyCovered = describeResourceBasis(calculateScenario(baseScenario));
+  assert.match(fullyCovered, /^Covers all 3,000 participants intended/);
+  assert.doesNotMatch(fullyCovered, /beyond capacity/);
+  assert.match(describeResourceBasis(calculateScenario({...baseScenario, reach: 0})), /only fixed program cost is counted/);
+  assert.match(describeResourceBasis(calculateScenario({...baseScenario, capacity: 2999})), /The 1 beyond capacity is excluded from this figure\./);
 });

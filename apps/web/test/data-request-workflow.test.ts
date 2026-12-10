@@ -71,8 +71,11 @@ test("analyst-created requests start selected with reversible Brief inclusion", 
   assert.match(requests, /Include in Brief/);
   assert.match(context, /selectAllDataRequestsForBrief/);
   assert.match(context, /clearDataRequestsForBrief/);
-  assert.match(brief, /dataRequests:\s*selectedDataRequests/);
-  assert.doesNotMatch(brief, /dataRequests:\s*bundle\.data_requests/);
+  // The Brief page builds its Brief through the shared composition.
+  const composition = readSource("../src/data/planningBriefComposition.ts");
+  assert.match(brief, /usePlanningBrief\(\)/);
+  assert.match(composition, /dataRequests:\s*selectedDataRequests/);
+  assert.doesNotMatch(composition, /dataRequests:\s*bundle\.data_requests/);
   assert.match(sensitivity, /New requests start selected in the Brief/);
 });
 
@@ -129,7 +132,8 @@ test("stale selected sensitivity requests are excluded from Brief/export until r
   assert.match(requests, /"Stale for applied scenario"/);
   assert.match(requests, /excluded from exports until you refresh it for the applied scenario/);
   assert.match(requests, /createSensitivityDataRequest\(scenario, sensitivityField\)/);
-  assert.match(brief, /withStaleSelectedDataRequestWarning/);
+  assert.match(brief, /usePlanningBrief\(\)/);
+  assert.match(readSource("../src/data/planningBriefComposition.ts"), /withStaleSelectedDataRequestWarning/);
   assert.match(staleSelectedDataRequestExclusionWarning(1)!, /stale for the current scenario/);
 });
 
@@ -184,7 +188,8 @@ test("mixed current and stale selected requests remain explicit in rendered and 
   assert.ok(serialized.warnings.includes(warning));
 
   const briefSource = readSource("../src/pages/BriefPage.tsx");
-  assert.match(briefSource, /withStaleSelectedDataRequestWarning/);
+  assert.match(briefSource, /usePlanningBrief\(\)/);
+  assert.match(readSource("../src/data/planningBriefComposition.ts"), /withStaleSelectedDataRequestWarning/);
   assert.match(briefSource, /brief\.warnings\.map/);
 });
 

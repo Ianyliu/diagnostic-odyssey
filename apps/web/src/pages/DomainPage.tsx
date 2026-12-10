@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { canExportEstimate } from "@diagnostic-odyssey/contracts";
 import { BurdenMeasureList } from "../components/BurdenMeasureList";
@@ -32,7 +31,7 @@ export function DomainPage({
   return (
     <section className="page page-stack domain-ledger-page">
       <header className="page-heading">
-        <Link className="text-button" to="/burden">← Back to Costs</Link>
+        <p className="eyebrow">01 · BURDEN</p>
         <h1>{title}</h1>
         <p>{description}</p>
       </header>

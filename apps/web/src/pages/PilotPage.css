@@ -5,12 +5,6 @@
   gap: 8px;
 }
 
-.atlas-section-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  font-size: 0.82rem;
-}
 
 .atlas-studio-grid {
   display: grid;
@@ -236,6 +230,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
+}
+
+/* Denominator of the resource requirement, stated beside the figure it qualifies. */
+.pilot-resource-basis {
+  padding: 10px 12px;
+  border: 1px solid var(--do-assumption-border);
+  border-radius: var(--do-radius-control);
+  background: var(--do-assumption-bg);
 }
 
 .atlas-kpi {

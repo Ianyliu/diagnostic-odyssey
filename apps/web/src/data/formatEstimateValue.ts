@@ -83,3 +83,12 @@ export function formatEstimateInterval(
 
   return `${label} ${formatNativeValue(estimate.interval_low, estimate.unit)}–${formatNativeValue(estimate.interval_high, estimate.unit)}`;
 }
+
+/** The interval alone ("$72.0B–$122.5B"), or null when the estimate has no published interval. */
+export function formatEstimateRange(
+  estimate: Pick<Estimate, "interval_low" | "interval_high" | "interval_type" | "unit"> & { value?: number | null }
+): string | null {
+  if (estimate.interval_low === null || estimate.interval_high === null) return null;
+  const label = formatIntervalLabel(estimate.interval_type);
+  return formatEstimateInterval(estimate).slice(label.length + 1);
+}

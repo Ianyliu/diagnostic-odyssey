@@ -1,13 +1,12 @@
 import { formatPlanningCurrency, formatPlanningNumber, isScientificNotationText } from "../data/planningNumberFormatting.ts";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { buildPlanningBrief, serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import { AcquisitionGuidanceCard } from "../components/AcquisitionGuidanceCard";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { PlanningInsights } from "../components/PlanningInsights";
 import { BriefExecutiveSummary } from "../components/BriefExecutiveSummary";
 import { EvidenceTiming } from "../components/EvidenceTiming";
-import { WorkspaceSessionNote } from "../components/WorkspaceSessionNote";
 import {
   buildPlanningInsights,
   buildVerifiedNationalBriefSection,
@@ -19,19 +18,17 @@ import {
   canDisplayDistributionSummary,
   type Estimate
 } from "@diagnostic-odyssey/contracts";
-import { getEvidenceParameterReadiness, getNationalBurdenReadiness } from "../data/workspaceReadiness";
+import { describeBriefDecisionState } from "../data/briefDecisionState";
+import { describeResourceBasis } from "../data/pilotDecisionPresentation.ts";
 import { DecisionTrace } from "../components/DecisionTrace";
 import { DistributionSummaryText } from "../components/DistributionSummaryText";
 import { useArtifact } from "../data/ArtifactContext";
-import { getEvidenceFreshness } from "../data/evidenceFreshness";
 import {
   formatEstimateInterval,
   formatEstimateValue
 } from "../data/formatEstimateValue";
-import { mergeBriefLocalContext } from "../data/briefLocalContext";
 import { selectBriefLocalContextPreview } from "../data/briefLocalContextPreview";
 import { formatLocalContextValue } from "../data/formatLocalContextValue";
-import { deriveBriefContextWithSelectedLocalContext } from "../data/localContextSelection";
 import { formatPublishedLocalContextUncertainty } from "../data/localContextPresentation";
 import { COVERAGE_EDITION_BADGE } from "../data/coverageCatalog";
 import { PLANNING_DEFAULTS_LABEL } from "../data/planningScenarioDefaults";
@@ -41,10 +38,11 @@ import {
   getPathwayBoundaryPresentation
 } from "../data/pathwayBoundary";
 import { formatDataStateLabel } from "../data/presentationLabels";
-import { withStaleSelectedDataRequestWarning } from "../data/briefDataRequestWarnings";
+import { usePlanningBrief } from "../data/usePlanningBrief";
+import { enterFullscreen } from "../data/boardroomFullscreen";
+import { isBoardroomReturn } from "../data/boardroomKeys";
 import { groupBriefBurdenFindings } from "../data/briefBurdenPresentation";
 import { pilotInputFields } from "../data/pilotInputDraft";
-import { describeProgramResourceRequirement } from "../data/pilotDecisionPresentation";
 import { formatAppliedAssumption } from "./briefAssumptions";
 import { createBriefPrintDisclosureState, executeBriefPrint, watchBriefPrintMedia } from "./briefPrint";
 import "./BriefPage.css";
@@ -121,6 +119,8 @@ export function BriefPage({
   const [contextDetailsOpen, setContextDetailsOpen] = useState(false);
   const [nationalDetailsOpen, setNationalDetailsOpen] = useState(false);
   const printDisclosureState = useRef<ReturnType<typeof createBriefPrintDisclosureState> | null>(null);
+  const presentRef = useRef<HTMLAnchorElement>(null);
+  const location = useLocation();
   const {
     status,
     bundle,
@@ -128,7 +128,6 @@ export function BriefPage({
     scenarioResult,
     localContext,
     localContextStatus,
-    selectedLocalContext,
     selectedLocalContextIds,
     pilotLocalContext,
     pilotLocalContextId,
@@ -157,42 +156,17 @@ export function BriefPage({
     };
   }, [bundle]);
 
-  const brief = useMemo(() => {
-    if (!bundle) return null;
-    const estimates = bundle.burden_domains.flatMap(domain => domain.measures);
-    const briefLocalContext = mergeBriefLocalContext(selectedLocalContext, pilotLocalContext);
-    const briefContext = deriveBriefContextWithSelectedLocalContext(
-      bundle.context, localContextStatus, localContext, briefLocalContext
-    );
-    const staleSelectedDataRequestCount =
-      Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
-    const generatedAt = new Date();
-    const baseBrief = buildPlanningBrief({
-      context: briefContext,
-      estimates,
-      localContext: briefLocalContext,
-      scenario: scenario && scenarioResult ? { input: scenario, result: scenarioResult } : null,
-      evidence: bundle.evidence,
-      dataRequests: selectedDataRequests,
-      generatedAt: generatedAt.toISOString(),
-      evidenceFreshness: getEvidenceFreshness(bundle, localContext, generatedAt)
-    });
-    return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
-  }, [
-    bundle, selectedLocalContext, pilotLocalContext, localContextStatus, localContext,
-    briefDataRequestIds, selectedDataRequests, scenario, scenarioResult
-  ]);
+  const { brief, staleSelectedDataRequestCount } = usePlanningBrief();
+
+  // Leaving boardroom mode returns focus to the control that opened it.
+  useEffect(() => {
+    if (isBoardroomReturn(location.state)) presentRef.current?.focus();
+  }, [location.key, location.state]);
 
   if (!bundle || !brief) return null;
 
   const localContextPreview = selectBriefLocalContextPreview(brief.local_context);
   const nationalExecutive = buildVerifiedNationalBriefSection(brief, bundle);
-  const staleSelectedDataRequestCount = Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
-  const burdenReadiness = getNationalBurdenReadiness(brief.burden_findings.length);
-  const evidenceReadiness = getEvidenceParameterReadiness(
-    bundle.evidence,
-    brief.scenario?.input ?? null
-  );
   const burdenGroups = groupBriefBurdenFindings(
     bundle.burden_domains,
     brief.burden_findings
@@ -201,6 +175,12 @@ export function BriefPage({
     ? getPathwayBoundaryPresentation(brief.scenario.input)
     : null;
   const localContextAvailable = localContextStatus === "loaded" && localContext !== null;
+  const decisionState = describeBriefDecisionState({
+    brief,
+    evidence: bundle.evidence,
+    localContextAvailable,
+    selectedDataRequestCount: selectedDataRequests.length
+  });
 
   const printBrief = () => {
     executeBriefPrint(printDisclosureState.current);
@@ -213,15 +193,26 @@ export function BriefPage({
     >
       <div className="atlas-memo-shell">
         <header className="page-heading atlas-memo-head">
-          <p className="eyebrow">05 · PLANNING BRIEF · {COVERAGE_EDITION_BADGE}</p>
+          <p className="eyebrow">04 · PLANNING BRIEF · {COVERAGE_EDITION_BADGE}</p>
           <h1>Long COVID burden and pilot planning brief</h1>
           <p>Reviewed national evidence, selected local context, and explicit pilot assumptions, with interpretation boundaries and data needs intact.</p>
-          <WorkspaceSessionNote />
         </header>
 
         {/* Sticky Export & AI Command Dock */}
         <div id="brief-export-actions" className="brief-dock brief-export-actions" role="toolbar" aria-label="Brief export and AI actions">
           <button type="button" className="button" onClick={printBrief}>Print / save PDF</button>
+          <Link
+            ref={presentRef}
+            className="button secondary"
+            to="/brief/present"
+            title="Present this Brief full screen, one section at a time"
+            onClick={event => {
+              // A plain click presents here; a modified click opens a new tab and leaves this one as it is.
+              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) enterFullscreen(document);
+            }}
+          >
+            Present
+          </Link>
           <BriefJsonExport brief={brief} />
           <AiHandoff
             brief={brief}
@@ -236,11 +227,6 @@ export function BriefPage({
               briefDataRequestIds
             }}
           />
-          {conceptAvailable && showFutureConcept && (
-            <Link className="button secondary" to="/advisor">
-              Open Strategy AI Studio →
-            </Link>
-          )}
         </div>
 
         <div className="brief-print-controls">
@@ -311,11 +297,7 @@ export function BriefPage({
 
         <section className="brief-print-decision-state" aria-label="Decision state summary">
           <h2>Decision state</h2>
-          <div><strong>Burden estimates</strong><span>{burdenReadiness.briefStatus}</span></div>
-          <div><strong>Scenario arithmetic</strong><span>{brief.scenario ? "Planning assumptions" : "No applied scenario"}</span></div>
-          <div><strong>Evidence parameter</strong><span>{evidenceReadiness.status}</span></div>
-          <div><strong>Local context</strong><span>{brief.local_context.length > 0 ? `${brief.local_context.length} included` : localContextAvailable ? "Available, not selected" : "Not selected"}</span></div>
-          <div><strong>Data requests</strong><span>{selectedDataRequests.length > 0 ? `${selectedDataRequests.length} selected` : "None selected"}</span></div>
+          {decisionState.map(row => <div key={row.label}><strong>{row.label}</strong><span>{row.status}</span></div>)}
         </section>
 
         <article className="card brief-content atlas-memo-body" aria-label="Planning Brief document">
@@ -362,13 +344,13 @@ export function BriefPage({
                     <>
                       <div><dt>Participants within capacity</dt><dd>{isScientificNotationText(reached) ? <span className="brief-scientific-value">{reached}</span> : reached}</dd></div>
                       <div><dt>Person-month planning exposure difference</dt><dd>{isScientificNotationText(diff) ? <span className="brief-scientific-value">{diff}</span> : diff} pm</dd></div>
-                      <div><dt>Program-resource requirement</dt><dd aria-describedby="brief-resource-scope">{isScientificNotationText(res) ? <span className="brief-scientific-value">{res}</span> : res}</dd></div>
+                      <div><dt>Program-resource requirement</dt><dd aria-describedby="brief-resource-basis">{isScientificNotationText(res) ? <span className="brief-scientific-value">{res}</span> : res}</dd></div>
                     </>
                   );
                 })()}
               </dl>
-              <p id="brief-resource-scope" className="micro-caption">
-                {describeProgramResourceRequirement(brief.scenario.result)}
+              <p id="brief-resource-basis" className="micro-caption brief-resource-basis">
+                <strong>Resource requirement basis:</strong> {describeResourceBasis(brief.scenario.result)}
               </p>
               <section className="brief-decision-trace" aria-labelledby="brief-decision-trace-title">
                 <h3 id="brief-decision-trace-title">Decision trace</h3>
