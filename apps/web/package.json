@@ -21,9 +21,9 @@
     "@diagnostic-odyssey/evidence-core": "*",
     "@diagnostic-odyssey/scenario-engine": "*",
     "@diagnostic-odyssey/ui": "*",
-    "@fontsource-variable/newsreader": "^5.3.0",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"
