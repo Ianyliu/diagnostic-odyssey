@@ -67,7 +67,7 @@ test("session-only workspace state is disclosed on every workspace route without
   assert.match(strip, /<span>Session only<span className="workspace-context-session-detail"> · not saved<\/span><\/span>/);
   assert.match(strip, /cleared when the tab is reloaded or closed/);
   assert.match(strip, /it cannot be re-imported to restore a session/);
-  assert.match(strip, /<Link className="text-button" to="\/brief">/);
+  assert.match(strip, /<Link className="text-button" to="\/brief#brief-export-actions">/);
   // Disclosure only: no persistence is introduced.
   assert.doesNotMatch(strip, /localStorage|sessionStorage/);
   assert.doesNotMatch(readSource("../src/data/ArtifactContext.tsx"), /localStorage|sessionStorage/);

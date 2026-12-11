@@ -772,11 +772,12 @@ for (const theme of ["light", "dark"])
   });
 
 // Deliberately corrupt only the browser response, never reviewed files on disk.
+// The minifier may quote the string with " or ` (Vite 8 emits template literals), so match either.
 for (const [layer, marker] of Object.entries({
   national:
-    'artifact_version:"meps-2024-long-covid-candidate-20260926T011343Z"',
+    /artifact_version:(["`])meps-2024-long-covid-candidate-20260926T011343Z\1/,
   local:
-    'artifact_version:"local-context-wv-hrsa-acs-candidate-20260924T052332Z"',
+    /artifact_version:(["`])local-context-wv-hrsa-acs-candidate-20260924T052332Z\1/,
 }))
   await check(`rendered fail-closed artifact error: ${layer}`, async () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
@@ -788,7 +789,7 @@ for (const [layer, marker] of Object.entries({
       const original = await response.text();
       const modified = original.replace(
         marker,
-        'artifact_version:"invalid-browser-test-version"',
+        "artifact_version:$1invalid-browser-test-version$1",
       );
       replaced ||= modified !== original;
       await route.fulfill({ response, body: modified });

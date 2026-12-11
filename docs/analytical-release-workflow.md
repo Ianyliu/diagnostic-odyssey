@@ -43,7 +43,7 @@ Workflow **candidate** artifacts are retained for 14 days and are named `meps-20
 
 ## Source-integrity gate
 
-The current reviewed HC-256 bytes are pinned in `analysis/r/config/meps_hc256_source_integrity.json` using both the official ZIP SHA-256 and extracted Stata-file SHA-256. The downloader and runner fail on a mismatch. Expected hashes may be changed only after explicit review of an updated official AHRQ source; they must never be changed merely to make CI or a candidate run succeed.
+The current reviewed HC-256 bytes are pinned in `analysis/r/config/meps_hc256_source_integrity.json` using both the official ZIP SHA-256 and extracted Stata-file SHA-256. The downloader and runner fail on a mismatch. Expected hashes may be changed only after explicit review of an updated official AHRQ source; they must never be changed merely to make CI or a candidate run succeed. The first such review, for AHRQ HC-256 Update #1 (2026-11-23), is recorded in [the MEPS methods](methods/meps-2024-long-covid.md#source-revision-ahrq-hc-256-update-1-reviewed-2026-12-10).
 
 ## Candidate generation
 
@@ -151,6 +151,18 @@ official HRSA/ACS source
 The manual workflow is `.github/workflows/local-context-candidate.yml` (**Local Context Candidate — WV HRSA + ACS**). It requires the repository Actions secret `CENSUS_API_KEY`, checks out the exact dispatched SHA, acquires the current HRSA Primary Care and Mental Health All-HPSAs CSVs plus the 2024 ACS 5-year Data Profile state query for West Virginia (FIPS 54), verifies source contracts, and uploads aggregate-only review files.
 
 Candidate HRSA/ACS indicators use `release_status="preliminary"` and `context_type="contextual_indicator"`. They are not selected by the web runtime, do not populate Local Context, and cannot modify MEPS estimates or scenario arithmetic. Promotion remains an explicit later action after independent review.
+
+### Evidence timing in the workspace and Brief
+
+The workspace reads the measurement period, source release and retrieval date from the reviewed artifacts and their source manifests. The current approval manifests record an approval decision. The review date is unavailable. The Brief preserves source timing for the source references and artifact versions included in that export.
+
+| Source | Freshness rule |
+| --- | --- |
+| AHRQ MEPS | The national survey year is a fixed vintage. A corrected source or a newer comparable survey and cohort requires a separately reviewed release before replacement. |
+| Census ACS | The five-year estimate covers the full published period. A corrected profile or a newer compatible five-year profile requires a separately reviewed release before replacement. |
+| HRSA HPSA | HRSA publishes daily snapshots. Treat a prior-UTC-day snapshot as stale for verifying current designations and retain it as dated context. The freshness assessment records its UTC date. The source resource modification date comes from HTTP Last-Modified. |
+
+The workspace assesses the artifacts packaged with the app. Fixed vintage describes the measurement period. Check the upstream source for newer releases. Review cycles remain source-specific, and trend analysis requires comparable estimates over time.
 
 
 ### County candidate for the map preview (unreviewed)
