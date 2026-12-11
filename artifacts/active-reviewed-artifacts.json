@@ -1,0 +1,9 @@
+{
+  "$comment": "Single declaration of which immutable reviewed artifact each runtime family reads. Each value is a directory under artifacts/reviewed that must be listed in scripts/verify/reviewed-artifacts.inventory.json and whose own declared artifact_version must equal the directory name. Tests, tools and CI read this file; runtime loaders keep literal import paths (Vite and Node need them) and scripts/verify/active-reviewed-artifacts.mjs fails verify:artifacts and the web build when any of them disagrees with this file. Rotating an artifact: add the new reviewed directory and its inventory entry, change one line here, then update the lines the verifier reports. Selecting an artifact here does not widen what it may show; admission and product policy stay with the artifact's own review records.",
+  "schema_version": "do.active-reviewed-artifacts.v1",
+  "families": {
+    "national_meps": "meps-2024-long-covid-candidate-20260926T011343Z",
+    "wv_local_context": "local-context-wv-hrsa-acs-candidate-20260924T052332Z",
+    "linked_condition": "meps-2024-linked-condition-service-use-reviewed-20260929-v1"
+  }
+}

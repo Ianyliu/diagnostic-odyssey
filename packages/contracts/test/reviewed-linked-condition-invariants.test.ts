@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   assertValidArtifactBundle,
   assertValidReviewedLinkedConditionPackage,
@@ -208,10 +209,7 @@ test("reviewed package carries no forbidden identifiers or arbitrary row-level o
 });
 
 test("Candidate A is absent from ordinary national burden ArtifactBundle", () => {
-  const nationalPath = fileURLToPath(new URL(
-    "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",
-    import.meta.url
-  ));
+  const nationalPath = activeReviewedArtifactPath("national_meps");
   const national = JSON.parse(readFileSync(nationalPath, "utf8")) as ArtifactBundle;
   assert.doesNotThrow(() => assertValidArtifactBundle(national));
   const estimates = national.burden_domains.flatMap(domain => domain.measures);

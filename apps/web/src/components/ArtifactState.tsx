@@ -7,9 +7,9 @@ export function ArtifactState({children}: {children: ReactNode}) {
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <main id="main-content" className="page artifact-state-page" tabIndex={-1}>
       <div className="state-card" role="status">
-        <p className="eyebrow">ARTIFACT CHECK</p>
+        <p className="eyebrow">DATA CHECK</p>
         <h1>Validating the evidence workspace</h1>
-        <p>Checking the versioned analytical artifact and release state before rendering.</p>
+        <p>Checking the version and release state of the reviewed data before showing any estimate.</p>
       </div>
     </main>
   </>;
@@ -17,10 +17,13 @@ export function ArtifactState({children}: {children: ReactNode}) {
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <main id="main-content" className="page artifact-state-page" tabIndex={-1}>
       <div className="state-card error" role="alert">
-        <p className="eyebrow">ARTIFACT UNAVAILABLE</p>
-        <h1>The analytical artifact could not be loaded.</h1>
-        <p>{error}</p>
+        <p className="eyebrow">REVIEWED DATA UNAVAILABLE</p>
+        <h1>The reviewed data could not be loaded.</h1>
         <p>No substitute evidence or estimate has been created.</p>
+        {error && <details className="technical-disclosure">
+          <summary>Technical details</summary>
+          <p>{error}</p>
+        </details>}
       </div>
     </main>
   </>;

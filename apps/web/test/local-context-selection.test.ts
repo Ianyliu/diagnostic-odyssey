@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   assertValidLocalContextArtifact,
   type LocalContextArtifact
@@ -15,12 +15,7 @@ import {
   updateLocalContextSelection
 } from "../src/data/localContextSelection.ts";
 
-const artifactPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json",
-    import.meta.url
-  )
-);
+const artifactPath = activeReviewedArtifactPath("wv_local_context");
 
 const rawArtifact: unknown = JSON.parse(readFileSync(artifactPath, "utf8"));
 assertValidLocalContextArtifact(rawArtifact);

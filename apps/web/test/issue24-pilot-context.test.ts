@@ -23,9 +23,10 @@ import {
 } from "../src/data/pilotLocalContextSelection.ts";
 import { createPlanningScenarioDefaults } from "../src/data/planningScenarioDefaults.ts";
 import { readPilotSource } from "./helpers/pilotSource.ts";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 
-const reviewedBundlePath = fileURLToPath(new URL("../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json", import.meta.url));
-const localContextPath = fileURLToPath(new URL("../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json", import.meta.url));
+const reviewedBundlePath = activeReviewedArtifactPath("national_meps");
+const localContextPath = activeReviewedArtifactPath("wv_local_context");
 
 const rawBundle: unknown = JSON.parse(readFileSync(reviewedBundlePath, "utf8"));
 assertValidArtifactBundle(rawBundle);

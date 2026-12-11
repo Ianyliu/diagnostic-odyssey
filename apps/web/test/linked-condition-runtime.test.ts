@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import test, { mock } from "node:test";
+import {
+  activeReviewedArtifactPath,
+  activeReviewedArtifactVersion
+} from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   ACTIVE_LINKED_CONDITION_PRODUCT_POLICY_VERSION,
   ACTIVE_REVIEWED_LINKED_CONDITION_ARTIFACT_VERSION,
@@ -11,13 +14,8 @@ import {
   type ReviewedLinkedConditionPackageInput
 } from "../src/data/reviewedLinkedConditionArtifact.ts";
 
-const artifactRoot = new URL(
-  "../../../artifacts/reviewed/meps-2024-linked-condition-service-use-reviewed-20260929-v1/",
-  import.meta.url
-);
-
 const readJson = (name: string): unknown =>
-  JSON.parse(readFileSync(fileURLToPath(new URL(name, artifactRoot)), "utf8"));
+  JSON.parse(readFileSync(activeReviewedArtifactPath("linked_condition", name), "utf8"));
 
 const packageInput = (): ReviewedLinkedConditionPackageInput => ({
   candidateFile: readJson("linked-condition-candidate-estimates.json"),
@@ -33,6 +31,12 @@ const clone = <T>(value: T): T => structuredClone(value);
 test("specialized runtime selection loads only reviewed Candidate A", () => {
   const evidence = loadReviewedLinkedConditionSecondaryEvidence();
 
+  assert.equal(
+    ACTIVE_REVIEWED_LINKED_CONDITION_ARTIFACT_VERSION,
+    activeReviewedArtifactVersion("linked_condition")
+  );
+  // Deliberate regression guard: the linked-condition product policy is reviewed for this
+  // one package, so a rotation must also change this expectation.
   assert.equal(
     ACTIVE_REVIEWED_LINKED_CONDITION_ARTIFACT_VERSION,
     "meps-2024-linked-condition-service-use-reviewed-20260929-v1"

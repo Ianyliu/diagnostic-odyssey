@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "node:test";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   assertValidArtifactBundle,
   canExportEstimate,
@@ -22,13 +23,9 @@ import { pilotSourcePathsFromTests } from "./helpers/pilotSource.ts";
 const readSource = (path: string): string =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
-const nationalArtifactPath = fileURLToPath(new URL(
-  "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",
-  import.meta.url
-));
-const linkedRoot = new URL(
-  "../../../artifacts/reviewed/meps-2024-linked-condition-service-use-reviewed-20260929-v1/",
-  import.meta.url
+const nationalArtifactPath = activeReviewedArtifactPath("national_meps");
+const linkedRoot = pathToFileURL(
+  `${dirname(activeReviewedArtifactPath("linked_condition"))}/`
 );
 const linkedChecksumPath = fileURLToPath(new URL("SHA256SUMS", linkedRoot));
 

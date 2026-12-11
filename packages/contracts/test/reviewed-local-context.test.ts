@@ -8,6 +8,8 @@ import {
   type LocalContextArtifact
 } from "../src/index.ts";
 
+// Promotion record for this one WV release (hash-pinned below), so the id is pinned on
+// purpose rather than read from artifacts/active-reviewed-artifacts.json.
 const artifactPath = new URL(
   "../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json",
   import.meta.url

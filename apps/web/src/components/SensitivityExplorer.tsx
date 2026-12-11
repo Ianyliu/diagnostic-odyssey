@@ -1,5 +1,8 @@
 import { formatPlanningNumber } from "../data/planningNumberFormatting.ts";
-import { buildCapacityThresholdCurveResult } from "../data/capacityThresholdCurve.ts";
+import {
+  buildCapacityThresholdCurveResult,
+  CAPACITY_THRESHOLD_UNAVAILABLE_LABELS
+} from "../data/capacityThresholdCurve.ts";
 import "./SensitivityExplorer.css";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -174,7 +177,7 @@ export function SensitivityExplorer({
         <figure className="capacity-threshold-figure capacity-threshold-unavailable">
           <div className="threshold-header">
             <strong>Capacity sufficiency threshold</strong>
-            <span>Unavailable ({thresholdResult.reason.replaceAll("_", " ")})</span>
+            <span>Unavailable ({CAPACITY_THRESHOLD_UNAVAILABLE_LABELS[thresholdResult.reason]})</span>
           </div>
           <p className="micro-caption">{thresholdResult.message}</p>
         </figure>

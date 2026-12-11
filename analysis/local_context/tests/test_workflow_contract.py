@@ -1,8 +1,10 @@
+import json
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github/workflows/local-context-candidate.yml"
+ACTIVE_MANIFEST = ROOT / "artifacts/active-reviewed-artifacts.json"
 EXPECTED_OUTPUTS = ROOT / "analysis/local_context/expected_candidate_output_files.txt"
 PIPELINE = ROOT / "analysis/local_context/pipeline.py"
 VERIFIER = ROOT / "analysis/local_context/verify_candidate_output.sh"
@@ -24,10 +26,18 @@ class LocalContextWorkflowContractTests(unittest.TestCase):
             'bash analysis/local_context/verify_candidate_output.sh "$OUTPUT_DIR"',
             text,
         )
+        # The workflow takes the reviewed national directory from the active-artifact
+        # manifest (jq -e fails closed on a missing entry) instead of repeating its id.
         self.assertIn(
-            "artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/",
+            "jq -er '.families.national_meps' artifacts/active-reviewed-artifacts.json",
             text,
         )
+        manifest = json.loads(ACTIVE_MANIFEST.read_text(encoding="utf-8"))
+        self.assertEqual(
+            manifest["families"]["national_meps"],
+            "meps-2024-long-covid-candidate-20260926T011343Z",
+        )
+        self.assertIn('git diff --exit-code -- "$national_dir"', text)
         self.assertIn("sha256sum -c SHA256SUMS", text)
 
     def test_future_candidates_bind_to_active_reviewed_meps_version(self):

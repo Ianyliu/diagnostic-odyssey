@@ -3,10 +3,13 @@ import {
   canLoadReviewedLocalContextArtifact,
   type LocalContextArtifact
 } from "@diagnostic-odyssey/contracts";
+import { activeReviewedArtifactVersion } from "./activeReviewedArtifacts.ts";
 
-export const REVIEWED_WV_LOCAL_CONTEXT_ARTIFACT_VERSION =
-  "local-context-wv-hrsa-acs-candidate-20260924T052332Z";
+export const REVIEWED_WV_LOCAL_CONTEXT_ARTIFACT_VERSION: string =
+  activeReviewedArtifactVersion("wv_local_context");
 
+// The two pins below are reviewed facts about the WV release, not selections, so they
+// stay literal: rotating the national MEPS artifact must add it here after review.
 export const REVIEWED_WV_LOCAL_CONTEXT_DECLARED_NATIONAL_MEPS_ARTIFACT_VERSION =
   "meps-2024-long-covid-candidate-20260923T020607Z";
 

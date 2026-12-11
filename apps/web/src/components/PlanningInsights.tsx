@@ -68,7 +68,7 @@ export function InterventionEvidenceGap({id = "intervention-options", explanatio
         <li><strong>Intervention and setting</strong><span>The underlying problem, population, geography, delivery mechanism, and study design.</span></li>
         <li><strong>Traceable source</strong><span>A citation, DOI/PMCID or URL, exact source passage, and retained source bytes.</span></li>
         <li><strong>Reviewed interpretation</strong><span>Approved wording, evidence limitations, prohibited stronger claims, and independently assessed applicability.</span></li>
-        <li><strong>Independent release</strong><span>An immutable released reference and exact-context admission. A valid schema or candidate is not approval.</span></li>
+        <li><strong>Independent release</strong><span>An immutable released reference and exact-context admission. Passing format checks or being proposed is not approval.</span></li>
       </ol>
       <p>Narrative references cannot supply scenario effects. Quantitative effectiveness, savings, and ROI require separate evidence and authorization.</p>
     </details>
@@ -111,7 +111,7 @@ function Investigations({model}: {model: PlanningInsightsModelV1}) {
             <div><dt>Possible source owner</dt><dd>{prompt.request.likely_source_owner}. Availability in any particular system is unverified.</dd></div>
             <div><dt>Granularity / time window</dt><dd>{prompt.request.granularity_time_window}</dd></div>
             <div><dt>Feasibility / privacy</dt><dd>{prompt.request.feasibility_privacy_notes}</dd></div>
-            <div><dt>Existing template</dt><dd>{prompt.request.request_id}</dd></div>
+            <div><dt>Data request ID</dt><dd>{prompt.request.request_id}</dd></div>
           </dl>
           <p>These are operational verification prompts, not measured local data deficiencies. Reviewed acquisition mappings are currently unavailable.</p>
         </details>

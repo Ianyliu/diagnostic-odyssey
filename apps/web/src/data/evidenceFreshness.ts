@@ -2,6 +2,7 @@ import type { EvidenceFreshness } from "@diagnostic-odyssey/brief-core";
 import { canExportEstimate, type ArtifactBundle, type Estimate, type LocalContextArtifact } from "@diagnostic-odyssey/contracts";
 import { isSelectableLocalContextRecord } from "./localContextSelection.ts";
 import { REVIEWED_MEPS_ARTIFACT_VERSION } from "./reviewedArtifact.ts";
+// Must be the national_meps artifact named in artifacts/active-reviewed-artifacts.json (verify:artifacts).
 import mepsSource from "../../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/hc256-source-metadata.json" with { type: "json" };
 
 const mepsRetrievedAt = mepsSource.downloaded_at_utc.replace(" ", "T").replace(" UTC", "Z");

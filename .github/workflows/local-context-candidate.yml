@@ -90,9 +90,12 @@ jobs:
             and ([.indicators[].release_status] | all(. == "preliminary"))
             and ([.indicators[].context_type] | all(. == "contextual_indicator"))
           ' "$OUTPUT_DIR/local-context.json" >/dev/null
-          git diff --exit-code -- artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/
+          # The active national release comes from the checked-in manifest; jq -e fails on a missing entry.
+          national_dir="artifacts/reviewed/$(jq -er '.families.national_meps' artifacts/active-reviewed-artifacts.json)/"
+          test -d "$national_dir"
+          git diff --exit-code -- "$national_dir"
           (
-            cd artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/
+            cd "$national_dir"
             sha256sum -c SHA256SUMS
           )
 

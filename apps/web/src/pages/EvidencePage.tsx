@@ -73,7 +73,7 @@ export function EvidencePage() {
 
             return (
               <article className="card evidence-record" key={record.evidence_id}>
-                <p className="visual-kicker">EVIDENCE · {record.evidence_id}</p>
+                <p className="visual-kicker">Evidence record</p>
                 <h2>{record.allowed_use}</h2>
                 <p className="subtle">{record.source} · Source year {record.year}</p>
 
@@ -98,6 +98,7 @@ export function EvidencePage() {
 
                 <details className="technical-disclosure">
                   <summary>Provenance &amp; technical details</summary>
+                  <p><strong>Record ID:</strong> {record.evidence_id}</p>
                   <p><strong>Locator:</strong> {record.locator}</p>
                   <p><strong>Population:</strong> {record.population}</p>
                   <p><strong>Outcome:</strong> {record.outcome}</p>

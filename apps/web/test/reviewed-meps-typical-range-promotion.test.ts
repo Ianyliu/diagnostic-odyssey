@@ -11,6 +11,9 @@ import {
 } from "@diagnostic-odyssey/contracts";
 import { readPilotSource } from "./helpers/pilotSource.ts";
 
+// This file records one historical promotion (September 23 -> September 26 national
+// release), so it pins both artifact ids on purpose instead of reading
+// artifacts/active-reviewed-artifacts.json. A later rotation adds its own promotion test.
 const oldBundlePath = fileURLToPath(
   new URL(
     "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260923T020607Z/bundle.json",

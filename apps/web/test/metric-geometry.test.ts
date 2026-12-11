@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import type { Estimate, LocalContextRecord } from "@diagnostic-odyssey/contracts";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   getBurdenScaleDomain,
   getLocalContextScaleDomain,
@@ -15,7 +16,7 @@ function close(actual: number, expected: number) {
 
 const bundle = JSON.parse(
   readFileSync(
-    new URL("../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json", import.meta.url),
+    activeReviewedArtifactPath("national_meps"),
     "utf8"
   )
 ) as { burden_domains: Array<{ measures: Estimate[] }> };
@@ -23,7 +24,7 @@ const allEstimates = bundle.burden_domains.flatMap(d => d.measures);
 
 const local = JSON.parse(
   readFileSync(
-    new URL("../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json", import.meta.url),
+    activeReviewedArtifactPath("wv_local_context"),
     "utf8"
   )
 ) as { indicators: LocalContextRecord[] };

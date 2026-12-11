@@ -28,6 +28,13 @@ export type CapacityThresholdUnavailableReason =
   | "zero_span"
   | "extreme_scale";
 
+/** Short user-facing reason shown next to "Unavailable"; the message explains it in full. */
+export const CAPACITY_THRESHOLD_UNAVAILABLE_LABELS: Readonly<Record<CapacityThresholdUnavailableReason, string>> = {
+  invalid_scenario: "planning inputs need attention",
+  zero_span: "no capacity range to plot",
+  extreme_scale: "values too large to chart exactly"
+};
+
 export type CapacityThresholdCurveResult =
   | { readonly status: "available"; readonly curve: CapacityThresholdCurve }
   | {

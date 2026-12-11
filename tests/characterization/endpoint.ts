@@ -13,11 +13,11 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { handleReviewedGuidance } from "../../apps/web/api/ai-guidance.ts";
 import { canonicalJson } from "./capture.ts";
+import { activeReviewedArtifactPath } from "../../scripts/verify/active-reviewed-artifacts.mjs";
 import { createHash } from "node:crypto";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const national = JSON.parse(readFileSync(`${root}artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json`, "utf8"));
-const local = JSON.parse(readFileSync(`${root}artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json`, "utf8"));
+const national = JSON.parse(readFileSync(activeReviewedArtifactPath("national_meps"), "utf8"));
+const local = JSON.parse(readFileSync(activeReviewedArtifactPath("wv_local_context"), "utf8"));
 
 const URL_BASE = "https://protected.example.vercel.app";
 const URL_FULL = `${URL_BASE}/api/ai-guidance`;

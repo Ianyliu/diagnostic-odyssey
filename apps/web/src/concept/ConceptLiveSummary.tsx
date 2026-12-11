@@ -1,6 +1,11 @@
 import type { ReviewedGeminiResponse } from "../components/AiGeminiPanel";
 import type { GoalId } from "./storyboard";
 import { RoleLabel } from "./ConceptPrimitives";
+import {
+  formatGuidanceFieldCodes,
+  formatGuidanceRequestTemplate,
+  formatGuidanceSectionState
+} from "../data/geminiGuidanceLabels.ts";
 
 function verifiedNumber(value:number, unit:string) {
   return value.toLocaleString("en-US",{maximumSignificantDigits:7})+" "+unit;
@@ -45,13 +50,13 @@ export function ConceptLiveSummary({goal,result}:{goal:GoalId;result:ReviewedGem
     {goal==="explore_interventions" && <>
       <p><strong>Insufficient evidence for intervention-effect claims.</strong> No effectiveness, avoided spending, or locally transferable causal effect has passed independent admission.</p>
       <p>Use the research workflow below to frame questions and inspect linked example publications. Those examples were not retrieved or reviewed by this Gemini run.</p>
-      <p className="fc-muted">Intervention state: {result.result.sections.interventions.replaceAll("_"," ")} · {result.result.intervention_options.length} admitted options.</p>
+      <p className="fc-muted">Intervention state: {formatGuidanceSectionState(result.result.sections.interventions)} · {result.result.intervention_options.length} admitted options.</p>
     </>}
     {goal==="identify_data_gaps" && <>
       <p>Gemini may select bounded server-defined operational request templates. These are not findings of missing data and have not been added to your Data Requests.</p>
       {result.result.draft_requests.length?<ul className="fc-live-requests">{result.result.draft_requests.map(request=><li key={request.proposal_id}>
-        <strong>{request.template.id.replaceAll("_"," ")}</strong>
-        <span>Fields to verify: {request.template.field_codes.join(", ")}.</span>
+        <strong>{formatGuidanceRequestTemplate(request.template.id)}</strong>
+        <span>Fields to verify: {formatGuidanceFieldCodes(request.template.field_codes)}.</span>
         <small>Pending analyst review · aggregate only · owner not verified</small>
       </li>)}</ul>:<p>No pending operational request template was selected.</p>}
     </>}
