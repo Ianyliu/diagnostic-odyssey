@@ -43,13 +43,16 @@
   padding-top: 6px;
   border-top: 1px dashed var(--do-border);
   font-family: var(--do-font-body);
-  font-size: var(--do-text-small);
+  font-size: var(--do-text-caption);
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.45;
   color: var(--do-text-muted);
 }
-.distribution-descriptive strong { font-weight: 600; color: var(--do-text); }
+.distribution-descriptive strong { font-weight: 600; }
+/* In measure rows the interval takes the point estimate's place at the point estimate's size. */
+.atlas-measure-figure .lens-range { font-size: 1em; }
+:root[data-uncertainty-lens="on"] .measure-value > .measure-interval { display: none; }
 /* While the lens is on, the separate interval line would repeat the headline. */
 :root[data-uncertainty-lens="on"] .atlas-bento-card > .measure-interval { display: none; }
 :root[data-uncertainty-lens="on"] .atlas-bento-card { border-color: var(--do-reviewed-border); }

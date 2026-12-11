@@ -1,4 +1,4 @@
-/* global process, document, window, Event, requestAnimationFrame, console */
+/* global process, document, window, Event, requestAnimationFrame, console, getComputedStyle */
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {mkdir, readFile, writeFile} from "node:fs/promises";
@@ -481,6 +481,13 @@ for (const width of [390, 1440]) await check(`uncertainty lens leads skewed meas
   assert.deepEqual(order, ["lens-range", "distribution-descriptive"]);
   assert.match(await figure.locator(".distribution-descriptive").innerText(), /descriptive, not uncertainty in the mean\): median [\d.]+ hours\/person\/year · 25th–75th percentile [\d.]+ hours\/person\/year–[\d.]+ hours\/person\/year/);
   assert.equal(await figure.locator(".distribution-mean").count(), 0);
+  // Primary emphasis: the interval is set larger than the descriptive spread, and is not repeated beneath.
+  const sizes = await figure.evaluate(element => ({
+    range: parseFloat(getComputedStyle(element.querySelector(".lens-range")).fontSize),
+    spread: parseFloat(getComputedStyle(element.querySelector(".distribution-descriptive")).fontSize)
+  }));
+  assert.ok(sizes.range > sizes.spread, JSON.stringify(sizes));
+  assert.equal(await row.locator(".measure-value > .measure-interval").isVisible(), false);
   await row.screenshot({path: `${output}/lens-on-paperwork-${width}.png`});
   await overflow(page);
 });
