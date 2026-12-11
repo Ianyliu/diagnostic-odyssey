@@ -464,7 +464,8 @@ await check("saved scenarios refuse saves of an unapplied draft, keep focus on d
 });
 for (const width of [390, 1440]) await check(`uncertainty lens leads skewed measures with the interval of the mean at ${width}px`, async () => {
   const page = await pageAt("/burden/admin", width);
-  const row = page.locator("article", {has: page.locator("#burden-measure-meps24-healthcare-paperwork-time-mean")});
+  // The measure's own article; the domain section that contains it is an <article> too.
+  const row = page.locator('article[aria-labelledby="burden-measure-meps24-healthcare-paperwork-time-mean"]');
   const figure = row.locator(".atlas-measure-figure");
   // Lens off: mean, typical range and median, as before.
   assert.match(await figure.innerText(), /Mean:[\s\S]*Typical Range \(25th–75th percentile\)[\s\S]*Median:/);
