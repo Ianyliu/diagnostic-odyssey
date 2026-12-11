@@ -85,6 +85,37 @@ test("coverage headline never rounds a remaining gap up to 100% or a nonzero num
   assert.doesNotMatch(visualSource, /Math\.round\(coveragePct\)/);
 });
 
+test("coverage headline is display-only: five boundary cases keep exact counts and the unrounded share", () => {
+  const cases = [
+    // [name, scenario overrides, expected headline]
+    ["zero served", { capacity: 0 }, "0%"],
+    ["nonzero near zero", { eligible_population: 1000, reach: 1, capacity: 1 }, "<1%"],
+    ["near complete", { eligible_population: 10000, reach: 0.3001, capacity: 3000 }, ">99%"],
+    ["complete", {}, "100%"],
+    ["zero denominator", { reach: 0 }, "N/A"]
+  ] as const;
+  for (const [name, overrides, headline] of cases) {
+    const result = calculateScenario({ ...baseScenario, ...overrides });
+    const presentation = getCapacityCoveragePresentation(result);
+    assert.equal(presentation.headline, headline, name);
+    if (result.intended_reach === 0) {
+      assert.equal(presentation.coveragePercent, null, name);
+      continue;
+    }
+    // The share itself is never rounded; only the headline text is.
+    assert.equal(presentation.coveragePercent, (result.reached_participants / result.intended_reach) * 100, name);
+    // Exact integer counts are stated beside the rounded share.
+    const count = (value: number) => value.toLocaleString("en-US");
+    assert.ok(presentation.ariaLabel.startsWith(`${count(result.reached_participants)} of ${count(result.intended_reach)} intended participants`), name);
+    assert.ok(presentation.ariaLabel.endsWith(`capacity gap ${count(result.capacity_gap)}.`), name);
+  }
+  // Display only: no Brief, JSON, deck or AI composition reads the coverage headline.
+  for (const path of ["../src/data/planningBriefComposition.ts", "../src/data/boardroomDeck.ts", "../src/data/aiHandoff.ts", "../src/pages/BriefPage.tsx"]) {
+    assert.doesNotMatch(readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8"), /getCapacityCoveragePresentation/, path);
+  }
+  assert.match(visualSource, /rounded to a whole percent; served and gap are exact counts/);
+});
+
 test("PilotDecisionVisuals renders the capacity presentation instead of a hard-coded zero-demand percentage", () => {
   assert.match(visualSource, /capacityCoverage\.headline/);
   assert.match(visualSource, /capacityCoverage\.ariaLabel/);

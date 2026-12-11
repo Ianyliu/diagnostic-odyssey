@@ -94,6 +94,9 @@ export function PilotDecisionVisuals({
           <span><strong>{formatPlanningNumber(result.reached_participants, integer)}</strong> served</span>
           <span><strong>{formatPlanningNumber(result.capacity_gap, integer)}</strong> gap</span>
         </div>
+        {capacityCoverage.coveragePercent !== null && (
+          <p className="micro-caption">Share of intended participants, rounded to a whole percent; served and gap are exact counts.</p>
+        )}
         {capacityCoverage.noDemandCopy && <p className="visual-note"><strong>{capacityCoverage.noDemandCopy}</strong></p>}
       </section>
 
