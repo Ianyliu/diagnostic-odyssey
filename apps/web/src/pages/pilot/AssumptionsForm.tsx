@@ -90,6 +90,8 @@ export function AssumptionsForm({
                 step={spec.step}
                 value={sliderVal}
                 aria-label={`${field.label} slider`}
+                // Speak the value the scenario uses (for example "12.5% intended reach"), not the snapped thumb position.
+                aria-valuetext={!sliderDecoupled && helper ? helper : undefined}
                 onChange={event => updateDraft(spec.key, event.target.value)}
               />
               {helper && <small id={helperId} className="subtle">{helper}</small>}

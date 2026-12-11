@@ -12,7 +12,8 @@ export const SLIDERS: readonly SliderSpec[] = [
   { key: "reach", shortLabel: "Intended reach", min: 0, max: 100, step: 1 },
   { key: "capacity", shortLabel: "Program capacity", min: 200, max: 8000, step: 100 },
   { key: "alternative_window_months", shortLabel: "Planning recognition window", min: 1, max: 12, step: 1 },
-  { key: "per_participant_cost", shortLabel: "Cost per participant", min: 50, max: 1000, step: 25 }
+  // Step 10 keeps preset costs ($220, $300, …) on a step, so the thumb never snaps away from the applied value.
+  { key: "per_participant_cost", shortLabel: "Cost per participant", min: 50, max: 1000, step: 10 }
 ];
 
 export const EXTRA_FIELDS: readonly PilotNumericField[] = [

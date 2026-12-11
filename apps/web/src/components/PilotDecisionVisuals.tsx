@@ -2,6 +2,7 @@ import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNu
 import "./PilotDecisionVisuals.css";
 import type { Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 import {
+  describeHorizonCap,
   formatRecognitionWindowDifference,
   getCapacityCoveragePresentation
 } from "../data/pilotDecisionPresentation";
@@ -26,6 +27,7 @@ export function PilotDecisionVisuals({
   result: ScenarioResult;
 }) {
   const capacityCoverage = getCapacityCoveragePresentation(result);
+  const horizonCap = describeHorizonCap(scenario);
   const coveragePct = clampPercent(capacityCoverage.coveragePercent ?? 0);
   const windowScale = Math.max(
     scenario.baseline_window_months,
@@ -127,6 +129,7 @@ export function PilotDecisionVisuals({
           </div>
         </div>
         <p className="micro-caption">Target: {formatPathwayStepLabel(scenario.target_pathway_step)}</p>
+        {horizonCap && <p className="micro-caption">{horizonCap}</p>}
       </section>
 
       <section className="decision-visual" aria-labelledby="resource-composition-title">

@@ -5,6 +5,7 @@ import test from "node:test";
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { calculateScenario } from "@diagnostic-odyssey/scenario-engine";
 import {
+  describeHorizonCap,
   describeResourceBasis,
   formatRecognitionWindowDifference,
   getCapacityCoveragePresentation
@@ -130,4 +131,16 @@ test("the decision inspector states the window change through the shared formatt
   assert.doesNotMatch(inspector, /−\{windowDelta\}/);
   // 12 → 8.3 months is 3.7, not 3.6999999999999993.
   assert.equal(formatRecognitionWindowDifference(12, 8.3), "3.7");
+});
+
+test("the window visual says when the planning horizon caps a window the arithmetic uses", () => {
+  // Defaults: 12 → 6 months inside a 12-month horizon; nothing is capped.
+  assert.equal(describeHorizonCap(baseScenario), null);
+  // Baseline 12, planning 6, horizon 6: the bars differ but the exposure difference is 0.
+  const capped = { ...baseScenario, horizon_months: 6 };
+  assert.equal(calculateScenario(capped).difference_person_months, 0);
+  assert.equal(describeHorizonCap(capped), "The 6-month planning horizon caps both windows, so the exposure difference uses 6 → 6 months.");
+  // Horizon 10: the arithmetic uses 10 → 6, not 12 → 6.
+  assert.match(describeHorizonCap({ ...baseScenario, horizon_months: 10 }) ?? "", /uses 10 → 6 months/);
+  assert.match(visualSource, /\{horizonCap && <p className="micro-caption">\{horizonCap\}<\/p>\}/);
 });
