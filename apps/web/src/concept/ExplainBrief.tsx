@@ -41,7 +41,7 @@ export function ExplainBrief({ snapshot }: { snapshot: ConceptBriefSnapshot }) {
       title: "Examine assumptions",
       status: scenario ? "Applied Pilot quantities" : "No applied Pilot",
       explanation:
-        "The Pilot links analyst inputs to deterministic planning quantities. It does not establish comparative effectiveness, causal benefit, savings or ROI.",
+        "Strategy Lab links analyst inputs to deterministic planning quantities. It does not establish comparative effectiveness, causal benefit, savings or ROI.",
       href: "/pilot",
       action: "Inspect applied assumptions",
     },
@@ -278,7 +278,7 @@ export function ExplainBrief({ snapshot }: { snapshot: ConceptBriefSnapshot }) {
           ) : (
             <p className="fc-empty">Apply a valid Pilot scenario before interpreting planning quantities.</p>
           )}
-          <Link to="/pilot">Inspect the assumption-based Pilot →</Link>
+          <Link to="/pilot">Inspect the assumption-based pilot in Strategy Lab →</Link>
         </section>
       </div>
       <details className="fc-boundaries">
