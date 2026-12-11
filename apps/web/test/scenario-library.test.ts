@@ -232,7 +232,15 @@ test("comparison recomputes two or three versions and derives no ranking", () =>
   assert.deepEqual(comparison.columns.map(column => column.label), ["Base · v1", "Larger · v1"]);
   assert.equal(comparison.columns[0]!.result.reached_participants, 3000);
   assert.equal(comparison.columns[1]!.result.reached_participants, 5000);
-  assert.deepEqual(Object.keys(comparison.columns[0]!).sort(), ["label", "result", "scenario", "versionId"]);
+  assert.deepEqual(Object.keys(comparison.columns[0]!).sort(), ["label", "pilotContext", "result", "scenario", "sources", "versionId"]);
+  // Each column keeps what it was saved against, so assumption and evidence basis survive comparison.
+  assert.deepEqual(comparison.columns[0]!.pilotContext, { state: "none", artifactVersion: "local-v1" });
+  assert.equal(comparison.columns[0]!.sources.nationalArtifactVersion, "national-v1");
+  assert.equal(comparison.columns[0]!.sources.localArtifactVersion, "local-v1");
+  assert.equal(comparison.columns[1]!.sources.planningAssumptionsVersion, comparison.columns[1]!.scenario.artifact_version);
+  // Mutating a column never reaches the stored version.
+  comparison.columns[0]!.sources.nationalArtifactVersion = "tampered";
+  assert.equal(first.version.snapshot.sources.nationalArtifactVersion, "national-v1");
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId]).ok, false);
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId, second.version.versionId, "a", "b"]).ok, false);
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId, "scv_missing"]).ok, false);

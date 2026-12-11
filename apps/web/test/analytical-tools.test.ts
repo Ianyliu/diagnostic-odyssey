@@ -291,6 +291,9 @@ test("saved scenarios are wired as an explicit Strategy Lab tab and the scope st
   const panel = readSource("../src/pages/pilot/SavedScenariosPanel.tsx");
   assert.match(panel, /A scenario is saved only when you choose to save it/);
   assert.match(panel, /no score,\s+ranking or recommended scenario/);
+  // Each compared version keeps its assumption and evidence basis (issue #32).
+  assert.match(panel, /Basis \(as saved\)/);
+  assert.match(panel, /National evidence release/);
   assert.match(panel, /browser storage is not encrypted/);
   assert.doesNotMatch(panel, /style=\{\{/);
   const strip = readSource("../src/components/WorkspaceContextStrip.tsx");

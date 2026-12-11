@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { useArtifact } from "../../data/ArtifactContext";
+import { formatMechanismLabel, formatPathwayStepLabel } from "../../data/pathwayBoundary";
 import { useScenarioLibrary, type ActionResult } from "../../data/ScenarioLibraryContext";
 import { pilotInputFields } from "../../data/pilotInputDraft";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting.ts";
@@ -21,8 +23,28 @@ const OUTPUT_ROWS = [
   { key: "program_resource_requirement", label: "Resource requirement", currency: true }
 ] as const;
 
+/** What each saved version was built on: its pathway target, local context and evidence releases. */
+function basisRows(indicatorLabel: (id: string) => string): readonly { key: string; label: string; value: (column: ComparisonColumn) => string }[] {
+  return [
+    { key: "step", label: "Target step", value: column => formatPathwayStepLabel(column.scenario.target_pathway_step) },
+    { key: "mechanism", label: "Mechanism", value: column => formatMechanismLabel(column.scenario.mechanism) },
+    {
+      key: "context",
+      label: "Local context attached",
+      value: column => column.pilotContext.state === "selected"
+        ? indicatorLabel(column.pilotContext.indicatorId)
+        : column.pilotContext.state === "none" ? "None" : "Local context was unavailable"
+    },
+    { key: "assumptions", label: "Planning assumption set", value: column => column.sources.planningAssumptionsVersion },
+    { key: "national", label: "National evidence release", value: column => column.sources.nationalArtifactVersion },
+    { key: "local", label: "Local evidence release", value: column => column.sources.localArtifactVersion ?? "Unavailable" }
+  ];
+}
+
 function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) {
   const reference = columns[0]!;
+  const { localContext } = useArtifact();
+  const indicatorLabel = (id: string) => localContext?.indicators.find(record => record.indicator_id === id)?.label ?? id;
   return (
     <div className="comparison-table-wrap" role="region" aria-label="Saved scenario comparison" tabIndex={0}>
       <table className="comparison-table saved-comparison-table">
@@ -63,6 +85,17 @@ function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) 
                   </td>
                 );
               })}
+            </tr>
+          ))}
+          <tr className="saved-comparison-section"><th scope="rowgroup" colSpan={columns.length + 1}>Basis (as saved)</th></tr>
+          {basisRows(indicatorLabel).map(row => (
+            <tr key={row.key}>
+              <th scope="row">{row.label}</th>
+              {columns.map((column, index) => (
+                <td key={column.versionId} className={index > 0 && row.value(column) !== row.value(reference) ? "is-different" : undefined}>
+                  {row.value(column)}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>
