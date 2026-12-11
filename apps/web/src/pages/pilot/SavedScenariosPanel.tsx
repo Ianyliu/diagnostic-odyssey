@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useArtifact } from "../../data/ArtifactContext";
 import { formatMechanismLabel, formatPathwayStepLabel } from "../../data/pathwayBoundary";
 import { useScenarioLibrary, type ActionResult } from "../../data/ScenarioLibraryContext";
@@ -123,6 +123,14 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
   const [renaming, setRenaming] = useState<{ scenarioId: string; value: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [compared, setCompared] = useState<string[]>([]);
+  // Rename, Delete, Confirm and Keep replace one another, so the focused control unmounts on activation.
+  // Focus moves to the control that takes its place (or to the section heading after a delete).
+  const [focusTarget, setFocusTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusTarget) return;
+    document.getElementById(focusTarget)?.focus();
+    setFocusTarget(null);
+  }, [focusTarget]);
 
   const versionsById = new Map(library.catalog.versions.map(version => [version.versionId, version]));
   const presentCompared = compared.filter(versionId => versionsById.has(versionId));
@@ -150,7 +158,7 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
     <section id="pilot-saved" className="saved-scenarios" aria-labelledby="saved-scenarios-title">
       <div>
         <p className="visual-kicker">SAVED SCENARIOS</p>
-        <h3 id="saved-scenarios-title">Save, version and restore planning assumptions</h3>
+        <h3 id="saved-scenarios-title" tabIndex={-1}>Save, version and restore planning assumptions</h3>
       </div>
       <p className="micro-caption">
         A scenario is saved only when you choose to save it. Each save is an unchangeable version of the inputs;
@@ -224,44 +232,72 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
           {library.catalog.families.map(family => {
             const versions = family.versionIds.map(versionId => versionsById.get(versionId)!).reverse();
             const isLinked = library.linkedFamily?.scenarioId === family.scenarioId;
+            const isRenaming = renaming?.scenarioId === family.scenarioId;
+            // Repeated controls (Rename, Delete, Compare, Restore, Duplicate) keep their visible names and are
+            // described by the scenario name and version they act on.
+            const familyHeadingId = `saved-family-${family.scenarioId}`;
+            const familyRef = isRenaming ? undefined : familyHeadingId;
             return (
               <li key={family.scenarioId} className={"saved-family" + (isLinked ? " is-linked" : "")}>
                 <div className="saved-family-head">
-                  {renaming?.scenarioId === family.scenarioId ? (
+                  {isRenaming ? (
                     <form
                       className="saved-rename"
                       onSubmit={event => {
                         event.preventDefault();
                         void library.rename(family.scenarioId, renaming.value).then(result => {
                           report(result);
-                          if (result.ok) setRenaming(null);
+                          if (result.ok) {
+                            setRenaming(null);
+                            setFocusTarget(`saved-rename-${family.scenarioId}`);
+                          }
                         });
                       }}
                     >
                       <label className="sr-only" htmlFor={`rename-${family.scenarioId}`}>New name for {family.currentName}</label>
                       <input id={`rename-${family.scenarioId}`} value={renaming.value} maxLength={120} onChange={event => setRenaming({ scenarioId: family.scenarioId, value: event.target.value })} />
                       <button className="button secondary" type="submit">Save name</button>
-                      <button className="text-button" type="button" onClick={() => setRenaming(null)}>Cancel</button>
+                      <button className="text-button" type="button" onClick={() => { setRenaming(null); setFocusTarget(`saved-rename-${family.scenarioId}`); }}>Cancel</button>
                     </form>
                   ) : (
-                    <h4>{family.currentName}{isLinked && <span className="status status-selection">Applied</span>}</h4>
+                    <h4 id={familyHeadingId}>{family.currentName}{isLinked && <span className="status status-selection">Applied</span>}</h4>
                   )}
                   <div className="saved-family-actions">
-                    <button className="text-button" type="button" onClick={() => setRenaming({ scenarioId: family.scenarioId, value: family.currentName })}>Rename</button>
+                    <button
+                      id={`saved-rename-${family.scenarioId}`}
+                      className="text-button"
+                      type="button"
+                      aria-describedby={familyRef}
+                      onClick={() => {
+                        setRenaming({ scenarioId: family.scenarioId, value: family.currentName });
+                        setFocusTarget(`rename-${family.scenarioId}`);
+                      }}
+                    >
+                      Rename
+                    </button>
                     {confirmDelete === family.scenarioId ? (
                       <>
-                        <button className="text-button saved-danger" type="button" onClick={() => {
+                        <button id={`saved-confirm-${family.scenarioId}`} className="text-button saved-danger" type="button" aria-describedby={familyRef} onClick={() => {
                           void library.remove(family.scenarioId).then(result => {
                             report(result);
                             setConfirmDelete(null);
+                            setFocusTarget(result.ok ? "saved-scenarios-title" : `saved-delete-${family.scenarioId}`);
                           });
                         }}>
                           Confirm delete ({family.versionIds.length} version{family.versionIds.length === 1 ? "" : "s"})
                         </button>
-                        <button className="text-button" type="button" onClick={() => setConfirmDelete(null)}>Keep</button>
+                        <button className="text-button" type="button" onClick={() => { setConfirmDelete(null); setFocusTarget(`saved-delete-${family.scenarioId}`); }}>Keep</button>
                       </>
                     ) : (
-                      <button className="text-button" type="button" onClick={() => setConfirmDelete(family.scenarioId)}>Delete</button>
+                      <button
+                        id={`saved-delete-${family.scenarioId}`}
+                        className="text-button"
+                        type="button"
+                        aria-describedby={familyRef}
+                        onClick={() => { setConfirmDelete(family.scenarioId); setFocusTarget(`saved-confirm-${family.scenarioId}`); }}
+                      >
+                        Delete
+                      </button>
                     )}
                   </div>
                 </div>
@@ -269,9 +305,11 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
                   {versions.map(version => {
                     const scenario = version.snapshot.scenario;
                     const checked = presentCompared.includes(version.versionId);
+                    const versionMetaId = `saved-version-${version.versionId}`;
+                    const describedBy = [familyRef, versionMetaId].filter(Boolean).join(" ");
                     return (
                       <li key={version.versionId}>
-                        <div className="saved-version-meta">
+                        <div className="saved-version-meta" id={versionMetaId}>
                           <strong>v{version.revision}</strong>
                           <span>{savedAtFormat.format(new Date(version.savedAt))}</span>
                           {version.nameAtSave !== family.currentName && <span>saved as “{version.nameAtSave}”</span>}
@@ -285,12 +323,13 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
                               type="checkbox"
                               checked={checked}
                               disabled={!checked && presentCompared.length >= MAX_COMPARED_VERSIONS}
+                              aria-describedby={describedBy}
                               onChange={() => toggleCompared(version.versionId)}
                             />
                             Compare
                           </label>
-                          <button className="button secondary" type="button" onClick={() => report(library.restore(version.versionId))}>Restore</button>
-                          <button className="text-button" type="button" onClick={() => { void library.duplicate(version.versionId).then(report); }}>Duplicate</button>
+                          <button className="button secondary" type="button" aria-describedby={describedBy} onClick={() => report(library.restore(version.versionId))}>Restore</button>
+                          <button className="text-button" type="button" aria-describedby={describedBy} onClick={() => { void library.duplicate(version.versionId).then(report); }}>Duplicate</button>
                         </div>
                       </li>
                     );

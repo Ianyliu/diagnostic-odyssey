@@ -421,6 +421,47 @@ await check("restoring an older scenario retains its revision in the workspace a
   await page.locator(".boardroom-slide h1").waitFor();
   assert.match(await page.locator(".boardroom-footer-facts").textContent(), /Revision regression · v1/);
 });
+await check("saved scenarios refuse saves of an unapplied draft, keep focus on delete and recover the compare limit", async () => {
+  const page = await pageAt("/pilot#pilot-saved", 1024);
+  const focusedId = () => page.evaluate(() => document.activeElement?.id ?? "");
+  for (const name of ["Focus one", "Focus two", "Focus three"]) {
+    await page.getByLabel("Name for a new saved scenario").fill(name);
+    await page.getByRole("button", {name: "Save as new scenario", exact: true}).click();
+    await page.locator(".saved-family h4", {hasText: name}).waitFor();
+  }
+  // An invalid edit is not applied: saving must refuse rather than store the earlier values and drop the edit.
+  await page.locator("#pilot-capacity").fill("abc");
+  await page.getByLabel("Name for a new saved scenario").fill("Should not exist");
+  await page.getByRole("button", {name: "Save as new scenario", exact: true}).click();
+  await page.getByText(/Nothing was saved: an edited input above is not valid/).waitFor();
+  assert.equal(await page.locator("#pilot-capacity").inputValue(), "abc", "the draft edit is kept");
+  assert.equal(await page.locator(".saved-family h4", {hasText: "Should not exist"}).count(), 0);
+  await page.locator("#pilot-capacity").fill("3000");
+  // Tick three versions, then delete one of them: its tick must stop counting toward the limit of three.
+  const toggles = page.locator(".saved-compare-toggle input");
+  for (let index = 0; index < 3; index++) await toggles.nth(index).check();
+  const family = page.locator(".saved-family").filter({has: page.locator("h4", {hasText: "Focus one"})});
+  await family.getByRole("button", {name: "Delete", exact: true}).focus();
+  await page.keyboard.press("Enter");
+  assert.match(await focusedId(), /^saved-confirm-/, "focus moves to Confirm delete");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  assert.match(await focusedId(), /^saved-delete-/, "Keep returns focus to Delete");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement?.id === "saved-scenarios-title");
+  assert.equal(await page.locator(".saved-family h4", {hasText: "Focus one"}).count(), 0);
+  assert.equal(await page.locator(".saved-comparison-table").count(), 1, "the two surviving ticks still compare");
+  // A freed slot can be used again: tick a fourth version saved after the delete.
+  await page.getByLabel("Name for a new saved scenario").fill("Focus four");
+  await page.getByRole("button", {name: "Save as new scenario", exact: true}).click();
+  await page.locator(".saved-family h4", {hasText: "Focus four"}).waitFor();
+  const fresh = page.locator(".saved-family").filter({has: page.locator("h4", {hasText: "Focus four"})}).locator(".saved-compare-toggle input");
+  assert.equal(await fresh.isDisabled(), false);
+  await fresh.check();
+  assert.equal(await page.locator(".saved-comparison-table thead th").count(), 4, "three versions are compared");
+  await overflow(page);
+});
 await browser.close();
 console.log(JSON.stringify({results, errors}));
 if (errors.length || results.some(row => row.status !== "PASS")) process.exitCode = 1;
