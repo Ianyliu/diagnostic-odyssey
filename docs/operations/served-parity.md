@@ -11,7 +11,7 @@ Four identities are reported separately, because each can hold while another fai
 
 | Identity | Evidence | Verdicts |
 | --- | --- | --- |
-| **Commit** | The source revision embedded in the build's JavaScript by `apps/web/build/sourceProvenance.ts`, compared with `--expected-commit` and with the checkout's `HEAD` | PASS if all three agree; FAILED if any two differ; UNKNOWN if the build embeds no single revision or no expected commit was given |
+| **Commit** | The source revision embedded in the build's JavaScript by `apps/web/build/sourceProvenance.ts`, compared with `--expected-commit` and with the checkout's `HEAD`; the checkout must have no uncommitted changes (`git status --porcelain`, ignoring only the `--out` receipt) | PASS if all three agree and the checkout is clean; FAILED if any two differ; UNKNOWN if the build embeds no single revision, no expected commit was given, `HEAD` cannot be read, or the checkout has (or cannot report) uncommitted changes |
 | **Build** | SHA-256 of every file in the local build directory, plus one aggregate digest | RECORDED: a manifest for comparison, not judged on its own |
 | **Artifact** | The checkout's reviewed artifacts, checked by the existing `verifyReviewedArtifacts` (inventory and SHA256SUMS) and `verifyActiveReviewedArtifacts` (active manifest and selection sites). The tool reuses them and does not reimplement them | PASS, FAILED, or UNKNOWN when no checkout is available |
 | **Served bytes** | Every local build file requested from the deployment by plain `GET` (`index.html` as `/`), compared byte for byte | PASS only if every file matches; FAILED if any served file differs; otherwise UNKNOWN (404, 401/403 protection, a redirect, unreachable host, or no URL) |
@@ -34,6 +34,10 @@ npm ci && npm run build               # Vercel builds from a Git checkout, so bu
 node scripts/verify/served-parity.mjs --build-dir apps/web/dist \
   --base-url https://<deployment-host> --expected-commit <commit> --out served-parity.json
 ```
+
+For a commit older than this tool, build in a separate clean checkout of that commit and point the tool at
+it with `--checkout <dir>` (and `--build-dir <dir>/apps/web/dist`). Do not copy the tool into that checkout:
+its uncommitted files would make commit identity UNKNOWN.
 
 Guarantees: `GET` only, with no credentials, cookies or authorization headers. `--base-url` must be HTTPS
 (loopback HTTP is allowed for tests) and must not contain credentials. Redirects are reported, not
@@ -78,6 +82,10 @@ This is an observation, not release approval, a security or privacy assessment, 
 ## Limitations
 
 - **Time of check.** The receipt is a point-in-time observation of one edge.
+- **Build provenance.** The tool cannot see how the build directory was made. It ties the build to the
+  commit only through the embedded revision and a clean checkout at the time of the check, so build from
+  that clean checkout immediately before running it. A build made from edits that were later reverted
+  would not be detected locally; it would show as a served-byte mismatch only if the deployment differs.
 - **Commit date.** The embedded commit date is recorded only when the build can read `.git`. Build from a
   Git checkout, as Vercel does; a `git archive` build differs in one JavaScript file.
 - **Coverage.** Only files the local build emits are compared. Extra files on the deployment, effective

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildManifest, embeddedSourceShas, runServedParity } from "../../scripts/verify/served-parity.mjs";
+import { buildManifest, embeddedSourceShas, runServedParity, uncommittedPaths } from "../../scripts/verify/served-parity.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, "../..");
@@ -42,8 +42,9 @@ async function serve(dir, override = () => null) {
   return { url: `http://127.0.0.1:${server.address().port}`, requests, close: () => new Promise(done => server.close(done)) };
 }
 
+/** A check from a clean checkout whose HEAD is SHA, unless the options say otherwise. */
 async function check(options) {
-  return runServedParity({ root: repoRoot, head: null, timeoutMs: 3000, ...options });
+  return runServedParity({ root: repoRoot, head: SHA, dirty: [], timeoutMs: 3000, ...options });
 }
 
 test("byte-identical served files, the expected commit and verified artifacts give PASS", async () => {
@@ -129,6 +130,32 @@ test("commit identity is judged separately: wrong, absent or unverifiable revisi
   rmSync(anonymous, { recursive: true, force: true });
 });
 
+test("a dirty or unreadable checkout cannot establish commit identity, even when every byte matches", async () => {
+  const dir = syntheticBuild();
+  const site = await serve(dir);
+  try {
+    const cases = [
+      ["uncommitted source edit", { dirty: ["apps/web/src/App.tsx"] }, /1 uncommitted path/],
+      ["untracked public file", { dirty: ["apps/web/public/extra.txt"] }, /uncommitted path/],
+      ["uncommitted paths unreadable", { dirty: null }, /no uncommitted changes/],
+      ["HEAD unreadable (revision only asserted through VITE_SOURCE_SHA)", { head: null }, /HEAD could not be read/]
+    ];
+    for (const [name, options, reason] of cases) {
+      const receipt = await check({ buildDir: dir, baseUrl: site.url, expectedCommit: SHA, ...options });
+      assert.equal(receipt.identities.served.verdict, "PASS", `${name}: the served bytes do match`);
+      assert.equal(receipt.identities.commit.verdict, "UNKNOWN", name);
+      assert.match(receipt.identities.commit.reason, reason, name);
+      assert.equal(receipt.overall, "UNKNOWN", name);
+    }
+    // Contradicting evidence still outranks an unverifiable checkout.
+    const wrong = await check({ buildDir: dir, baseUrl: site.url, expectedCommit: OTHER, dirty: ["x"] });
+    assert.equal(wrong.identities.commit.verdict, "FAILED");
+  } finally { await site.close(); rmSync(dir, { recursive: true, force: true }); }
+  // Porcelain -z parsing: renames carry their source path; only this run's receipt is excused.
+  assert.deepEqual(uncommittedPaths(" M a.ts\0R  new.ts\0old.ts\0?? served-parity.json\0", ["served-parity.json"]), ["a.ts", "new.ts"]);
+  assert.deepEqual(uncommittedPaths(""), []);
+});
+
 test("artifact identity reuses the repository verifiers and is UNKNOWN without a checkout", async () => {
   const dir = syntheticBuild();
   try {
@@ -148,6 +175,9 @@ test("the command line refuses plain-http remote URLs, embedded credentials and 
   assert.deepEqual(run(["--base-url", "http://example.com"]).status, 2);
   assert.match(run(["--base-url", "https://user:secret@example.com"]).stderr, /must not carry credentials/);
   assert.match(run(["--expected-commit", "abc"]).stderr, /40 lowercase hex/);
+  assert.match(run(["--expected-commit", SHA, "--checkout", join(dir, "nowhere")]).stderr, /checkout missing/);
+  // A directory that is not a Git checkout cannot tie the build to a commit: never PASS.
+  assert.equal(run(["--expected-commit", SHA, "--checkout", dir]).status, 2);
   // Without a URL nothing is served-verified, so the command never exits 0 (PASS).
   assert.notEqual(run(["--expected-commit", SHA]), 0);
   rmSync(dir, { recursive: true, force: true });

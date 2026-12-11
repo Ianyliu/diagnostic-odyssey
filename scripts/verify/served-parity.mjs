@@ -3,7 +3,8 @@
  * Read-only served-byte parity check (issue #104). It compares a local production build of a known
  * commit with the bytes a deployment actually serves, and reports four identities separately:
  *
- *   commit   the build's embedded source revision versus the expected commit (and the checkout's HEAD)
+ *   commit   the build's embedded source revision versus the expected commit and the checkout's HEAD,
+ *            which must be readable and free of uncommitted changes
  *   build    the SHA-256 of every file in the local build directory (recorded, not judged)
  *   artifact the reviewed-artifact inventory and active manifest of the checkout, via the existing verifiers
  *   served   every local build file fetched from the deployment by plain GET and compared byte for byte
@@ -19,7 +20,11 @@
  *
  *   npm run build
  *   node scripts/verify/served-parity.mjs --build-dir apps/web/dist --base-url https://example.vercel.app \
- *     --expected-commit <40-hex> [--out receipt.json] [--timeout-ms 15000]
+ *     --expected-commit <40-hex> [--checkout <dir>] [--out receipt.json] [--timeout-ms 15000]
+ *
+ * --checkout is the clean Git checkout of the expected commit that the build was made from (default: the
+ * checkout containing this script). It supplies HEAD, the uncommitted-change check and the reviewed artifacts,
+ * so a deployment of a commit older than this tool is checked without copying the tool into its checkout.
  *
  * Exit codes: 0 overall PASS, 1 overall FAILED, 2 overall UNKNOWN or bad arguments.
  */
@@ -74,8 +79,15 @@ export function embeddedSourceShas(dir, files) {
   return [...found];
 }
 
-export function judgeCommit({ expected, embedded, checkoutHead }) {
-  const evidence = { expected: expected ?? null, embedded, checkoutHead: checkoutHead ?? null };
+/**
+ * Commit identity. PASS needs a single embedded revision equal to the expected commit and to the readable
+ * HEAD of a checkout with no uncommitted changes: only then is the local build tied to that commit's source.
+ * A dirty or unreadable checkout cannot establish it (the build may contain uncommitted edits, or carry a
+ * revision supplied through VITE_SOURCE_SHA), so it is UNKNOWN, never PASS. `dirty` lists the uncommitted
+ * paths, or is null when they could not be read.
+ */
+export function judgeCommit({ expected, embedded, checkoutHead, dirty }) {
+  const evidence = { expected: expected ?? null, embedded, checkoutHead: checkoutHead ?? null, uncommitted: dirty === undefined ? null : dirty };
   if (embedded.length !== 1 || embedded[0] === null) {
     return { verdict: "UNKNOWN", reason: embedded.length === 0 ? "no embedded source revision in the build" : "the build embeds no single source revision", ...evidence };
   }
@@ -83,7 +95,10 @@ export function judgeCommit({ expected, embedded, checkoutHead }) {
   if (checkoutHead && checkoutHead !== sha) return { verdict: "FAILED", reason: "the build was not made from the checked-out commit", ...evidence };
   if (!expected) return { verdict: "UNKNOWN", reason: "no --expected-commit was given", ...evidence };
   if (expected !== sha) return { verdict: "FAILED", reason: "the build embeds a different commit than expected", ...evidence };
-  return { verdict: "PASS", reason: "the build embeds the expected commit", ...evidence };
+  if (!checkoutHead) return { verdict: "UNKNOWN", reason: "the checkout's HEAD could not be read, so the build cannot be tied to the checked-out source", ...evidence };
+  if (!Array.isArray(dirty)) return { verdict: "UNKNOWN", reason: "could not establish that the checkout has no uncommitted changes", ...evidence };
+  if (dirty.length > 0) return { verdict: "UNKNOWN", reason: `the checkout has ${dirty.length} uncommitted path(s), so the build may not be the commit's source`, ...evidence, uncommitted: dirty.slice(0, 20) };
+  return { verdict: "PASS", reason: "the build embeds the expected commit, which is the clean checked-out HEAD", ...evidence };
 }
 
 export function judgeArtifacts(root) {
@@ -151,19 +166,45 @@ export function overallVerdict(identities) {
 
 function checkoutHead(root) {
   try {
-    const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, timeout: 2000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const head = execFileSync("git", ["rev-parse", "--verify", "HEAD"], { cwd: root, timeout: 2000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     return HEX40.test(head) ? head : null;
   } catch { return null; }
 }
 
 /**
- * @param {{buildDir: string, baseUrl?: string, expectedCommit?: string, root?: string, timeoutMs?: number,
- *   head?: string | null, now?: Date}} options  `head` overrides the checkout HEAD lookup (null: do not compare).
+ * Paths in `git status --porcelain -z` output (tracked changes and untracked, non-ignored files), except
+ * `ignore` (the receipt this run writes). A rename or copy entry is followed by its source path.
  */
-export async function runServedParity({ buildDir, baseUrl, expectedCommit, root, timeoutMs, head, now = new Date() }) {
+export function uncommittedPaths(statusZ, ignore = []) {
+  const tokens = statusZ.split("\0").filter(Boolean);
+  const paths = [];
+  for (let index = 0; index < tokens.length; index++) {
+    const entry = tokens[index];
+    paths.push(entry.slice(3));
+    if (/[RC]/.test(entry.slice(0, 2))) index++;
+  }
+  return paths.filter(path => !ignore.includes(path));
+}
+
+/** Uncommitted paths of the checkout at `root`, or null when Git cannot report them. */
+function checkoutUncommitted(root, ignore) {
+  try {
+    const status = execFileSync("git", ["status", "--porcelain", "-z"], { cwd: root, timeout: 10000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 * 1024 * 1024 });
+    return uncommittedPaths(status, ignore);
+  } catch { return null; }
+}
+
+/**
+ * @param {{buildDir: string, baseUrl?: string, expectedCommit?: string, root?: string, timeoutMs?: number,
+ *   head?: string | null, dirty?: string[] | null, outPath?: string, now?: Date}} options  `head` and `dirty`
+ *   override the checkout's HEAD and uncommitted-path lookups (tests); null means "could not be read".
+ */
+export async function runServedParity({ buildDir, baseUrl, expectedCommit, root, timeoutMs, head, dirty, outPath, now = new Date() }) {
   const manifest = buildManifest(buildDir);
   const resolvedHead = head !== undefined ? head : root ? checkoutHead(root) : null;
-  const commit = judgeCommit({ expected: expectedCommit, embedded: embeddedSourceShas(buildDir, manifest.files), checkoutHead: resolvedHead });
+  const ignore = root && outPath ? [relative(root, resolve(outPath)).split(sep).join("/")] : [];
+  const resolvedDirty = dirty !== undefined ? dirty : root ? checkoutUncommitted(root, ignore) : null;
+  const commit = judgeCommit({ expected: expectedCommit, embedded: embeddedSourceShas(buildDir, manifest.files), checkoutHead: resolvedHead, dirty: resolvedDirty });
   const artifact = root ? judgeArtifacts(root) : { verdict: "UNKNOWN", reason: "no repository checkout to verify", failures: [] };
   const served = await judgeServed({ baseUrl, files: manifest.files, timeoutMs });
   const identities = {
@@ -206,9 +247,11 @@ async function main() {
   try { args = parseArgs(process.argv.slice(2)); } catch (error) { console.error(`served-parity: ${error.message}`); process.exit(2); }
   const buildDir = resolve(args["build-dir"]);
   if (!existsSync(buildDir) || !statSync(buildDir).isDirectory()) { console.error(`served-parity: build directory missing: ${buildDir}`); process.exit(2); }
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  const root = args.checkout ? resolve(args.checkout) : resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+  if (!existsSync(root) || !statSync(root).isDirectory()) { console.error(`served-parity: checkout missing: ${root}`); process.exit(2); }
   const receipt = await runServedParity({
-    buildDir, baseUrl: args["base-url"], expectedCommit: args["expected-commit"], root, timeoutMs: Number(args["timeout-ms"] ?? 15000)
+    buildDir, baseUrl: args["base-url"], expectedCommit: args["expected-commit"], root, timeoutMs: Number(args["timeout-ms"] ?? 15000),
+    outPath: args.out
   });
   if (args.out) writeFileSync(args.out, JSON.stringify(receipt, null, 2) + "\n");
   for (const [name, identity] of Object.entries(receipt.identities)) console.log(`${name.padEnd(8)} ${identity.verdict.padEnd(8)} ${identity.reason}`);
