@@ -8,7 +8,7 @@ Local only: nothing was pushed, published, merged or deployed, and no GitHub PR,
 | --- | --- |
 | Baseline | `main@3061e4944fe2012ec712e20fc78d76cb91fa99eb` (PRs #183, #170, #182, #180, #181 merged; post-merge CI green) |
 | Branch | `chore/stabilization-campaign-20261211` (local) |
-| Final commit | see [Final qualification](#final-qualification) |
+| Final verified commit | `86bc4217177c0ecd85dda89996ed9f3a8e449bb1` (16 commits on the baseline; a later docs-only commit records these results) |
 | Environment | Linux batch compute nodes, Node 22.23.3 / npm 10.9.x, Python 3.12.16 with the exact `jsonschema==4.26.0` pin, R 4.6.2, Playwright 1.64.0 with bundled Chromium 1248 and Firefox 157 |
 
 Reading order: [findings register](#findings-register), [what changed](#implemented-fixes), [verification](#final-qualification),
@@ -110,7 +110,7 @@ behaviour; behaviour that only a browser can show is checked in the browser suit
 | `a57dc45` fix(pilot) | F21, F22 | `pilot-decision-presentation.test.ts` (horizon caption), `stabilization-regressions.test.ts` (every preset on a slider step) |
 | `68c23bd` fix(scenarios) | F23 | `guided-workspace.mjs` (keyboard: Delete → Confirm → Keep → Delete → Confirm → heading), `stabilization-regressions.test.ts` |
 | `e972dd7` fix | F24–F26 | `stabilization-regressions.test.ts` |
-| `1dfdca3` test(browser) | Firefox smoke spec | itself |
+| `d001e21` test(browser) | Firefox smoke spec | itself |
 
 ## Before and after evidence
 
@@ -154,6 +154,12 @@ excluded; bytes are reported separately.
 - **Memory.** Six client-side round trips to each of 8 routes, with forced GC after each: DOM nodes and JS event
   listeners are unchanged (1,226 nodes, 239 listeners), and heap moves by less than 0.1 MB per route after the first
   visit. The earlier apparent leak (F27) was the harness.
+- **Branch versus baseline** (same session, same node, same harness, n = 7): the medians of every route stay within the
+  run-to-run spread of the baseline itself. Two baseline runs of identical code differed by up to 44 ms in LCP and 8% in
+  long-task excess, so no difference below that is claimed. Entry chunk 850,595 → 853,701 bytes raw (217,188 → 218,078
+  gzip, +0.4%). Navigation lap median 699 → 683 ms, input-to-paint 28.9 → 26.7 ms (both within noise). Over 15
+  navigation laps both builds keep 673 nodes and 239 listeners, with the same heap drift (5.0 → 6.4 MB). That drift
+  is the same in both builds and does not show as retained DOM or listeners.
 - **Decision.** No optimization was made. Every route paints within 0.4 s and reaches LCP within 1.0 s under 4×
   throttling, with zero layout shift and no growth. Splitting the remaining eager routes would shorten only the
   first load on slow networks, and it would add loading states and route-transition latency that the browser
@@ -214,4 +220,39 @@ SHA-256 integrity, and served bytes, which it never performs locally. Against cu
 
 ## Final qualification
 
-To be completed from the final run.
+All gates below ran on the final verified commit `86bc421` after deleting `node_modules` (clean `npm ci`), on batch
+compute nodes. "Baseline" is `3061e49` under the same toolchain.
+
+| Gate | Command | Baseline | Final |
+| --- | --- | --- | --- |
+| Clean install | `npm ci` | pass | pass |
+| Types | `npm run typecheck` | pass | pass |
+| Lint | `npm run lint` (0 warnings allowed) | pass | pass |
+| Workspace unit tests | `npm test` | 617 / 617 | 636 / 636 (19 added, none removed) |
+| Tooling tests | `npm run test:tools` | 34 / 34 | 34 / 34 |
+| Characterization | `npm run test:characterization` | 3 / 3 | 3 / 3. 3,649 of 3,650 behaviour cases byte-identical; the one reviewed hand edit is F06. Package API snapshot and 387 endpoint cases unchanged |
+| Reviewed artifacts | `npm run verify:artifacts` | 23 files / 4 artifacts; 8 selection sites | same |
+| Docs links | `npm run verify:docs` | pass | pass (60 files, including this report) |
+| Python | `npm run test:py` (Python 3.12.16, `jsonschema==4.26.0`) | 32 + 51 pass | 32 + 51 pass |
+| Synthetic R | `npm run test:r` (R 4.6.2) | pass | pass |
+| Build | `npm run build` | pass | pass |
+| Reproducible build | `npm run verify:build` | 63 identical files | 63 identical files |
+| Offline | `npm run test:offline` (network denied) | pass | 636 pass |
+| Browser (Chromium 1248) | acceptance, gate0-accessibility 17, guided-workspace, visual-quality 20, workspace-continuity 2, boardroom 6, motion 4, opening-circuit 43, planning-insights 17, planning-request-handoff 6, landing-evidence 8 | all pass (guided-workspace 31; landing-evidence could not launch: hard-coded Chrome) | all pass (guided-workspace 32) |
+| Cross-engine | `cross-engine-smoke.mjs` on Firefox 157 | 5 / 5 | 5 / 5 |
+| Screenshots | 390/768/1440 × light/dark | 53 / 54 captured (one browser crash), 0 overflow | 24 / 24 (changed routes), 0 overflow |
+
+**Not run locally:** `planning-intelligence-integration`, `ai-handoff`, `acquisition-hints`, `future-ai-experience` and
+`security-headers` need build-flag variants, fixture servers or a CSP proxy that the CI workflows provide. They ran
+locally only in a degraded form, and those results are not counted. WebKit could not run. GitHub Actions, the
+Vercel function build (`scripts/verify/vercel-function-build.sh` downloads a CLI) and any deployed check were not
+run, since nothing was pushed.
+
+**Scientific, artifact and API equivalence.**
+
+- `git diff 3061e49..86bc421 -- artifacts/` is empty, and all 48 tracked artifact files have identical SHA-256.
+- In `packages/`, one line changed: the locale of one number in request text (F26), with en-US output identical.
+  The package type-level API snapshot is unchanged.
+- National and WV values, intervals, estimators, release status and scenario arithmetic are unchanged. The
+  characterization of the scenario engine, evidence gating, Brief generation and serialization, acquisition hints
+  and AI-handoff payloads is byte-identical, except the single coverage headline (F06).
