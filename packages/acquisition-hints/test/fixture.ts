@@ -49,7 +49,8 @@ export function fixture(
   const bytes = {
     registry: JSON.stringify(registry), mapping: mappingText, policy: policyText, sourceIndex: sourceText, review: reviewText,
     applicationContext: readInput("application-context.json"),
-    artifact: readFileSync(new URL("../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",import.meta.url),"utf8")
+    // The reviewed application context names the bundle it was reviewed against; read that one.
+    artifact: readFileSync(new URL("../../../"+(JSON.parse(readInput("application-context.json")) as {artifact_path:string}).artifact_path,import.meta.url),"utf8")
   };
   return {bytes, pins: [digest(bytes.registry)]};
 }

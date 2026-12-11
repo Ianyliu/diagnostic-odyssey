@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
+  activeReviewedArtifactPath,
+  activeReviewedArtifactVersion
+} from "../../../scripts/verify/active-reviewed-artifacts.mjs";
+import {
   assertValidArtifactBundle,
   assertValidLocalContextArtifact,
   type ArtifactBundle,
@@ -23,18 +27,10 @@ import {
   getLocalContextSelectionAccessibility
 } from "../src/data/localContextPresentation.ts";
 
-const reviewedArtifactPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",
-    import.meta.url
-  )
-);
-const reviewedLocalContextPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json",
-    import.meta.url
-  )
-);
+const reviewedArtifactPath = activeReviewedArtifactPath("national_meps");
+const reviewedLocalContextPath = activeReviewedArtifactPath("wv_local_context");
+const activeNationalVersion = activeReviewedArtifactVersion("national_meps");
+const activeLocalContextVersion = activeReviewedArtifactVersion("wv_local_context");
 
 const rawReviewed: unknown = JSON.parse(readFileSync(reviewedArtifactPath, "utf8"));
 assertValidArtifactBundle(rawReviewed);
@@ -73,11 +69,11 @@ test("Brief local-context provenance is exact, selection-bound, and serializable
   assert.deepEqual(zeroBrief.local_context, []);
   assert.equal(
     zeroBrief.context.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
   assert.equal(
     zeroBrief.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
 
   const selectedRecord = reviewedLocalContext.indicators.find(
@@ -102,15 +98,15 @@ test("Brief local-context provenance is exact, selection-bound, and serializable
 
   assert.equal(
     selectedBrief.context.local_context_id,
-    "local-context-wv-hrsa-acs-candidate-20260924T052332Z"
+    activeLocalContextVersion
   );
   assert.equal(
     selectedBrief.context.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
   assert.equal(
     selectedBrief.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
   assert.deepEqual(
     selectedBrief.local_context.map(record => record.indicator_id),
@@ -124,15 +120,15 @@ test("Brief local-context provenance is exact, selection-bound, and serializable
   };
   assert.equal(
     serialized.context.local_context_id,
-    "local-context-wv-hrsa-acs-candidate-20260924T052332Z"
+    activeLocalContextVersion
   );
   assert.equal(
     serialized.context.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
   assert.equal(
     serialized.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeNationalVersion
   );
   assert.deepEqual(
     serialized.local_context.map(record => record.indicator_id),

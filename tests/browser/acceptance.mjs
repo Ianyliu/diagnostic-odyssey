@@ -3,7 +3,7 @@ import {prepareWorkspace, navigateWorkspace, setAppearance} from "./workspace-he
 import assert from "node:assert/strict";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { URL } from "node:url";
+import { activeReviewedArtifactPath, activeReviewedArtifactVersion } from "../../scripts/verify/active-reviewed-artifacts.mjs";
 const require = createRequire(process.env.PLAYWRIGHT_RUNNER ?? import.meta.url);
 const { chromium } = require("playwright");
 const axe = require("axe-core");
@@ -460,10 +460,7 @@ await check("appearance persistence and reduced motion opening", async () => {
 });
 
 await check("local context labels preserve native scores and exported uncertainty across responsive themes", async () => {
-  const reviewed = JSON.parse(await readFile(new URL(
-    "../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json",
-    import.meta.url,
-  ), "utf8"));
+  const reviewed = JSON.parse(await readFile(activeReviewedArtifactPath("wv_local_context"), "utf8"));
   const ids = ["wv.hrsa.primary-care.max-score", "wv.hrsa.mental-health.max-score", "wv.acs.uninsured_pct"];
   for (const width of [1440, 820, 360]) for (const theme of ["light", "dark"]) {
     const context = await browser.newContext({viewport: {width, height: 1000}, colorScheme: theme, reducedMotion: "reduce", acceptDownloads: true});
@@ -773,11 +770,12 @@ for (const theme of ["light", "dark"])
 
 // Deliberately corrupt only the browser response, never reviewed files on disk.
 // The minifier may quote the string with " or ` (Vite 8 emits template literals), so match either.
+const artifactVersionMarker = family => new RegExp(
+  `artifact_version:(["\`])${activeReviewedArtifactVersion(family).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`,
+);
 for (const [layer, marker] of Object.entries({
-  national:
-    /artifact_version:(["`])meps-2024-long-covid-candidate-20260926T011343Z\1/,
-  local:
-    /artifact_version:(["`])local-context-wv-hrsa-acs-candidate-20260924T052332Z\1/,
+  national: artifactVersionMarker("national_meps"),
+  local: artifactVersionMarker("wv_local_context"),
 }))
   await check(`rendered fail-closed artifact error: ${layer}`, async () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });

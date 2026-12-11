@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import { validateDataRequest, validateArtifactBundle, validateAcquisitionHintReference } from "../src/index.ts";
 
 const base={request_id:"test",target_question:"Question",pathway_step:"recognition-to-referral",fields_needed:["aggregate capacity"],likely_source_owner:"local steward",granularity_time_window:"program/month",rationale:"operational planning",feasibility_privacy_notes:"aggregate only"};
@@ -15,7 +16,7 @@ test("optional references reject missing/unknown fields, future versions and dig
   for(const key of Object.keys(reference)) {const copy={...reference} as Record<string,unknown>;delete copy[key];assert.ok(validateAcquisitionHintReference(copy).length,key);}
 });
 test("immutable ArtifactBundle validation still rejects malformed optional references and invalid base fields",()=>{
-  const bundle=JSON.parse(readFileSync(new URL("../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",import.meta.url),"utf8"));
+  const bundle=JSON.parse(readFileSync(activeReviewedArtifactPath("national_meps"),"utf8"));
   assert.deepEqual(validateArtifactBundle(bundle),[]);
   bundle.data_requests=[{...base,acquisition_hint:{hint_id:"unknown"}}];
   assert.ok(validateArtifactBundle(bundle).some(issue=>issue.path.includes("acquisition_hint")));

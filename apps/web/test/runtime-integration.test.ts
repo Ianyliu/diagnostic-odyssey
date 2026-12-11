@@ -38,19 +38,13 @@ import {
   PLANNING_DEFAULTS_LABEL
 } from "../src/data/planningScenarioDefaults.ts";
 import { readPilotSource } from "./helpers/pilotSource.ts";
+import {
+  activeReviewedArtifactPath,
+  activeReviewedArtifactVersion
+} from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 
-const reviewedArtifactPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",
-    import.meta.url
-  )
-);
-const reviewedLocalContextPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json",
-    import.meta.url
-  )
-);
+const reviewedArtifactPath = activeReviewedArtifactPath("national_meps");
+const reviewedLocalContextPath = activeReviewedArtifactPath("wv_local_context");
 
 const reviewedChecksumPath = fileURLToPath(
   new URL(
@@ -127,34 +121,34 @@ const reviewedEstimates = reviewedBundle.burden_domains.flatMap(
   domain => domain.measures
 );
 
-test("runtime analytical source points only to the exact reviewed national artifact", () => {
+test("runtime analytical source points only to the manifest-selected reviewed national artifact", () => {
   const source = readSource("../src/data/reviewedArtifact.ts");
   const vite = readSource("../vite.config.ts");
+  const active = activeReviewedArtifactVersion("national_meps");
 
+  assert.ok(source.includes(`artifacts/reviewed/${active}/bundle.json`));
   assert.match(
     source,
-    /artifacts\/reviewed\/meps-2024-long-covid-candidate-20260926T011343Z\/bundle\.json/
+    /REVIEWED_MEPS_ARTIFACT_VERSION: string =\s*\n?\s*activeReviewedArtifactVersion\("national_meps"\)/
   );
-  assert.match(
-    source,
-    /REVIEWED_MEPS_ARTIFACT_VERSION\s*=\s*\n?\s*"meps-2024-long-covid-candidate-20260926T011343Z"/
-  );
+  assert.equal(REVIEWED_MEPS_ARTIFACT_VERSION, active);
+  // Deliberate regression guard: rotating the national release is a reviewed decision,
+  // so it must also change this one expectation, not only the manifest.
+  assert.equal(active, "meps-2024-long-covid-candidate-20260926T011343Z");
+  assert.match(vite, /activeReviewedArtifactGate\(\)/);
   assert.doesNotMatch(source, /artifacts\/examples|fixture-2026-09-v1/);
   assert.doesNotMatch(vite, /artifacts\/examples/);
 });
 
-test("runtime local-context source points only to the exact reviewed WV artifact", () => {
+test("runtime local-context source points only to the manifest-selected reviewed WV artifact", () => {
   const source = readSource("../src/data/reviewedLocalContext.ts");
   const validation = readSource("../src/data/reviewedLocalContextValidation.ts");
+  const active = activeReviewedArtifactVersion("wv_local_context");
 
-  assert.match(
-    source,
-    /artifacts\/reviewed\/local-context-wv-hrsa-acs-candidate-20260924T052332Z\/local-context\.json/
-  );
-  assert.equal(
-    REVIEWED_WV_LOCAL_CONTEXT_ARTIFACT_VERSION,
-    "local-context-wv-hrsa-acs-candidate-20260924T052332Z"
-  );
+  assert.ok(source.includes(`artifacts/reviewed/${active}/local-context.json`));
+  assert.equal(REVIEWED_WV_LOCAL_CONTEXT_ARTIFACT_VERSION, active);
+  // Deliberate regression guard, as for the national release above.
+  assert.equal(active, "local-context-wv-hrsa-acs-candidate-20260924T052332Z");
   assert.equal(
     REVIEWED_WV_LOCAL_CONTEXT_DECLARED_NATIONAL_MEPS_ARTIFACT_VERSION,
     "meps-2024-long-covid-candidate-20260923T020607Z"
@@ -234,7 +228,7 @@ test("reviewed WV runtime layer contains exactly 34 reviewed state indicators", 
 test("reviewed national runtime bundle remains 21 estimates with no local-context mutation", () => {
   assert.equal(
     reviewedBundle.manifest.artifact_version,
-    "meps-2024-long-covid-candidate-20260926T011343Z"
+    activeReviewedArtifactVersion("national_meps")
   );
   assert.equal(REVIEWED_MEPS_ARTIFACT_VERSION, reviewedBundle.manifest.artifact_version);
   assert.equal(

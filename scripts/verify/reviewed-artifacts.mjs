@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ACTIVE_MANIFEST_PATH, SELECTION_SITES, verifyActiveReviewedArtifacts } from "./active-reviewed-artifacts.mjs";
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 
@@ -91,11 +92,14 @@ function main() {
   const root = resolve(here, "../..");
   const inventory = JSON.parse(readFileSync(join(here, "reviewed-artifacts.inventory.json"), "utf8"));
   const result = verifyReviewedArtifacts({ reviewedRoot: join(root, "artifacts/reviewed"), inventory });
-  if (!result.ok) {
-    for (const failure of result.failures) console.error(`FAIL: ${failure}`);
+  // The active-artifact manifest check is additive: it never replaces the inventory/hash checks above.
+  const active = verifyActiveReviewedArtifacts({ root, inventory });
+  if (!result.ok || !active.ok) {
+    for (const failure of [...result.failures, ...active.failures]) console.error(`FAIL: ${failure}`);
     process.exit(1);
   }
   console.log(`PASS: ${result.checkedFiles} files across ${result.checkedArtifacts} reviewed artifacts match the authoritative inventory`);
+  console.log(`PASS: ${SELECTION_SITES.length} runtime selection sites agree with ${ACTIVE_MANIFEST_PATH}`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

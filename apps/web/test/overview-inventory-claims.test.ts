@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 
 const readRepo = (relPath: string) =>
   readFileSync(new URL(`../../../${relPath}`, import.meta.url), "utf8");
 
 test("reviewed inventory counts and domains match public claims (SA-02)", () => {
   const bundle = JSON.parse(
-    readRepo("artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json")
+    readFileSync(activeReviewedArtifactPath("national_meps"), "utf8")
   ) as {
     burden_domains: Array<{ domain_id?: string; id?: string; measures: Array<unknown> }>;
   };
   const local = JSON.parse(
-    readRepo("artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json")
+    readFileSync(activeReviewedArtifactPath("wv_local_context"), "utf8")
   ) as {
     geography?: { geography_name?: string; geography_type?: string; county_fips?: string | null };
     indicators: Array<{

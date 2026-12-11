@@ -1,7 +1,28 @@
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { findSourceRoot, readGitSource, resolveBuildProvenance } from "./build/sourceProvenance";
+import { verifyActiveReviewedArtifacts } from "../../scripts/verify/active-reviewed-artifacts.mjs";
+
+/**
+ * Fail closed before bundling: every runtime import of a reviewed artifact must name the
+ * artifact selected in artifacts/active-reviewed-artifacts.json, and that artifact must be
+ * in the authoritative inventory and declare its own directory name as its version.
+ */
+function activeReviewedArtifactGate(): Plugin {
+  return {
+    name: "active-reviewed-artifact-gate",
+    buildStart() {
+      const result = verifyActiveReviewedArtifacts({
+        root: fileURLToPath(new URL("../..", import.meta.url))
+      });
+      if (!result.ok) {
+        this.error(`Active reviewed-artifact manifest check failed:\n${result.failures.join("\n")}`);
+      }
+    }
+  };
+}
 
 const CRITICAL_PRELOAD_FONTS = [
   "newsreader-latin-wght-normal",
@@ -50,7 +71,7 @@ const provenance = resolveBuildProvenance({
 });
 
 export default defineConfig({
-  plugins: [react(), stableWebfontLoading()],
+  plugins: [activeReviewedArtifactGate(), react(), stableWebfontLoading()],
   define: {
     __DO_BUILD_PROVENANCE__: JSON.stringify(provenance),
     // Build-time public boolean only; never expose server secrets or production inference.

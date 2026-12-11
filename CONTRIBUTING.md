@@ -34,7 +34,9 @@ networking denied (macOS `sandbox-exec`, Linux `unshare`) to prove it.
 4. `test:tools`: tests of repository tooling (reviewed-artifact verifier).
 5. `test:characterization`: exact-equivalence comparison with the recorded baseline (see below).
 6. `verify:artifacts`: reviewed artifacts against the authoritative inventory
-   (`scripts/verify/reviewed-artifacts.inventory.json`).
+   (`scripts/verify/reviewed-artifacts.inventory.json`), then every runtime selection of a
+   reviewed artifact against the active-artifact manifest (`artifacts/active-reviewed-artifacts.json`).
+   The web build runs the same manifest check before bundling.
 7. `verify:docs`: relative links and anchors in maintained Markdown (historical archives excluded).
 8. `build`: production Vite build.
 

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { activeReviewedArtifactPath } from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 import {
   assertValidArtifactBundle,
   type ArtifactBundle,
@@ -16,12 +17,7 @@ import {
 const readSource = (path: string) =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
-const reviewedArtifactPath = fileURLToPath(
-  new URL(
-    "../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json",
-    import.meta.url
-  )
-);
+const reviewedArtifactPath = activeReviewedArtifactPath("national_meps");
 const rawReviewed: unknown = JSON.parse(readFileSync(reviewedArtifactPath, "utf8"));
 assertValidArtifactBundle(rawReviewed);
 const reviewedBundle: ArtifactBundle = rawReviewed;

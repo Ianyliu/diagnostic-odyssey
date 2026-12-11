@@ -24,8 +24,13 @@ const { createSensitivityDataRequest, isDataRequestCurrentForScenario } = await 
 const { createLocalContextSelectionForArtifact, updateLocalContextSelection, resolveSelectedLocalContext, deriveBriefContextWithSelectedLocalContext } = await load("apps/web/src/data/localContextSelection.ts");
 const { withStaleSelectedDataRequestWarning } = await load("apps/web/src/data/briefDataRequestWarnings.ts");
 
-const bundle = json("artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json");
-const local = json("artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json");
+// Read the chosen checkout's own active-artifact manifest. For checkouts from before the
+// manifest existed, use the ids this script hard-coded until then (unchanged behavior).
+const active = existsSync(join(root, "artifacts/active-reviewed-artifacts.json"))
+  ? json("artifacts/active-reviewed-artifacts.json").families
+  : { national_meps: "meps-2024-long-covid-candidate-20260926T011343Z", wv_local_context: "local-context-wv-hrsa-acs-candidate-20260924T052332Z" };
+const bundle = json(`artifacts/reviewed/${active.national_meps}/bundle.json`);
+const local = json(`artifacts/reviewed/${active.wv_local_context}/local-context.json`);
 const estimates = bundle.burden_domains.flatMap(domain => domain.measures);
 assert.equal(estimates.length, 21);
 assert.equal(local.indicators.length, 34);

@@ -5,6 +5,7 @@ import {readFileSync} from "node:fs";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {handleReviewedGuidance} from "../api/ai-guidance.ts";
+import {activeReviewedArtifactPath} from "../../../scripts/verify/active-reviewed-artifacts.mjs";
 
 const here=dirname(fileURLToPath(import.meta.url));
 const token="operator-credential-that-is-long-enough-20261021";
@@ -12,8 +13,8 @@ const challengeSecret="dedicated-hmac-challenge-secret-distinct-20261123";
 const key="SENTINEL_GEMINI_API_KEY_NEVER_LEAK";
 const env={VERCEL_ENV:"preview",AI_PREVIEW_ENABLED:"on",AI_GUIDANCE_ENABLED:"on",AI_PREVIEW_TOKEN:token,
  AI_CHALLENGE_SECRET:challengeSecret,GEMINI_API_KEY:key,GEMINI_MODEL:"gemini-3.5-flash-lite"};
-const national=JSON.parse(readFileSync(resolve(here,"../../../artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json"),"utf8"));
-const local=JSON.parse(readFileSync(resolve(here,"../../../artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json"),"utf8"));
+const national=JSON.parse(readFileSync(activeReviewedArtifactPath("national_meps"),"utf8"));
+const local=JSON.parse(readFileSync(activeReviewedArtifactPath("wv_local_context"),"utf8"));
 const selected=()=>({schema_version:"do.gemini-reviewed.v1",
  national_artifact_version:national.manifest.artifact_version,
  local_artifact_version:local.manifest.artifact_version,
@@ -46,6 +47,8 @@ async function prepare(selection=selected(),provider=mock){
  return (JSON.parse(body) as {challenge:string}).challenge;
 }
 test("reviewed source hashes and exact reviewed promotions are pinned",()=>{
+ // Deliberate byte pins of the releases embedded in api/ai-guidance.ts (which cannot read the
+ // active-artifact manifest); verify:artifacts separately checks the embedded bytes match it.
  const map:ReadonlyArray<readonly [string,string]>=[
   ["meps-2024-long-covid-candidate-20260926T011343Z/bundle.json","5b32bfb3288a28ce0a57de4d0c3ec75fe1d83c0f19ad481e687b70af4a91eca0"],
   ["local-context-wv-hrsa-acs-candidate-20260924T052332Z/local-context.json","82e3cc5d5c6bd1d084fddb47b36ca08df76be19ab2a641dbba50b8c59c467bc4"]

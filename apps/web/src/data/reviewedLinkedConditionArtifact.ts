@@ -1,7 +1,11 @@
 import {
   assertValidReviewedLinkedConditionPackage
 } from "@diagnostic-odyssey/contracts";
+import { activeReviewedArtifactVersion } from "./activeReviewedArtifacts.ts";
 
+// These paths and the literal pin below must name the linked_condition artifact in
+// artifacts/active-reviewed-artifacts.json; the literal stays because the type and the
+// contract (reviewedLinkedConditionArtifactVersion) bind the product policy to one package.
 import candidateFileJson from "../../../../artifacts/reviewed/meps-2024-linked-condition-service-use-reviewed-20260929-v1/linked-condition-candidate-estimates.json" with { type: "json" };
 import reviewedDiagnosticsJson from "../../../../artifacts/reviewed/meps-2024-linked-condition-service-use-reviewed-20260929-v1/reviewed-diagnostics.json" with { type: "json" };
 import sourceMetadataJson from "../../../../artifacts/reviewed/meps-2024-linked-condition-service-use-reviewed-20260929-v1/source-metadata.json" with { type: "json" };
@@ -114,6 +118,9 @@ export function selectReviewedLinkedConditionSecondaryEvidence(
   const candidateFile = record(input.candidateFile, "candidate file");
   const sourceMetadata = record(input.sourceMetadata, "source metadata");
 
+  if (activeReviewedArtifactVersion("linked_condition") !== ACTIVE_REVIEWED_LINKED_CONDITION_ARTIFACT_VERSION) {
+    throw new Error("Invalid linked-condition runtime selection: the active-artifact manifest selects a different package");
+  }
   if (reviewManifest.artifact_version !== ACTIVE_REVIEWED_LINKED_CONDITION_ARTIFACT_VERSION) {
     throw new Error("Invalid linked-condition runtime selection: reviewed artifact version is not the active pin");
   }
