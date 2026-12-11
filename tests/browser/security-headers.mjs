@@ -58,6 +58,21 @@ await check("hashed bundle JavaScript and CSS are protected",async()=>{
  }
  return assets;
 });
+// Only a real Vercel deployment applies the filesystem-then-rewrite order; the local proxy cannot attest it.
+if(mode.startsWith("actual")){
+ await check("missing hashed asset is a 404 with security headers, while deep links keep the SPA shell",async()=>{
+   const missing=await fetch(base+"/assets/__acceptance_missing_asset__.js",{redirect:"manual"});
+   assert.equal(missing.status,404,"a missing build asset must not be served as the HTML shell");
+   assert.doesNotMatch(missing.headers.get("content-type")??"",/text\/html/i);
+   assert.equal(missing.headers.get("x-content-type-options"),"nosniff");
+   assert.equal(missing.headers.get("content-security-policy"),csp);
+   const deep=await fetch(base+"/no-such-route/deep",{redirect:"manual"});
+   assert.equal(deep.status,200);
+   assert.match(deep.headers.get("content-type")??"",/text\/html/i);
+   assert.match(await deep.text(),/<script src="\/theme-init\.js"><\/script>/);
+   return {missing:missing.status,missingType:missing.headers.get("content-type"),deep:deep.status};
+ });
+}
 const browser=await chromium.launch(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME,headless:true}:{channel:"chrome",headless:true});
 for(const [theme,width] of [["light",390],["dark",1440]]){
  for(const path of ["/","/burden","/pilot","/brief"]){
