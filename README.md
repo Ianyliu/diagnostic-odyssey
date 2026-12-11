@@ -1,364 +1,259 @@
 <div align="center">
 
-<img src="apps/web/public/diagnostic-odyssey-horizontal.png" alt="Diagnostic Odyssey — Evidence & Pilot Strategy Workspace" width="420" />
+<img src="apps/web/public/diagnostic-odyssey-horizontal.png" alt="Diagnostic Odyssey" width="420" />
 
 # Diagnostic Odyssey
 
 ### See the burden. Find the leverage.
 
-<p>
-  <strong>Make hidden diagnostic burden visible. Turn reviewed evidence into a defensible plan.</strong><br>
-  Decision intelligence for health-care burden and cost. <strong>Edition 01</strong> is a statistically grounded workspace for Long COVID service planning; the same evidence architecture is designed to extend to other conditions, geographies, and cost lenses.
-</p>
+**Decision intelligence for the burden of invisible illness.**
 
-<p>
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#design--brand-strategic-atlas">Design &amp; brand</a> ·
-  <a href="#the-workflow">The workflow</a> ·
-  <a href="#planning-intelligence--strategy-ai-studio">Strategy AI Studio</a> ·
-  <a href="#scientific-guardrails">Scientific guardrails</a> ·
-  <a href="docs/architecture.md">Architecture</a>
-</p>
+Turn reviewed health data into a defensible decision: understand the burden, assess local implementation conditions, stress-test a pilot, and communicate what to do next.
 
-<br>
+**First Place · 2026 TOPx HHS Tech Sprint for AI and Invisible Illness — Cost of Illness track**  
+[Competition announcement](https://www.hhs.gov/press-room/hhs-awards-3-million-topx-ai-prizes-lyme-disease-invisible-illnesses.html) · [Winner coverage](https://www.lymedisease.org/topx-winners/)
 
-![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-101B32?style=for-the-badge&logo=node.js&logoColor=white)
-![React + TypeScript](https://img.shields.io/badge/React%20%2B%20TypeScript-3157D5?style=for-the-badge&logo=react&logoColor=white)
-![R pipeline](https://img.shields.io/badge/analysis-R-2457A6?style=for-the-badge&logo=r&logoColor=white)
-![Public AI boundary](https://img.shields.io/badge/public%20build-zero%20live%20AI-7154D8?style=for-the-badge)
+[**Explore the live workspace**](https://diagnostic-odyssey-psi.vercel.app/) · [The workflow](#the-workflow) · [Scientific guardrails](#scientific-guardrails) · [Quick start](#quick-start) · [Documentation](docs/README.md)
 
-</div>
+![React and TypeScript](https://img.shields.io/badge/React%20%2B%20TypeScript-3157D5?style=flat)
+![Node.js 22+](https://img.shields.io/badge/Node.js-22%2B-101B32?style=flat)
+![Survey analysis in R](https://img.shields.io/badge/analysis-R-2457A6?style=flat)
+![Public AI boundary](https://img.shields.io/badge/public%20build-no%20live%20inference-7154D8?style=flat)
 
-<br>
+![Diagnostic Odyssey Strategic Atlas Edition 01 share artwork](apps/web/public/og-image.png)
 
-> [!IMPORTANT]
-> **Current evidence (Edition 01):** **21** reviewed national 2024 MEPS Long COVID estimates across 3 populated domains (13 economic/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing) · **34** reviewed West Virginia state-level HRSA + ACS indicators (no county-level data) · **2** descriptive Typical Ranges · **1** specialized documentation-linked secondary indicator (`Candidate A`, kept strictly separate on `/burden/medical`). These are separate evidence layers: local context never rescales national burden, and Typical Ranges are not intervention-effect estimates.
-
-<div align="center">
-
-![Diagnostic Odyssey — Strategic Atlas Edition 01 preview: Long COVID goes beyond the bill](apps/web/public/og-image.png)
-
-<p><sub>Strategic Atlas Edition 01 share card rendered deterministically from <a href="scripts/og/render-og-image.mjs">scripts/og/render-og-image.mjs</a>. Historical pre-consolidation screenshots remain archived under <a href="docs/audit-2026-10-16/README.md">docs/audit-2026-10-16</a>.</sub></p>
+<sub>Strategic Atlas Edition 01 share artwork, not a live application screenshot. Competition recognition does not imply federal endorsement or clinical validation.</sub>
 
 </div>
 
 ## Why this exists
 
-Health systems rarely lack data about what illness costs; they lack a defensible path from that data to a decision. Diagnostic Odyssey is built as a platform for that path. Each **edition** pairs one condition's reviewed burden evidence with local context and explicit planning assumptions. Edition 01 (Long COVID · U.S. national & West Virginia) is the only live edition. Planned editions (ME/CFS, additional states and counties, a payer and source-of-payment lens, complex chronic care pathways) are listed in the in-app **Coverage & Roadmap** drawer with their scope and limits, and load no data until an independent review releases it.
+For complex chronic conditions, the economic and human burden may be fragmented across national surveys, healthcare access indicators and local service records. Knowing the burden alone does not tell a planner where a service intervention is feasible, what it would require, or which information is missing.
 
-Complex-condition planning often fails at the handoff between evidence and action. Diagnostic Odyssey keeps those layers visible and separate:
-
-| Evidence layer | Planning question |
-| --- | --- |
-| **Observed burden** | What does the reviewed national evidence say? |
-| **Local context** | What implementation conditions are visible in the selected geography? |
-| **Scenario assumptions** | What would a bounded pilot require under explicit assumptions? |
-| **Operational requests** | What information would make the next decision stronger? |
-| **Planning brief** | What can an analyst responsibly carry forward? |
-
-The product is designed to help a team move from **“how large is the problem?”** to **“what could we test next?”** without turning assumptions into facts.
-
-## Design & brand (Strategic Atlas)
-
-The workspace uses the consolidated **Strategic Atlas** design system across light, dark, and print media:
-
-- **Brand identity:** An astrolabe vector mark ([`diagnostic-odyssey-mark.svg`](apps/web/public/diagnostic-odyssey-mark.svg), [`diagnostic-odyssey-icon.png`](apps/web/public/diagnostic-odyssey-icon.png)) paired with the [`diagnostic-odyssey-horizontal.png`](apps/web/public/diagnostic-odyssey-horizontal.png) lockup and deterministic non-numeric [`og-image.png`](apps/web/public/og-image.png).
-- **Cool-neutral & cobalt/violet palette:** Light porcelain canvas (`#F5F7FC`) and midnight navy ink (`#101B32`) paired with cobalt primary actions (`#3157D5`), evidence blue (`#2457A6`), and iris violet journey/assumption accents (`#7154D8`), plus an obsidian dark mode (`#0B1119` canvas, `#131C27` surface, `#91AAFF` accent, `#B8A5FF` journey/focus). Warm earth tones, terracotta, sage, teal, and dark green are excluded; green (`#0B6E38` light / `#4ADE80` dark / `#1ED760` dot) is reserved narrowly for positive statuses.
-- **Self-hosted editorial typography:** `Newsreader Variable` for display headlines, `Plus Jakarta Sans Variable` for body copy and controls, and `IBM Plex Mono` for data/kickers with global `tabular-nums` and zero external font requests under strict CSP ([`vercel.json`](apps/web/vercel.json), [`theme-init.js`](apps/web/public/theme-init.js)).
-- **7-role semantic grammar ("Grammar of Honesty"):** Reviewed evidence (solid evidence blue), local access context (slate-blue double-line border), pilot assumptions (45° diagonal hatching in iris violet), information gaps / optional data requests (dashed neutral border), warnings (plum), errors / capacity gaps (rose + hatching), and Strategy AI Studio (indigo dotted pill) always pair color with explicit labels and WCAG 2.1 AA contrast.
-- **Six-chapter *Atlas Unfolded* landing & Edition 01 shell:** Opens with the porcelain *Care Horizon* artwork, sticky *Evidence Architecture* strata, inset Midnight Navy *From data to action* cartographic pathway, separated National/West Virginia lenses, live deterministic *Strategy Sandbox*, governed AI handoff preview, Planning Brief finale, and the header **Edition 01** Coverage & Roadmap drawer.
-- **Stage bar & platform framing:** Every workspace route carries one slim bar under the header. On the left it lists everything that belongs to the current stage (the domain ledgers, *Evidence limits* and *Synthesis* under Burden; the county map preview under Local context; the sections of Strategy Lab; *Strategy AI* beside the Brief). On the right, one *Scope* disclosure holds the edition, national evidence, local context and applied scenario, the *Session only · not saved* note and the coverage roadmap. The header itself keeps only the four stages, *Data requests*, search and appearance; the landing page leads with the platform promise, names Long COVID as the live edition, and closes Chapter V with a *One method, many editions* roadmap whose planned cards state "No data loaded".
-- **Token scales:** Shape, spacing, type, elevation and motion scales live with the colour roles in [`packages/ui/src/styles.css`](packages/ui/src/styles.css); status pills and the Scope disclosure pair each colour role with a matching glyph (solid, ring, hatch, dashed).
-
-See the complete specification in [Design and motion](docs/design-and-motion.md).
+Diagnostic Odyssey connects those questions without confusing them. It is a research-grounded decision workspace for public-health analysts, healthcare planners and research teams—not an individual diagnostic or treatment tool. **Edition 01 focuses on Long COVID**, using national U.S. evidence and West Virginia implementation context. The same architecture is designed to support future reviewed condition, geography and cost-of-illness editions.
 
 ## At a glance
 
-<table>
-<tr>
-<td width="50%" valign="top">
+> [!IMPORTANT]
+> **Current evidence:** 21 reviewed national 2024 MEPS estimates across three populated domains (13 economic/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing) · **34** reviewed West Virginia state-level HRSA + ACS indicators (no county-level data) · 2 descriptive Typical Ranges · 1 specialized documentation-linked secondary indicator (Candidate A, separate from the primary burden ledger).
 
 ### Evidence you can inspect
 
-- Reviewed national MEPS burden estimates across `Focus` and `Overview` modes
-- Comparable confidence intervals and descriptive Typical Ranges where universes permit
-- Filterable 34-indicator statewide West Virginia HRSA + 2024 ACS constraint matrix with split provenance inspector and `DetailDrawer`
-- Explicit release, admissibility, and Edition 01 coverage-roadmap states
-- Provenance-aware planning artifacts and detached JSON/print metadata
+| Evidence layer | What it supports | What it does not support |
+| --- | --- | --- |
+| National MEPS HC-256 | Survey-weighted spending, utilization, administrative time and distress for the operational-current Long COVID cohort, ages 18–64 | Long COVID-attributable or delay-attributable costs |
+| West Virginia HRSA + ACS | Statewide access, shortage and implementation context | Local disease prevalence, local disease costs or county-level reviewed context |
+| Typical Ranges and linked-condition indicator | Descriptive distribution context and a narrowly scoped secondary measure | Intervention effects or a synthetic average patient |
 
-</td>
-<td width="50%" valign="top">
+The application retains the published unit, uncertainty, universe and source identity rather than combining different kinds of burden into a composite score.
 
 ### Decisions you can stress-test
 
-- Landing *Strategy Sandbox* and `03 Strategy Lab` presets (*Focused Clinic Pilot*, *Regional Navigation Program*, *High-Demand Stress Test*)
-- Synchronized sliders, parameter bounds, deterministic *Compare Strategies* table, and rule-based Decision Inspector
-- One-way sensitivity explorer with a deterministic *Capacity sufficiency threshold* curve
-- Structured data-request handoff with **Known / Assumed / Unknown** framing
-- `Known · Assumed · Unknown` Planning Brief executive memo, canonical JSON export, and browser print / save-PDF
-
-</td>
-</tr>
-</table>
+- Compare bounded pilot assumptions, reach, capacity and modeled program-resource requirements.
+- Identify the operational information needed to reduce uncertainty.
+- Prepare a source-traceable decision brief, compare saved scenario versions and present the current Brief to stakeholders.
 
 ## The workflow
 
-```text
-┌──────────┐     ┌───────────┐     ┌──────────────────┐     ┌──────────────────┐     ┌───────────────────┐
-│ Overview │ ──▶ │ 01 Burden │ ──▶ │ 02 Local context │ ──▶ │ 03 Strategy Lab  │ ──▶ │ 04 Planning Brief │
-└──────────┘     └─────┬─────┘     └──────────────────┘     └────────┬─────────┘     └─────────┬─────────┘
-                       │                                             │                           │
-                       ▼                                             ┆ (optional)                ▼
-                 ┌───────────┐                               ┌───────────────┐          ┌────────────────────┐
-                 │ Evidence  │                               │ Data requests │ ────────▶│ Strategy AI Studio │
-                 │  limits   │                               └───────────────┘          │ (optional/manual)  │
-                 └───────────┘                                                          └────────────────────┘
-```
+| Step | Question | Output |
+| --- | --- | --- |
+| **01 · Burden** | What does reviewed national evidence show? | Evidence ledger with uncertainty, source timing and limitations |
+| **02 · Local context** | What local conditions affect implementation? | Selected statewide context and explicit information gaps |
+| **03 · Strategy Lab** | What would a bounded pilot require? | Deterministic scenario, sensitivity analysis and saved comparisons |
+| **Data requests** (optional companion) | What should we learn before deciding? | Structured operational questions, potential owners and aggregate collection guidance |
+| **04 · Planning Brief** | What can we responsibly carry forward? | Known / Assumed / Unknown executive memo, JSON record and print/PDF |
 
 ### Working vertical slice
 
-**01 Burden → 02 Local context → 03 Strategy Lab → 04 Planning Brief** (with optional **Data requests**)
+Start with the reviewed evidence, select an implementation constraint, then explore a Strategy Lab preset or set the eight planning assumptions. Test sensitivity and capacity sufficiency, create a data request from the relevant uncertainty, and assemble the Planning Brief.
 
-1. **01 Burden** — inspect domains (economic/healthcare, administrative time, mental/human; Work & Function stays explicitly missing), native units, release state, and reviewed intervals in `Focus` or `Overview` mode with a split/drawer provenance inspector.
-2. **02 Local context** — review the 34 statewide West Virginia HRSA and ACS indicators (no county-level data), filter by category, attach an indicator to Strategy Lab, or include records in the Brief.
-3. **03 Strategy Lab** — choose a preset or set eight planning assumptions, review container-queried decision visuals and the rule-based Decision Inspector, compare scenarios deterministically in *Compare Strategies*, and run one-way sensitivity plus the capacity sufficiency threshold curve.
-4. **Data requests (optional companion)** — turn sensitivity or capacity gaps into a structured request; new requests start included for the Brief (deselectable before export) and export only when current for the applied scenario.
-5. **04 Planning Brief** — review the **Known · Assumed · Unknown** executive memo, assembled full report, optional deterministic *Planning Insights*, and export the canonical JSON companion or a print/PDF.
+The scenario calculations test assumptions; they do not estimate an intervention effect. The full sensitivity series remains in Strategy Lab. Selected current data requests can carry the decision question into the Brief. Saved scenarios enter the Brief by explicit restoration; a side-by-side comparison itself is not exported.
 
-Sensitivity testing and scenario comparison are deterministic assumption testing, not evidence-derived effect estimation. The full sensitivity results stay in Strategy Lab; a selected, current data request can carry the associated question into the Brief and its exports.
+## What is working
 
-The national, statewide and Brief views state when each reviewed source was observed, released and retrieved. MEPS and ACS figures keep their published vintages; HRSA snapshots carry an observation date and are marked stale once that date has passed.
+| Capability | Status and boundary |
+| --- | --- |
+| Evidence ledgers, uncertainty lens and provenance lineage | Reviewed national and statewide records; source dates, intervals and limitations remain visible |
+| Evidence coverage matrix and payer lens | Show evidence coverage and the reviewed nested out-of-pocket component; no full payer/source-of-payment decomposition |
+| Scenario planning and saved versions | Explicit save, rename, duplicate, delete, restore and compare two or three versions with their saved assumptions and evidence-release basis; tab-local by default, device-local only by opt-in |
+| Decision Inspector, sensitivity and capacity threshold | Deterministic arithmetic and rule-based interpretation, not predictions, rankings or savings |
+| Data requests and Planning Brief | Explicit selection, stale-request handling, traceable executive memo, JSON archival companion and browser print/PDF |
+| Present (boardroom mode) | Full-screen view of the current Brief with keyboard navigation; adds no data or claim and is not a separate export ([specification](docs/specs/boardroom-mode.md)) |
+| Evidence synthesis workbench | Exploratory fixed/random-effects meta-analysis of analyst-entered results; not a systematic review, not admitted to the Brief or any export |
+| County map preview | Unreviewed CDC PLACES candidate context for West Virginia, with spatial association analysis; not Long COVID data and excluded from the Brief, AI handoff and exports |
+| Strategy AI Studio | Deterministic insights, user-operated AI handoff and illustrative exploration; protected on-site inference is Preview-only |
+
+Most workspace state is session-only. Only explicitly saved scenarios may be kept on the device; no account-based synchronization is provided. JSON export archives the Brief and cannot restore a workspace session.
+
+See [Capability status](docs/capability-status.md) for the complete distinction between production, exploratory, candidate, illustrative and Preview-only features.
+
+## Scientific guardrails
+
+The platform is designed to make evidence boundaries inspectable, not hide uncertainty behind a score.
+
+- **Gross burden is not attributable burden.** National all-cause expenditures are not costs caused by Long COVID or diagnostic delay.
+- **National evidence is not local prevalence or cost.** West Virginia context never rescales the national MEPS estimates.
+- **Missing, suppressed and unreleased are not zero.** Only eligible reviewed records may enter analytical exports.
+- **Assumptions are not effects.** Deterministic scenarios are not forecasts, and resource requirements are not savings or ROI.
+- **Screening scores are not diagnoses.** K6 and PHQ-2 retain their survey interpretation.
+- **Data requests are not observed evidence.** They identify questions, not confirmed data availability, clinical claims or operational costs.
+- **AI cannot admit evidence or change arithmetic.** Human review and explicit release gates control every analytical promotion.
+
+Read the full [scientific guardrails](docs/scientific-guardrails.md) and [analytical release workflow](docs/analytical-release-workflow.md).
 
 ## Planning intelligence & Strategy AI Studio
 
-Diagnostic Odyssey separates deterministic summaries, user-operated prompt handoffs, illustrative exploratory views, and isolated Preview-only Gemini operator testing across the same canonical `PlanningBrief`:
+The Planning Brief is the canonical handoff. Optional intelligence tools help analysts examine it without transferring scientific authority to a model.
 
 | Surface | Implemented behavior | Boundary |
 | --- | --- | --- |
-| **Planning Insights** | Deterministic summaries of the current Brief, readiness, gaps, and traceable planning implications; opt-in print summary | No model inference, forecasts, or causal estimates |
-| **Prompt Studio & Analyze with AI** | Six analysis goals with complete v1 and opt-in concise goal-focused Markdown previews plus canonical JSON companion download (`Analyze with AI` modal on Brief or inline in Strategy AI Studio); changed inputs require explicit regeneration | User-operated handoff only; public builds call no provider and consume no tokens |
-| **Illustrative exploration** | Four non-admitted interactive lenses inside **Strategy AI Studio** (`/advisor`, `/concept/future-ai`): explain a Brief, explore interventions, identify gaps, and compare strategies | Illustrative, scientifically unadmitted content; never admits evidence or mutates analyst state |
-| **Authenticated preview guidance** | Protected `VERCEL_ENV=preview` operator lane (`POST /api/ai-guidance`) using bearer token, signed HMAC challenge (`AI_CHALLENGE_SECRET`), same-origin `Origin`, and Redis/KV rate & replay guards | Available only on authenticated Vercel Previews when enabled; returns `404` in public production (`/api/ai-preview` is permanently retired `404`) |
-
-When Strategy AI Studio is enabled in the build, visitors can toggle **Show Strategy AI Studio** on the Planning Brief or select **Hide studio** inside the studio (preserving analyst state) and access it via *Strategy AI* in the bar under the header on the Planning Brief, search (`Ctrl/⌘ K`), or `/advisor` (`/concept/future-ai`).
+| Planning Insights | Deterministic summaries, gaps and traceable planning implications | No model inference or effect estimation |
+| Prompt Studio / Analyze with AI | Six analysis goals, frozen Markdown prompt and canonical JSON companion, with explicit regeneration after changes | Analyst-operated copy/download; public builds call no provider |
+| Illustrative exploration | Four clearly labeled exploratory lenses inside Strategy AI Studio | Unadmitted illustrations; never modify analyst state |
+| Authenticated Preview guidance | Server-owned reviewed artifact selection, signed challenges and bounded Gemini guidance | Protected, explicitly enabled Vercel Preview only; unavailable in public production |
 
 ### Build-time availability
 
-Optional public surfaces are enabled unless their build flag is set to `off`. On-site Gemini preview guidance never ships in production builds (`VERCEL_ENV=preview` is required alongside `AI_PREVIEW_ENABLED=on` and `AI_GUIDANCE_ENABLED=on`).
-
-| Build variable | Unset / `on` | `off` |
+| Public build switch | Unset / `on` | `off` |
 | --- | --- | --- |
-| `VITE_PLANNING_INSIGHTS_PREVIEW` | Deterministic Insights and opt-in print summary | Insights hidden |
-| `VITE_FUTURE_AI_EXPERIENCE_DEMO` | Strategy AI Studio routes (`/advisor`, `/concept/future-ai`) and visitor controls | Studio chunk excluded; routes return to Brief |
+| `VITE_PLANNING_INSIGHTS_PREVIEW` | Deterministic insights and optional print summary | Insights hidden |
+| `VITE_FUTURE_AI_EXPERIENCE_DEMO` | Strategy AI Studio and visitor controls | Studio chunk excluded; routes return to Brief |
 
 ```bash
-# Example: build only the core workflow and modal Analyze with AI handoff
+# Core workspace and modal manual handoff only
 VITE_PLANNING_INSIGHTS_PREVIEW=off VITE_FUTURE_AI_EXPERIENCE_DEMO=off npm run build
 ```
 
-These `VITE_*` flags are public build-time switches baked into static assets; they are not secrets. See [Gemini preview setup](docs/gemini-preview-setup.md) and [Stage 2 Preview operator acceptance](docs/operations/stage2-gemini-reviewed-preview.md) for the Preview-only server configuration.
+The `VITE_*` switches are public build-time configuration, never secrets.
+
+## AI boundary
+
+Public production builds contain **zero embedded AI inference**, provider calls, API keys or token consumption. Prompt Studio prepares a user-operated handoff locally; analysts decide whether to transfer it.
+
+The on-site `POST /api/ai-guidance` route requires protected `VERCEL_ENV=preview`, explicit Preview flags, operator credentials, signed challenges, same-origin validation and durable Redis/KV rate/replay controls. It accepts only bounded reviewed-artifact selections and returns validated, pending-only guidance. It is disabled in public production (`404`), and the legacy `/api/ai-preview` route is permanently retired (`404`). No patient-level data, arbitrary uploaded records, source admission or model-authored scenario arithmetic is supported.
+
+See [Gemini Preview setup](docs/gemini-preview-setup.md), [operator acceptance](docs/operations/stage2-gemini-reviewed-preview.md) and [Security](SECURITY.md).
+
+## What is intentionally incomplete
+
+Edition 01 does not claim coverage beyond reviewed evidence. Among the deliberately gated or incomplete capabilities are:
+
+- Work/function burden estimates, adjusted spending comparator and full payer decomposition.
+- Reviewed county-level context, additional state releases, and CMS local-context ingestion.
+- Comparable reviewed annual Long COVID evidence beyond 2024. The [multi-year comparability review](docs/methods/meps-multi-year-comparability.md) is a methods investigation, not released annual estimates or an authorized trend display.
+- Reviewed external literature admission, evidence-backed intervention parameters and ME/CFS analytical estimates.
+- Saved-scenario comparison export, cross-device synchronization and publication-grade tagged accessible PDFs.
+- Public live inference, autonomous literature retrieval and broader real-world usability and accessibility validation.
+
+Exploratory analyses and illustrative fixtures remain separate from promoted runtime evidence. The checked-in `artifacts/examples/fixture-2026-09-v1/` fixture cannot enter analytical exports.
 
 ## Quick start
 
 ### Run locally
 
-**Runtime:** Node.js **22.23.3** (pinned in [`.nvmrc`](.nvmrc)) is the tested development/CI baseline (`engines` permits `>=22`). R and Python are not needed to view the app.
+The tested development/CI baseline is Node.js 22.23.3 (pinned in [`.nvmrc`](.nvmrc); the package engine permits Node 22+). The current web stack uses React 19, Vite 8 and TypeScript 5.9. R and Python are not required to view the app.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually [`http://localhost:5173`](http://localhost:5173). The app loads the promoted reviewed national MEPS artifact and the reviewed West Virginia context artifact as separate runtime layers. The checked-in illustrative fixture is for development and test coverage only.
+Open the Vite URL printed in your terminal, normally [http://localhost:5173](http://localhost:5173). The app loads the checked-in reviewed national and West Virginia artifacts as distinct evidence layers; it does not need raw survey microdata to run.
 
 ### Run the checks
 
-The full unit suite includes Python-backed JSON Schema agreement tests. Install Python 3 and activate a virtual environment so `python3` resolves to it. Test commands never install packages themselves; the pinned dependency lives in [`requirements-test.txt`](requirements-test.txt):
+Install the pinned Python test dependency in an active virtual environment for schema-agreement tests:
 
 ```bash
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements-test.txt
+
+npm run check
+npm run check:full
 ```
 
-```bash
-npm run check        # fast local gate (see below)
-npm run check:full   # adds Python unit tests, synthetic R tests and repeated-build byte stability
-```
+`npm run check` covers typechecking, lint, workspace and tooling tests, scientific/API characterization, reviewed-artifact verification, documentation links and production build. `check:full` additionally runs Python and synthetic R tests and repeated-build byte stability. Browser acceptance, offline verification and the Vercel function build check are separate.
 
-`npm run check` runs `typecheck` (all workspaces, the `apps/web` browser/server/test projects, and repository tooling), `lint` (zero warnings), `test` (all workspace unit tests), `test:tools`, `test:characterization` (exact equivalence with the recorded pre-refactor baseline), `verify:artifacts` (reviewed artifacts against an explicit checksum inventory), `verify:docs` (relative links and anchors in maintained docs) and `build`. `check:full` additionally runs `test:py`, `test:r` (needs R with `haven`, `jsonlite`, `survey`, `testthat`) and `verify:build`. Browser suites, the offline Vercel build check (`scripts/verify/vercel-function-build.sh`) and `npm run test:offline` (suite with outbound networking denied) are separate; see [Contributing](CONTRIBUTING.md#what-npm-run-check-covers) and [Testing](docs/testing.md). `npm run test:coverage` is informational only.
-
-The individual commands are `npm run typecheck`, `npm test`, `npm run lint` and `npm run build`. Together with the above they cover TypeScript, the complete unit suite (including WCAG 2.1 AA token contrast, Strategic Atlas layout/inventory, and CSP header contracts), ESLint, and the production Vite build (which runs `prebuild` to verify/regenerate `apps/web/public/og-image.png`). Schema subprocesses have a 15-second bound and report executable, timeout, exit, and stderr diagnostics; a missing Python dependency is a failure, not a skipped test. Browser acceptance is separate: see [testing instructions](docs/testing.md) and [browser tests](tests/browser/README.md).
+See [Contributing](CONTRIBUTING.md#what-npm-run-check-covers), [Testing](docs/testing.md), and [browser suites](tests/browser/README.md) for prerequisites and exact commands.
 
 ### Use the dev container
 
-The optional VS Code dev container includes Node 22, R, analytical system libraries, recommended extensions, and port `5173` forwarding.
-
-1. Install Docker and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
-2. Open the repository in VS Code.
-3. Run **Dev Containers: Reopen in Container** from the Command Palette.
-4. Run `npm run dev` in the container terminal.
-
-The container is a convenience, not a requirement. Raw research data remains local and is never included in the image or committed to Git.
+The optional VS Code dev container provides Node 22, R, analytical libraries and port 5173 forwarding. Install Docker and the [Dev Containers extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers), reopen the repository in the container, and run `npm run dev`. Raw data stays local.
 
 ## Analytical pipeline
 
-The offline MEPS pipeline requires R, the `haven`, `jsonlite`, `survey` and `testthat` packages, and official AHRQ data. Synthetic tests need no microdata:
+The offline R pipeline uses official AHRQ MEPS data and survey-aware cohort construction, weights, variance estimation and release diagnostics. Synthetic tests require no respondent-level data:
 
 ```bash
 Rscript analysis/r/install_dependencies.R
 Rscript analysis/r/tests/run_tests.R
 ```
 
-To generate a **preliminary** candidate locally:
+Generate a **preliminary** candidate locally only after reading the [data instructions](data/README.md), [source manifest](data/manifests/sources.json) and [MEPS methods](docs/methods/meps-2024-long-covid.md):
 
 ```bash
-Rscript analysis/r/install_dependencies.R
 Rscript analysis/r/meps/run_meps_2024.R --download
 ```
 
-Before running it, read [Data and working agreements](#data-and-working-agreements), [data/README.md](data/README.md), and [the source manifest](data/manifests/sources.json).
+The manual `MEPS 2024 Long COVID Candidate` GitHub Actions workflow can also produce aggregate review files. Neither pathway changes runtime evidence. If automatic download is unavailable, use the documented official HC-256 Stata ZIP at `data/raw/meps/2024/meps_hc256_2024_stata.zip` and run without `--download`.
 
-For maintenance or future regeneration, use the manual GitHub Actions workflow:
+Runtime selection is declared in [the active reviewed-artifact manifest](artifacts/active-reviewed-artifacts.json). Loaders, CI, registered selection sites and embedded AI evidence are checked for consistency with that selection. The separate authoritative inventory/hash verifier remains in force; a manifest edit is **not** authorization to promote a new artifact.
 
-`Actions → MEPS 2024 Long COVID Candidate → Run workflow`
+## Design & brand (Strategic Atlas)
 
-The workflow generates a **preliminary** candidate and uploads aggregate review files. It does not commit the candidate or change runtime artifact selection. If automatic download is unavailable, place the official HC-256 Stata ZIP at `data/raw/meps/2024/meps_hc256_2024_stata.zip` and run without `--download`.
+Strategic Atlas uses an astrolabe identity, cool cobalt/violet accents, editorial typography and a semantic visual grammar that distinguishes reviewed evidence, local context, assumptions, information gaps and warnings. Light, dark and print presentations use the shared UI tokens; fonts are self-hosted and status meaning is never conveyed by color alone.
 
-## What is working
-
-- Reviewed national 2024 MEPS HC-256 Long COVID artifact with **21 `reviewed_released` estimates** across 3 populated domains (13 economic/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing) and **2** descriptive Typical Ranges.
-- Survey-aware MEPS analysis with reviewed variable maps, cohort construction, weight-specific survey designs, candidate generation, methods review, and promotion gates.
-- Reviewed West Virginia **state-level** HRSA + 2024 ACS implementation context (**34** indicators) with fail-closed runtime validation and specialized linked-condition `Candidate A` presentation on `/burden/medical`.
-- Consolidated **Strategic Atlas (Edition 01)** React + TypeScript + Vite shell: astrolabe brand marks, cool porcelain/obsidian & cobalt/violet token system, self-hosted fonts (`Newsreader Variable`, `Plus Jakarta Sans Variable`, `IBM Plex Mono`), strict CSP (`apps/web/vercel.json` + `/theme-init.js`), and WCAG 2.1 AA contrast tests.
-- Six-chapter *Atlas Unfolded* landing experience (`Care Horizon`, sticky *Evidence Architecture* strata, sweeping 1024×380 *From data to action* pathway, separated lenses, live deterministic *Strategy Sandbox*, and governed AI demo) with independent reduced-motion and interruptible choreography.
-- `01 Burden` and `02 Local context` ledgers with `Focus`/`Overview` presentation modes, split provenance inspector, accessible `DetailDrawer`, `EditionDrawer` coverage roadmap, and explicit **Use in Strategy Lab** selection.
-- `03 Strategy Lab` split studio with 3 presets, synchronized sliders, container-queried decision visuals, rule-based contextual Decision Inspector, deterministic *Compare Strategies* table, one-way sensitivity explorer, and *Capacity sufficiency threshold* curve.
-- **Saved scenarios** (`03 Strategy Lab` → *Saved scenarios*): explicit save, immutable versions, rename, duplicate, delete, restore with recalculated results, and a side-by-side comparison of two or three saved versions. Kept in the current tab by default; *Keep on this device* is opt-in.
-- **Analytical lenses** over the reviewed data: an *uncertainty lens* that leads with published intervals, a *provenance lineage* for every estimate, an *evidence coverage matrix* on `/evidence`, a *payer lens* on the medical ledger (total spending with its nested out-of-pocket component; other payers are not split in this release), an *edition onboarding checklist* in Coverage & Roadmap, and a `Ctrl/⌘ K` command palette.
-- **Evidence synthesis workbench** (`/synthesis`): pools analyst-entered study results (fixed and DerSimonian-Laird random effects, I², τ², Hartung-Knapp and prediction intervals) with an interactive forest plot. Exploratory only: nothing entered is saved, sent, or carried into Strategy Lab or the Brief.
-- **County map preview** (`/map`): an **unreviewed candidate** layer of CDC PLACES county estimates for West Virginia with global and local Moran's I, bivariate Moran's I and Lee's L (permutation-tested) and a linked scatter plot. It is not Long COVID data and is excluded from the Brief and every export.
-- `Data requests` companion with **Known / Assumed / Unknown** epistemic strip, exact applied inputs, owner confirmation checklist, explicit analyst opt-in, and stale-request protection.
-- `04 Planning Brief` with always-visible **Known · Assumed · Unknown** executive decision memo, opt-in local-context print appendix, canonical JSON companion export, and browser print / save-PDF path.
-- **Present** (boardroom mode, `/brief/present`): the current Planning Brief full screen, one section per slide, driven by keyboard or a presentation clicker. Every figure keeps its interval and interpretation sentence on the same slide, and the deck shows nothing the Brief does not; it is never exported or printed ([specification](docs/specs/boardroom-mode.md)).
-- Deterministic *Planning Insights*, user-operated *Prompt Studio / Analyze with AI*, illustrative four-lens exploration in *Strategy AI Studio*, and hardened Preview-only `/api/ai-guidance` (disabled in public production).
-- GitHub Actions CI and production-browser, accessibility, opening-circuit, security-header, and fail-closed PDF/JSON regression suites.
-
-## What is intentionally incomplete
-
-The following boundaries are explicit rather than silently implied:
-
-- Reviewed county-level context, county HRSA/ACS aggregation, topology, and the Implementation Decision Map.
-- PLACES/CMS local-context ingestion.
-- Reviewed external literature ledger (`narrative-references` and `acquisition-hints` release allowlists remain empty in production) and evidence-backed bounded scenario parameters.
-- Publication-grade, tagged accessible PDFs beyond browser print; saved/versioned multi-scenario comparison storage.
-- ME/CFS analytical estimates (`Partial compatibility` roadmap module only; no Long COVID borrowing).
-- Broader assistive-technology and cross-browser certification beyond Chromium/axe automated suites.
-- Public live AI inference and autonomous literature retrieval (zero live AI runs in public production builds; `/api/ai-guidance` is restricted to isolated authenticated Vercel Previews).
-
-The checked-in artifact under `artifacts/examples/fixture-2026-09-v1/` is **illustrative development/test data only** and is deliberately barred from analytical export.
-
-## Scientific guardrails
-
-Diagnostic Odyssey preserves these distinctions:
-
-- gross burden ≠ attributable burden;
-- national burden evidence ≠ state/local implementation context;
-- missing/suppressed ≠ zero;
-- scenario assumptions ≠ observed effects;
-- deterministic sensitivity testing ≠ evidence-derived effect estimation;
-- scenario outputs ≠ forecasts;
-- program-resource requirement ≠ savings or ROI;
-- data requests are planning artifacts, not observed evidence;
-- state/local context does not rescale national MEPS burden;
-- PHQ-2/K6 screens ≠ psychiatric diagnoses;
-- unreleased/suppressed values cannot enter exports;
-- bounded effects can modify only the pathway step or mechanism they support.
-
-Read the full [scientific guardrails](docs/scientific-guardrails.md) before interpreting or extending the analytical workflow.
+See [Design and motion](docs/design-and-motion.md) for typography, tokens, responsive layout, motion and branding details.
 
 ## Visual QA & design documentation
 
-- [Design and motion](docs/design-and-motion.md) — Strategic Atlas brand identity, light/dark/print tokens, 7-role semantic grammar, typography, layout conventions, and motion contract.
-- [Testing and validation strategy](docs/testing.md) — unit, WCAG contrast, opening-circuit, guided-workspace, security-header, and Workstream H PDF/JSON verification.
-- [Strategic Atlas consolidation handoff](docs/design-experiments/strategic-atlas-consolidation-20261123.md) — consolidation architecture merged in PR #150.
-- [October 16, 2026 audit & screenshots](docs/audit-2026-10-16/README.md) — historical pre-Strategic Atlas QA archive (applies to its recorded revision only).
+- [Design and motion](docs/design-and-motion.md) — the maintained visual specification.
+- [Testing and validation](docs/testing.md) — accessibility, browser, JSON/PDF, security headers and scientific regression.
+- [Strategic Atlas consolidation](docs/design-experiments/strategic-atlas-consolidation-20261123.md) — design history.
+- [Historical October 16 audit and screenshots](docs/audit-2026-10-16/README.md) — evidence for the recorded revision, not current screenshots.
 
 ## Repository map
 
 ```text
-apps/
-  web/                       React/Vite Strategic Atlas shell, routes, and brand assets
-    api/                     Vercel serverless handlers (Preview-only ai-guidance; retired 404 ai-preview)
+apps/web/              React/Vite workspace and Preview-only API
 packages/
-  contracts/                 canonical types + runtime validators
-  scenario-engine/           pure deterministic scenario calculations
-  evidence-core/             reviewer/admissibility gates
-  brief-core/                planning brief assembly + export filtering
-  condition-adapters/        condition reuse boundary
-  acquisition-hints/         governed acquisition guidance contracts
-  planning-guidance/         deterministic planning-guidance contracts
-  narrative-references/      reviewed-reference contracts and provenance
-  ui/                        Strategic Atlas design tokens (light/dark/print CSS variables)
-  (each package has its own README with purpose, public API and how to test)
-analysis/
-  r/                         offline survey-analysis entry points
-  local_context/             HRSA + ACS candidate pipeline/config/tests
-pipelines/
-  data/                      source acquisition helpers/boundaries
-  evidence/                  evidence ingestion/review foundation
-conditions/
-  long-covid/                Edition 01 reference implementation notes
-  mecfs/                     partial compatibility notes
-data/
-  manifests/                 checked-in source inventory
-  raw/                       local only; gitignored
-  intermediate/              local only; gitignored
-  derived/                   local only; gitignored
-artifacts/
-  reviewed/                  promoted aggregate artifacts used by runtime
-  examples/                  illustrative development/test fixtures only
-docs/                        documentation index, design spec, architecture, methods, and QA archives
-scripts/
-  og/                        deterministic non-numeric og-image.png renderer
-  maintenance/               governed regression snapshot/comparison tools
-  verify/                    reviewed-artifact inventory check, doc link check, offline runner, Vercel build check
-  testing/                   Python validator runner used by workspace tests
-tests/
-  browser/                   Playwright + axe + PDF browser acceptance suites (incl. pilot-parity.mjs)
-  characterization/          exact-equivalence goldens for scientific, API and endpoint behavior
-  unit/                      tests of repository tooling
-.github/
-  workflows/ actions/        CI workflows and the local setup-workspace composite action
+  contracts/           canonical types and runtime validation
+  evidence-core/       evidence and admissibility gates
+  scenario-engine/     deterministic calculations
+  brief-core/          canonical Brief and export filtering
+  condition-adapters/  condition reuse boundaries
+  planning-guidance/   constrained planning-guidance contracts
+  acquisition-hints/   governed acquisition hints
+  narrative-references/ reviewed reference contracts
+  ui/                  shared visual tokens
+analysis/r/            survey methods and synthetic tests
+analysis/local_context/ HRSA/ACS candidate pipeline
+pipelines/             data and evidence acquisition foundations
+conditions/            condition-specific compatibility notes
+data/manifests/        source inventory; raw data stays local
+artifacts/reviewed/    reviewed aggregate runtime evidence
+artifacts/examples/    non-exportable illustrative fixtures
+docs/                  methods, architecture, design and release rules
+scripts/               verification, maintenance and testing tools
+tests/                 browser, characterization and tooling suites
 ```
 
 ## Data and working agreements
 
-Do not commit raw public-use microdata, large intermediate files, or large generated analytical outputs. See [data/README.md](data/README.md) and [data/manifests/sources.json](data/manifests/sources.json) for required downloads, canonical filenames, official sources, size estimates, registration/API-key requirements, and script entry points.
+Do not commit raw public-use microdata, large intermediate files or generated candidate outputs. Do not admit unreviewed evidence, bypass suppression, infer local disease burden from national evidence, or turn pilot assumptions into observed outcomes. Changes to scientific behavior and evidence promotion need separate review.
 
-- Keep raw microdata, intermediate files, and generated candidates out of Git.
-- Treat missing, suppressed, and unreleased values as distinct from zero.
-- Keep scenario assumptions separate from observed effects.
-- Do not interpret program-resource requirements as savings or ROI.
-- Run the quality checks before submitting changes.
+Follow [data instructions](data/README.md), [Contributing](CONTRIBUTING.md), [Security](SECURITY.md) and the [analytical release workflow](docs/analytical-release-workflow.md). A passing build or deployment is not a scientific release authorization.
 
 ## Documentation
 
-Browse the full [documentation index](docs/README.md) or jump directly to:
-
-| Guide | What it covers |
+| Guide | Purpose |
 | --- | --- |
-| [Design and motion](docs/design-and-motion.md) | Strategic Atlas palette, typography, brand assets, semantic grammar, and motion |
-| [Architecture](docs/architecture.md) | Package boundaries, routing, CSP shell, and runtime flow |
-| [Scientific guardrails](docs/scientific-guardrails.md) | Interpretation and release constraints |
-| [Testing](docs/testing.md) | Unit, contrast, browser, PDF, and security validation |
-| [Capability status](docs/capability-status.md) | Production vs Preview-only vs illustrative vs candidate-only vs not implemented |
-| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) | Setup, what `npm run check` covers, hard rules; reporting and security scope |
-| [CI workflows](docs/operations/ci-workflows.md) · [ADRs](docs/adr/README.md) | Workflow matrix, pins, required-check compatibility; engineering decisions |
-| [Implementation plan](docs/implementation-plan.md) | Delivery phases and current Edition 01 status |
-| [MEPS Long COVID methods](docs/methods/meps-2024-long-covid.md) | Analytical method notes |
-| [Gemini Preview setup](docs/gemini-preview-setup.md) | Retired `/api/ai-preview` and Preview-only `/api/ai-guidance` overview |
-
-## AI boundary
-
-Public production builds contain **zero embedded AI inference**, external provider calls, API keys, or token consumption: *Prompt Studio* (`Analyze with AI`) prepares a frozen, user-operated Markdown/JSON handoff locally, and *Illustrative exploration* displays clearly labeled unadmitted concept views. The authenticated `/api/ai-guidance` endpoint is active **only** in protected `VERCEL_ENV=preview` deployments with explicit operator credentials and fails closed (`404`) in public production; `/api/ai-preview` is permanently retired (`404`). Any future production AI capability must preserve deterministic arithmetic, human evidence admission, and export eligibility gates.
+| [Documentation index](docs/README.md) | Complete entry point for maintained guides and historical records |
+| [Architecture](docs/architecture.md) · [ADRs](docs/adr/README.md) | Runtime flow, package boundaries and engineering decisions |
+| [Scientific guardrails](docs/scientific-guardrails.md) · [MEPS methods](docs/methods/meps-2024-long-covid.md) | Estimands, uncertainty, provenance and interpretation |
+| [Multi-year comparability](docs/methods/meps-multi-year-comparability.md) · [Analytical release workflow](docs/analytical-release-workflow.md) | Candidate qualification and reviewed evidence promotion |
+| [Capability status](docs/capability-status.md) · [Implementation plan](docs/implementation-plan.md) | Current and planned coverage |
+| [Testing](docs/testing.md) · [CI workflows](docs/operations/ci-workflows.md) · [Engineering release checklist](docs/operations/engineering-release-checklist.md) | Verification, acceptance and operational boundaries |
+| [Design and motion](docs/design-and-motion.md) · [Boardroom specification](docs/specs/boardroom-mode.md) | Product presentation and interaction |
+| [Preview setup](docs/gemini-preview-setup.md) · [Security](SECURITY.md) | AI and security boundaries |
