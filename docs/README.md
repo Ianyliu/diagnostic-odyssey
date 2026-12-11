@@ -22,6 +22,7 @@
 | [Source revision and build provenance](build-source-provenance.md) & [Public source-revision stamp](operations/build-provenance.md) | Build-time `__DO_BUILD_PROVENANCE__` rules and `VITE_SOURCE_SHA` / `VITE_BUILD_DATE` guarantees |
 | [Workstream K security headers](security/workstream-k.md) | Strict CSP in `apps/web/vercel.json`, `/theme-init.js`, and enforcement testing |
 | [MEPS 2024 Long COVID methods](methods/meps-2024-long-covid.md) & [Typical Range Phase A](methods/typical-range-phase-a.md) | Survey-aware MEPS estimation and distribution summary methods |
+| [MEPS Long COVID multi-year comparability](methods/meps-multi-year-comparability.md) | Research only (issue #33): candidate years 2021–2025, harmonization matrix for the 21 released 2024 estimates, recommended first comparable series, and `TemporalSeries` contract sketch; no estimates |
 | Linked-condition methods (`methods/meps-2024-linked-condition-*.md`) | [Contract](methods/meps-2024-linked-condition-candidate-contract.md), [Implementation](methods/meps-2024-linked-condition-candidate-implementation.md), [Feasibility](methods/meps-2024-linked-condition-feasibility.md), [Feasibility review](methods/meps-2024-linked-condition-feasibility-review.md), [Product policy](methods/meps-2024-linked-condition-product-policy.md), [Governance](methods/meps-2024-linked-condition-reliability-governance.md) |
 
 ## Historical design experiments, audits, and PR archives
