@@ -43,6 +43,7 @@ import { enterFullscreen } from "../data/boardroomFullscreen";
 import { isBoardroomReturn } from "../data/boardroomKeys";
 import { groupBriefBurdenFindings } from "../data/briefBurdenPresentation";
 import { pilotInputFields } from "../data/pilotInputDraft";
+import { describeNationalFindingCitation } from "../data/nationalFindingRequests";
 import { formatAppliedAssumption } from "./briefAssumptions";
 import { createBriefPrintDisclosureState, executeBriefPrint, watchBriefPrintMedia } from "./briefPrint";
 import "./BriefPage.css";
@@ -492,6 +493,7 @@ export function BriefPage({
                       <small className="brief-request-trace">
                         Pathway: {formatPathwayStepLabel(request.pathway_step)}
                         {request.target_mechanism && <> · Mechanism: {formatMechanismLabel(request.target_mechanism)}</>}
+                        {describeNationalFindingCitation(request, brief.burden_findings) && <> · {describeNationalFindingCitation(request, brief.burden_findings)}</>}
                       </small>
                       {brief.acquisition_guidance?.filter(guidance => guidance.request_id === request.request_id).map(guidance => (
                         <AcquisitionGuidanceCard key={guidance.reference.hint_id} guidance={guidance} />

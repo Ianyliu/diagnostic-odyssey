@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | **Specification for review.** Written before implementation, as issue #145 (item 5) requires. The implementation follows on the same branch so the owner can review both together; nothing merges without that review |
+| Status | **Specification for review, then implemented** on branch `feat/issue-145-national-finding-request-20261211` (see [section 15](#15-implementation-notes)). The specification was committed before the implementation, as issue #145 (item 5) requires, so the owner can review both together; nothing merges without that review |
 | Issue | #145, item 5: "National finding → local data gap (conditional design, medium)" |
 | Written | 2026-12-11 |
 | Depends on | Data Requests (`apps/web/src/pages/DataRequestsPage.tsx`), the session request state in `apps/web/src/data/ArtifactContext.tsx`, the shared Brief composition (`apps/web/src/data/planningBriefComposition.ts`), `@diagnostic-odyssey/brief-core` and the reviewed MEPS bundle |
@@ -211,3 +211,13 @@ The existing mechanism is reused: a request is current only if it equals, field 
 - **D2. Start selected or not.** Recommended: start selected, for consistency with sensitivity-created requests and the Brief's existing copy. The conservative alternative is to start unselected for national-finding requests only.
 - **D3. Contextual link on the Burden ledger.** Recommended: keep it, inside expanded details only. Without it the feature is reachable only from the Data Requests page.
 - **D4. Structured citation fields.** Not needed now; recorded so a future versioned contract change is a deliberate choice.
+
+## 15. Implementation notes
+
+Implemented on the same branch as this specification, in a separate commit, following sections 3 to 12 with the recommended answers to D1 to D3 (three findings, start selected, contextual link inside expanded details).
+
+- `apps/web/src/data/nationalFindingRequests.ts` holds the allow-list, templates and every rule above. `createNationalFindingDataRequest` returns `null` for anything that is not eligible, so neither the picker, the refresh button nor the contextual link can produce a request for an ineligible measure.
+- `apps/web/src/components/NationalFindingStart.tsx` is the disclosure on the Data Requests page. The `?finding=` parameter only sets the initial radio choice; the fragment `#national-finding-picker` uses the existing fragment navigation to open the disclosure and focus its heading.
+- Currency is checked in one function, `isNationalFindingRequestCurrent`, used by the workspace selection (`ArtifactContext`), the request cards, and the header and stage-bar counts.
+- `packages/*` are unchanged. The `brief-core` serializer still re-checks sensitivity requests against the scenario; a national-finding request reaches it only through the workspace selection, which already excludes stale ones. A second, package-level check would need a `brief-core` change and was left out to keep the package API and characterization goldens untouched.
+- The boardroom deck is unchanged; its data-request slide lists the same requests as the Brief, without the citation trace line.

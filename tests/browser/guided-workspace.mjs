@@ -222,6 +222,65 @@ await check("multiple data requests default selected and support reversible bulk
   await checks.first().uncheck();
   assert.equal(await checks.evaluateAll(elements => elements.filter(input => input.checked).length), 1);
 });
+for (const width of [390, 1440]) await check(`national finding starts a local data request by keyboard and reaches the Brief ${width}`, async () => {
+  const requestId = "session.national-finding.meps24-prior-approval-denied-delayed";
+  const page = await pageAt("/burden", width);
+  const contextual = page.getByRole("link", {name: "Plan a local data request from this finding", exact: true});
+  assert.equal(await contextual.count(), 0, "the contextual link is quiet: absent until an eligible finding is expanded");
+  await page.getByRole("button", {name: "Overview", exact: true}).click();
+  await page.getByRole("button", {name: /Show details for Mean annual all-cause medical spending/}).click();
+  assert.equal(await contextual.count(), 0, "spending is never eligible");
+  await page.getByRole("button", {name: /Show details for Prior approval denied or delayed/}).click();
+  assert.equal(await contextual.count(), 1);
+  await contextual.click();
+  // Router navigation completes asynchronously: wait for the destination before asserting on it.
+  await page.waitForFunction(() => document.activeElement?.id === "national-finding-picker");
+  assert.match(page.url(), /\/data-requests\?finding=meps24-prior-approval-denied-delayed#national-finding-picker$/);
+  assert.equal(await page.locator(".data-request-sheet").count(), 0, "arriving preselects; it never creates a request");
+  const picker = page.getByRole("group", {name: "Eligible national findings", exact: true});
+  assert.equal(await picker.getByRole("radio").count(), 3);
+  assert.equal(await picker.getByRole("radio", {name: /^Prior approval/}).isChecked(), true);
+  assert.match(await page.locator(".national-finding-context").innerText(), /National context · not a local value[\s\S]*not a West Virginia or local value/);
+
+  // Keyboard only: into the radio group, arrow to another finding and back, then create.
+  await page.keyboard.press("Tab");
+  assert.equal(await picker.getByRole("radio", {name: /^Prior approval/}).evaluate(input => input === document.activeElement), true);
+  await page.keyboard.press("ArrowDown");
+  assert.match(await page.locator("#national-finding-preview-heading").innerText(), /Navigation and paperwork help/);
+  await page.keyboard.press("ArrowUp");
+  assert.match(await page.locator("#national-finding-preview-heading").innerText(), /Prior approval/);
+  await page.keyboard.press("Tab");
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Create data request");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(id => document.activeElement?.id === `request-title-${id}`, requestId);
+  const card = page.locator(".data-request-sheet").filter({hasText: "FROM A NATIONAL FINDING"});
+  assert.equal(await card.count(), 1);
+  assert.equal(await card.getByRole("checkbox").isChecked(), true, "new requests start included in the Brief");
+  const cardText = await card.innerText();
+  assert.match(cardText, /Current for reviewed release/);
+  assert.match(cardText, /National context · not a local value/);
+  assert.match(cardText, /not a West Virginia or local value, does not scale to any state or locality/);
+  assert.match(cardText, /Availability is unconfirmed/);
+  assert.ok(await page.getByRole("button", {name: "Go to this request", exact: true}).isVisible(), "no duplicate request");
+  await overflow(page);
+
+  await page.getByRole("link", {name: /Open Planning Brief/}).click();
+  await page.locator("#brief-data-requests li").first().waitFor();
+  const briefRequests = await page.locator("#brief-data-requests").innerText();
+  assert.match(briefRequests, /How often are prior-approval requests/);
+  assert.match(briefRequests, /Cites national finding: Prior approval denied or delayed[^\n]*national context, not a local value/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", {name: "Export JSON companion", exact: true}).click();
+  const companion = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  const exported = companion.data_requests.find(request => request.request_id === requestId);
+  assert.ok(exported, "the request is in the JSON companion");
+  assert.match(exported.rationale, /^National context only \(United States national evidence, 2024\)/);
+  assert.match(exported.rationale, /reviewed artifact meps-2024-long-covid-candidate-20260926T011343Z/);
+  assert.equal(exported.target_mechanism, null);
+  assert.equal(Object.hasOwn(exported, "acquisition_hint"), false);
+  await overflow(page);
+  return {width, exported: exported.request_id};
+});
 await check("visible selections, collapsed category state and unchanged Pilot inputs", async () => {
   const page = await pageAt("/local-context");
   await page.getByRole("button", {name: /^Primary Care HPSA/}).click();

@@ -29,6 +29,7 @@ import { createPilotInputDraft, type PilotInputDraft } from "./pilotInputDraft";
 import { loadReviewedMepsArtifact } from "./reviewedArtifact";
 import { loadReviewedWvLocalContextArtifact } from "./reviewedLocalContext";
 import { isDataRequestCurrentForScenario } from "./dataRequestTemplates";
+import { isNationalFindingRequestCurrent } from "./nationalFindingRequests";
 import { acquisitionResolver, sanitizeBaseDataRequest } from "@diagnostic-odyssey/acquisition-hints";
 
 interface ArtifactState {
@@ -208,9 +209,10 @@ export function ArtifactProvider({children}: {children: ReactNode}) {
     return availableDataRequests.filter(
       request =>
         selected.has(request.request_id) &&
-        isDataRequestCurrentForScenario(request, scenario)
+        isDataRequestCurrentForScenario(request, scenario) &&
+        isNationalFindingRequestCurrent(request, bundle)
     );
-  }, [availableDataRequests, briefDataRequestIds, scenario]);
+  }, [availableDataRequests, briefDataRequestIds, scenario, bundle]);
 
   const upsertAnalystDataRequest = (request: DataRequest) => {
     // A new checkbox starts checked; refreshing an existing request preserves its choice.
