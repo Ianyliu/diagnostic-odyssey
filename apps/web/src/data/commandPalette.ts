@@ -61,7 +61,9 @@ export function buildPaletteCommands(input: {
         label: estimate.label,
         hint: domain.label,
         keywords: `${estimate.measure_id} ${estimate.unit}`,
-        run: { type: "navigate", to: BURDEN_DOMAIN_ROUTES[domain.domain_id] ?? "/burden" }
+        // The Burden page opens the measure's domain and focuses the measure named in this fragment,
+        // so a search result lands on the measure rather than the top of a domain page.
+        run: { type: "navigate", to: `/burden#burden-measure-${estimate.estimate_id}` }
       });
     }
   }

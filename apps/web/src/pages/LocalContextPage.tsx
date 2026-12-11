@@ -10,7 +10,7 @@ import { useEditionDrawer } from "../components/EditionDrawerContext";
 import { HpsaRuralComposition } from "../components/HpsaRuralComposition";
 import { MetricVisual } from "../components/MetricVisual";
 import { useArtifact } from "../data/ArtifactContext";
-import { COVERAGE_CATALOG } from "../data/coverageCatalog";
+import { getCoverageCatalogEntry } from "../data/coverageCatalog";
 import { getLocalEvidenceFreshness } from "../data/evidenceFreshness";
 import { formatLocalContextValue } from "../data/formatLocalContextValue";
 import { isSelectableLocalContextRecord } from "../data/localContextSelection";
@@ -191,7 +191,8 @@ export function LocalContextPage() {
     selectableInView.every(id => selectedLocalContextIds.includes(id));
 
   const inspectRecord = indicators.find(record => record.indicator_id === inspectedId) ?? null;
-  const upcomingGeographies = COVERAGE_CATALOG.filter(entry => entry.status !== "live");
+  // "More states" opens the planned-geography entry itself, not the first planned edition of any kind.
+  const plannedGeographies = getCoverageCatalogEntry("additional-geographies");
 
   const handleInspect = (record: LocalContextRecord) => {
     setInspectedId(record.indicator_id);
@@ -472,15 +473,15 @@ export function LocalContextPage() {
       <div className="atlas-page-footer-bar">
         <div className="atlas-linkbar">
           <Link to="/brief">View selected terrain in Brief <span aria-hidden="true">→</span></Link>
-          {upcomingGeographies.length > 0 && (
+          {plannedGeographies && plannedGeographies.status !== "live" && (
             <button
               type="button"
               className="is-unavailable"
               aria-haspopup="dialog"
               title="West Virginia figures are never borrowed or rescaled across states."
-              onClick={() => openEdition(upcomingGeographies[0]?.id)}
+              onClick={() => openEdition(plannedGeographies.id)}
             >
-              More states: preview planned editions ({upcomingGeographies.length})
+              More states: preview planned coverage
             </button>
           )}
         </div>

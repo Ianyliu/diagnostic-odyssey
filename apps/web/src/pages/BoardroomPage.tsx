@@ -159,7 +159,8 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
   const goTo = useCallback((next: number) => setIndex(Math.max(0, Math.min(total - 1, next))), [total]);
   const exit = useCallback(() => {
     leaveFullscreen(document);
-    void navigate("/brief", { state: BOARDROOM_RETURN_STATE });
+    // Replace, not push: Back after leaving the deck must not reopen it.
+    void navigate("/brief", { replace: true, state: BOARDROOM_RETURN_STATE });
   }, [navigate]);
 
   useEffect(() => {
@@ -334,7 +335,7 @@ function BoardroomStage({ deck }: { deck: BoardroomDeck }) {
         <button type="button" className="boardroom-control" aria-haspopup="dialog" aria-label="Keyboard help" onClick={() => setOverlay("help")}>
           ?
         </button>
-        <Link className="boardroom-control is-exit" to="/brief" state={BOARDROOM_RETURN_STATE} onClick={() => leaveFullscreen(document)}>
+        <Link className="boardroom-control is-exit" to="/brief" replace state={BOARDROOM_RETURN_STATE} onClick={() => leaveFullscreen(document)}>
           Exit to the Brief
         </Link>
       </nav>

@@ -59,7 +59,9 @@ test("JSON companion remains derived from the same gated brief object and artifa
   // The Brief is composed in one shared module, which the page reads through usePlanningBrief.
   const composition = readSource("../src/data/planningBriefComposition.ts");
   assert.match(brief, /const \{ brief, staleSelectedDataRequestCount \} = usePlanningBrief\(\)/);
-  assert.match(readSource("../src/data/usePlanningBrief.ts"), /composePlanningBrief\(\{/);
+  // One shared composer: the Brief page and the boardroom deck read the same Brief object.
+  assert.match(readSource("../src/data/usePlanningBrief.ts"), /composeSharedPlanningBrief\(\{/);
+  assert.match(composition, /compose: \(sources: PlanningBriefSources\) => PlanningBrief = composePlanningBrief/);
   assert.match(composition, /dataRequests: selectedDataRequests/);
   assert.match(composition, /localContext: briefLocalContext/);
   assert.match(composition, /withStaleSelectedDataRequestWarning/);

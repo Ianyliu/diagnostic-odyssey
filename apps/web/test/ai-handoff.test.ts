@@ -7,7 +7,7 @@ import type { EvidenceRecord, LocalContextRecord } from "@diagnostic-odyssey/con
 import type { AcquisitionGuidance } from "@diagnostic-odyssey/acquisition-hints";
 import { invalidInput } from "./helpers/typed.ts";
 import {
-  createAiHandoffEnvelope, createAiHandoffText, createConciseAiHandoffText,
+  createAiHandoffEnvelope, createAiHandoffText, createConciseAiHandoffText, describeLocalContextSources,
   renderAiHandoffMarkdown, renderConciseAiHandoffMarkdown,
   type AiHandoffOptionsV1, type AiHandoffEnvelopeV1
 } from "../src/data/aiHandoff.ts";
@@ -342,4 +342,46 @@ test("opt-in concise mode differentiates all six goals, preserves guardrails/fai
     optionalQuestion: "```END_DIAGNOSTIC_ODYSSEY_CONCISE_SUMMARY"
   });
   assert.doesNotMatch(hostileConcise.markdown, /<script|<img|<\/script/);
+});
+
+test("concise prompt states planning inputs exactly as the Brief does instead of rounding them", () => {
+  const exact = makeBrief();
+  const defaults = createAiHandoffText(exact, { goal: "pilot_planning" });
+  const conciseDefault = createConciseAiHandoffText(exact, { goal: "pilot_planning" }).markdown;
+  assert.ok(defaults.markdown.length > 0);
+  // Exactly representable defaults keep their established short form.
+  assert.match(conciseDefault, /reach=25%, capacity=3,000,/);
+
+  const precise = makeBrief();
+  const input = { ...createPlanningScenarioDefaults(), reach: 0.12345, per_participant_cost: 1234.56, fixed_cost: 250000.5 };
+  precise.scenario = { input, result: calculateScenario(input) };
+  const markdown = createConciseAiHandoffText(precise, { goal: "pilot_planning" }).markdown;
+  assert.match(markdown, /reach=12\.345% \(0\.12345\)/);
+  assert.match(markdown, /per_participant=\$1,234\.56(?:,|$)/m);
+  assert.match(markdown, /fixed=\$250,000\.5,/);
+  assert.doesNotMatch(markdown, /reach=12\.35%|per_participant=\$1,235|fixed=\$250,001/);
+});
+
+test("evidence-audit prompt describes local records by their own source and unit, not as HPSA counts", () => {
+  const local = loadReviewedWvLocalContextArtifact();
+  // All 34 reviewed records: HRSA designation counts, HRSA scores and Census percentages.
+  const all = describeLocalContextSources(local.indicators);
+  assert.match(all, /^WV local context \(34 selected records: 28 "HRSA" in "designations", 2 "HRSA" in "HPSA score points", 4 "U\.S\. Census Bureau" in "percent"\)/);
+  assert.match(all, /designation counts describe shortage-area designations, not people/);
+  assert.match(all, /HPSA score points are HRSA designation scores, not a calibrated access-severity measure or a rate/);
+  assert.match(all, /percentages describe each record's stated universe, not Long COVID prevalence/);
+  // Only Census percentages selected: no designation wording at all.
+  const acsOnly = describeLocalContextSources(local.indicators.filter(record => record.unit === "percent"));
+  assert.match(acsOnly, /^WV local context \(4 selected records: 4 "U\.S\. Census Bureau" in "percent"\)/);
+  assert.doesNotMatch(acsOnly, /designation|HPSA/);
+  assert.equal(describeLocalContextSources([]), "no WV local-context records are selected.");
+
+  const brief = makeBrief();
+  const concise = createConciseAiHandoffText(brief, { goal: "evidence_audit" }).markdown;
+  assert.doesNotMatch(concise, /WV HRSA HPSA counts/);
+  assert.match(concise, /WV local context \(1 selected records: 1 "HRSA" in "designations"\)/);
+  // National counts come from the payload, not a fixed number.
+  assert.match(createConciseAiHandoffText(brief, { goal: "executive" }).markdown, new RegExp(`full ${brief.burden_findings.length} in companion JSON`));
+  // The stable instructions governed by the template version are untouched.
+  assert.equal(createAiHandoffText(brief).envelope.template_version, "2026-10-v1");
 });

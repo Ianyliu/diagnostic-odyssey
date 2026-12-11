@@ -12,7 +12,7 @@ import { mergeBriefLocalContext } from "../src/data/briefLocalContext.ts";
 import { createSensitivityDataRequest } from "../src/data/dataRequestTemplates.ts";
 import { getEvidenceFreshness } from "../src/data/evidenceFreshness.ts";
 import { deriveBriefContextWithSelectedLocalContext } from "../src/data/localContextSelection.ts";
-import { composePlanningBrief, countStaleSelectedDataRequests, type PlanningBriefSources } from "../src/data/planningBriefComposition.ts";
+import { composePlanningBrief, countStaleSelectedDataRequests, createSharedPlanningBriefComposer, type PlanningBriefSources } from "../src/data/planningBriefComposition.ts";
 import { createPlanningScenarioDefaults } from "../src/data/planningScenarioDefaults.ts";
 import { loadReviewedMepsArtifact } from "../src/data/reviewedArtifact.ts";
 import { loadReviewedWvLocalContextArtifact } from "../src/data/reviewedLocalContext.ts";
@@ -127,4 +127,26 @@ test("the Brief page and its executive summary read the shared definitions", () 
   assert.match(summary, /selectVerifiedHeadlines\(national\)/);
   assert.equal(BRIEF_HEADLINES.length, 4);
   assert.deepEqual(BRIEF_HEADLINES.map(headline => headline.key), ["population", "spending", "paperwork", "distress"]);
+});
+
+test("views of unchanged workspace state share one Brief object and one generated instant", () => {
+  let composed = 0;
+  const compose = createSharedPlanningBriefComposer(sources => { composed += 1; return composePlanningBrief(sources); });
+  // The workspace never passes a timestamp; the composer stamps the current time.
+  const sources: PlanningBriefSources = { ...workspace() };
+  delete sources.generatedAt;
+  const onBriefPage = compose(sources);
+  // The boardroom deck mounts later with the same context objects (a fresh object literal, same members).
+  const inDeck = compose({ ...sources });
+  assert.equal(inDeck, onBriefPage);
+  assert.equal(inDeck.generated_at, onBriefPage.generated_at);
+  assert.equal(composed, 1);
+  // Any changed source composes a new Brief.
+  const changedScenario = { ...scenario, capacity: scenario.capacity + 1 };
+  const changed = compose({ ...sources, scenario: changedScenario, scenarioResult: calculateScenario(changedScenario) });
+  assert.notEqual(changed, onBriefPage);
+  assert.equal(composed, 2);
+  // An explicit test timestamp is never served from the cache.
+  compose({ ...sources, generatedAt: GENERATED_AT });
+  assert.equal(composed, 3);
 });

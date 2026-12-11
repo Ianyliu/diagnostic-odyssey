@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import type { ArtifactBundle, DataRequest, LocalContextRecord, Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 import { formatLocalContextValue } from "../../data/formatLocalContextValue";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting.ts";
+import { formatRecognitionWindowDifference } from "../../data/pilotDecisionPresentation.ts";
 import { resultNumber } from "./pilotFormat";
 
 export function DecisionInspector({
@@ -23,7 +24,13 @@ export function DecisionInspector({
 }) {
   const roundedCap = Math.max(0, Math.round(scenario.capacity));
   const unusedSlots = Math.max(0, roundedCap - scenarioResult.reached_participants);
-  const windowDelta = scenario.baseline_window_months - scenario.alternative_window_months;
+  const baseline = scenario.baseline_window_months;
+  const planning = scenario.alternative_window_months;
+  const windowChange = baseline === planning
+    ? "no change"
+    : baseline > planning
+      ? `${formatRecognitionWindowDifference(baseline, planning)} mo shorter`
+      : `${formatRecognitionWindowDifference(planning, baseline)} mo longer`;
   return (
     <aside id="pilot-decision-inspector" className="card atlas-decision-inspector" aria-labelledby="pilot-inspector-title">
       <header>
@@ -48,7 +55,7 @@ export function DecisionInspector({
       <div className="atlas-inspector-item">
         <h3>Window &amp; cost boundaries</h3>
         <p>
-          Recognition window assumption shifts {scenario.baseline_window_months} → {scenario.alternative_window_months} mo (−{windowDelta} mo; {formatPlanningNumber(scenarioResult.difference_person_months, resultNumber)} pm exposure difference). Resource split: {formatPlanningCurrency(scenarioResult.fixed_program_cost)} fixed + {formatPlanningCurrency(scenarioResult.variable_program_cost)} variable; capacity expansion cost is excluded.
+          Recognition window assumption shifts {scenario.baseline_window_months} → {scenario.alternative_window_months} mo ({windowChange}; {formatPlanningNumber(scenarioResult.difference_person_months, resultNumber)} pm exposure difference). Resource split: {formatPlanningCurrency(scenarioResult.fixed_program_cost)} fixed + {formatPlanningCurrency(scenarioResult.variable_program_cost)} variable; capacity expansion cost is excluded.
         </p>
       </div>
       <div className="atlas-inspector-item">

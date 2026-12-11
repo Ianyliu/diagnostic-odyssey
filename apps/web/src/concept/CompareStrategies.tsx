@@ -125,7 +125,7 @@ export function CompareStrategies() {
           <h3>Keep exploration separate from modeled effects.</h3>
           <p>These approaches do not populate the Pilot.</p>
         </div>
-        <Link className="button secondary" to="/pilot">Return to Simulate →</Link>
+        <Link className="button secondary" to="/pilot">Return to Strategy Lab →</Link>
       </div>
     </>
   );

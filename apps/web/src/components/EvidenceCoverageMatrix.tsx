@@ -47,7 +47,7 @@ export function EvidenceCoverageMatrix() {
                       <td key={cell.columnId}>
                         <Link
                           to={row.to}
-                          className={`coverage-cell ${cell.count > 0 ? "is-filled" : "is-gap"}${active === key ? " is-active" : ""}`}
+                          className={`coverage-cell ${cell.count === 0 ? "is-gap" : cell.columnId === "pending" ? "is-pending" : "is-filled"}${active === key ? " is-active" : ""}`}
                           aria-label={description}
                           onMouseEnter={() => setActive(key)}
                           onMouseLeave={() => setActive(null)}
@@ -66,8 +66,9 @@ export function EvidenceCoverageMatrix() {
         </div>
       ))}
       <p className="micro-caption coverage-legend">
-        <span className="coverage-key is-filled" aria-hidden="true" /> Reviewed and released
-        <span className="coverage-key is-gap" aria-hidden="true" /> Nothing catalogued yet
+        <span className="coverage-legend-item"><span className="coverage-key is-filled" aria-hidden="true" /> Reviewed and released</span>
+        <span className="coverage-legend-item"><span className="coverage-key is-pending" aria-hidden="true" /> Awaiting review (not released)</span>
+        <span className="coverage-legend-item"><span className="coverage-key is-gap" aria-hidden="true" /> Nothing catalogued yet</span>
         <span className="coverage-readout" role="status" aria-live="polite">
           {active ? describeActive(sections, active) : "Hover or focus a cell to read it; select it to open that ledger."}
         </span>

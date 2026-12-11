@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import type { PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import { useArtifact } from "./ArtifactContext";
-import { composePlanningBrief, countStaleSelectedDataRequests } from "./planningBriefComposition";
+import { countStaleSelectedDataRequests, createSharedPlanningBriefComposer } from "./planningBriefComposition";
+
+/** One composer for the whole app, so every view of unchanged workspace state reads the same Brief. */
+const composeSharedPlanningBrief = createSharedPlanningBriefComposer();
 
 export interface PlanningBriefState {
   /** Null until the reviewed artifact has loaded. */
@@ -21,7 +24,7 @@ export function usePlanningBrief(): PlanningBriefState {
 
   const brief = useMemo(() => {
     if (!bundle) return null;
-    return composePlanningBrief({
+    return composeSharedPlanningBrief({
       bundle, localContext, localContextStatus, selectedLocalContext, pilotLocalContext,
       scenario, scenarioResult, briefDataRequestIds, selectedDataRequests
     });

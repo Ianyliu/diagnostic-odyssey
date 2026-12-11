@@ -35,6 +35,24 @@
   line-height: 1.4;
   color: var(--do-text-muted);
 }
+/* Skewed measures under the lens: the interval of the mean leads; the descriptive spread of responses sits
+   beneath it, visibly separate and in body text rather than headline type. */
+.lens-distribution { display: grid; gap: 8px; }
+.distribution-descriptive {
+  display: block;
+  padding-top: 6px;
+  border-top: 1px dashed var(--do-border);
+  font-family: var(--do-font-body);
+  font-size: var(--do-text-caption);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: var(--do-text-muted);
+}
+.distribution-descriptive strong { font-weight: 600; }
+/* In measure rows the interval takes the point estimate's place at the point estimate's size. */
+.atlas-measure-figure .lens-range { font-size: 1em; }
+:root[data-uncertainty-lens="on"] .measure-value > .measure-interval { display: none; }
 /* While the lens is on, the separate interval line would repeat the headline. */
 :root[data-uncertainty-lens="on"] .atlas-bento-card > .measure-interval { display: none; }
 :root[data-uncertainty-lens="on"] .atlas-bento-card { border-color: var(--do-reviewed-border); }
@@ -86,12 +104,17 @@
 }
 .coverage-cell.is-filled { border: 1px solid var(--do-reviewed-border); background: var(--do-reviewed-bg); color: var(--do-reviewed-text); }
 .coverage-cell.is-gap { border: 1px dashed var(--do-gap-border); background: transparent; color: var(--do-gap-text); }
+/* Records awaiting review must never borrow the reviewed styling. */
+.coverage-cell.is-pending { border: 1px solid var(--do-assumption-border); background: var(--do-assumption-bg); color: var(--do-assumption-text); }
 .coverage-cell.is-active { transform: translateY(-1px); box-shadow: var(--do-elevation-2); }
 .coverage-cell.is-gap.is-active { background: var(--do-gap-bg); }
 .coverage-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .coverage-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
 .coverage-key.is-filled { border: 1px solid var(--do-reviewed-border); background: var(--do-reviewed-bg); }
-.coverage-key.is-gap { border: 1px dashed var(--do-gap-border); margin-left: 8px; }
+.coverage-key.is-pending { border: 1px solid var(--do-assumption-border); background: var(--do-assumption-bg); }
+.coverage-key.is-gap { border: 1px dashed var(--do-gap-border); }
+/* A key and its label wrap as one unit, so a colour never ends up beside the wrong label. */
+.coverage-legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .coverage-readout { flex: 1 1 280px; min-height: 2.9em; color: var(--do-text); }
 
 /* --- Payer lens ---------------------------------------------------------------------------- */
@@ -156,6 +179,14 @@
   .payer-lens-grid { grid-template-columns: minmax(0, 1fr); }
   .coverage-table tbody th { min-width: 132px; }
   .coverage-cell { min-width: 72px; }
+}
+
+/* Phone widths: all three columns fit inside the card instead of clipping the last one. */
+@media (max-width: 420px) {
+  .coverage-table { border-spacing: 4px; }
+  .coverage-table thead th { padding: 0 1px 2px; }
+  .coverage-table tbody th { min-width: 96px; padding-right: 4px; }
+  .coverage-cell { min-width: 48px; }
 }
 
 

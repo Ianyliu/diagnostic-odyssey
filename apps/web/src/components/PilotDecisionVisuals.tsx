@@ -2,6 +2,7 @@ import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNu
 import "./PilotDecisionVisuals.css";
 import type { Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 import {
+  describeHorizonCap,
   formatRecognitionWindowDifference,
   getCapacityCoveragePresentation
 } from "../data/pilotDecisionPresentation";
@@ -26,6 +27,7 @@ export function PilotDecisionVisuals({
   result: ScenarioResult;
 }) {
   const capacityCoverage = getCapacityCoveragePresentation(result);
+  const horizonCap = describeHorizonCap(scenario);
   const coveragePct = clampPercent(capacityCoverage.coveragePercent ?? 0);
   const windowScale = Math.max(
     scenario.baseline_window_months,
@@ -83,7 +85,7 @@ export function PilotDecisionVisuals({
               strokeDasharray={`${gaugeFilled} ${halfCircumference}`}
             />
             <text x="70" y="64" textAnchor="middle" className="gauge-value">
-              {capacityCoverage.coveragePercent === null ? "N/A" : `${Math.round(coveragePct)}%`}
+              {capacityCoverage.headline}
             </text>
           </svg>
         </div>
@@ -92,6 +94,9 @@ export function PilotDecisionVisuals({
           <span><strong>{formatPlanningNumber(result.reached_participants, integer)}</strong> served</span>
           <span><strong>{formatPlanningNumber(result.capacity_gap, integer)}</strong> gap</span>
         </div>
+        {capacityCoverage.coveragePercent !== null && (
+          <p className="micro-caption">Share of intended participants, rounded to a whole percent; served and gap are exact counts.</p>
+        )}
         {capacityCoverage.noDemandCopy && <p className="visual-note"><strong>{capacityCoverage.noDemandCopy}</strong></p>}
       </section>
 
@@ -127,6 +132,7 @@ export function PilotDecisionVisuals({
           </div>
         </div>
         <p className="micro-caption">Target: {formatPathwayStepLabel(scenario.target_pathway_step)}</p>
+        {horizonCap && <p className="micro-caption">{horizonCap}</p>}
       </section>
 
       <section className="decision-visual" aria-labelledby="resource-composition-title">

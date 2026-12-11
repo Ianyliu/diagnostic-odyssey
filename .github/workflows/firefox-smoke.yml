@@ -1,0 +1,75 @@
+name: Firefox smoke
+# Cross-engine smoke on Playwright's Firefox (every other browser workflow runs Chrome). Coverage is
+# deliberately narrow; see docs/testing.md ("Optional cross-engine smoke") for what it does and does not check.
+on:
+  pull_request:
+    # Every input of the web build: the app (including its Vite plugins under apps/web/build), the packages
+    # it bundles and their manifests, the artifact verifier the Vite config imports, and the workspace and
+    # TypeScript configuration. Documentation, analysis pipelines, reviewed-artifact generation and other
+    # workflows do not trigger it.
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "artifacts/active-reviewed-artifacts.json"
+      - "scripts/verify/active-reviewed-artifacts.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.base.json"
+      - ".nvmrc"
+      - "tests/browser/cross-engine-smoke.mjs"
+      - ".github/workflows/firefox-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pull requests share one group per PR, so a newer push supersedes older runs. Every other event
+  # gets a unique group per run, so no pending run is ever dropped.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Record exact revision
+        run: git rev-parse HEAD
+      - name: Install and build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Install isolated browser runner and Firefox
+        run: |
+          npm install --prefix /tmp/diagnostic-browser-runner --no-audit --no-fund --save-exact playwright@1.64.0
+          node /tmp/diagnostic-browser-runner/node_modules/playwright/cli.js install --with-deps firefox
+      - name: Every route at 390 and 1440 px in both themes; Strategy Lab to Brief JSON to boardroom
+        env:
+          PLAYWRIGHT_RUNNER: /tmp/diagnostic-browser-runner/package.json
+          QA_ENGINE: firefox
+          QA_BASE_URL: http://127.0.0.1:4191
+          QA_OUTPUT: /tmp/firefox-smoke
+        run: |
+          ./node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 4191 --strictPort >/tmp/firefox-smoke-preview.log 2>&1 &
+          for n in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4191/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail http://127.0.0.1:4191/ -o /dev/null
+          node tests/browser/cross-engine-smoke.mjs
+      - name: Retain results and screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: firefox-smoke-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            /tmp/firefox-smoke/
+            /tmp/firefox-smoke-preview.log
+          if-no-files-found: warn

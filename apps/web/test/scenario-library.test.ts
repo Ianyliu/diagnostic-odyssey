@@ -6,6 +6,7 @@ import {
   buildSavedComparison,
   createEmptyCatalog,
   deleteScenario,
+  describeSavedPilotContext,
   duplicateVersion,
   matchesSnapshot,
   normalizeScenarioName,
@@ -230,8 +231,8 @@ test("comparison recomputes two or three versions and derives no ranking", () =>
   const comparison = buildSavedComparison(second.catalog, [first.version.versionId, second.version.versionId]);
   assert.ok(comparison.ok);
   assert.deepEqual(comparison.columns.map(column => column.label), ["Base · v1", "Larger · v1"]);
-  assert.equal(comparison.columns[0]!.result.reached_participants, 3000);
-  assert.equal(comparison.columns[1]!.result.reached_participants, 5000);
+  assert.equal(comparison.columns[0]!.result?.reached_participants, 3000);
+  assert.equal(comparison.columns[1]!.result?.reached_participants, 5000);
   assert.deepEqual(Object.keys(comparison.columns[0]!).sort(), ["label", "pilotContext", "result", "scenario", "sources", "versionId"]);
   // Each column keeps what it was saved against, so assumption and evidence basis survive comparison.
   assert.deepEqual(comparison.columns[0]!.pilotContext, { state: "none", artifactVersion: "local-v1" });
@@ -244,6 +245,43 @@ test("comparison recomputes two or three versions and derives no ranking", () =>
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId]).ok, false);
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId, second.version.versionId, "a", "b"]).ok, false);
   assert.equal(buildSavedComparison(second.catalog, [first.version.versionId, "scv_missing"]).ok, false);
+});
+
+test("comparison never recomputes a version saved under a different calculation contract", () => {
+  const first = saved("Base");
+  const second = saveAsNewScenario(first.catalog, "Larger", context({ scenario: { ...createPlanningScenarioDefaults(), capacity: 5000 }, randomUUID: uuidSequence(30) }));
+  assert.ok(second.ok);
+  const foreign = JSON.parse(JSON.stringify(second.catalog)) as ScenarioCatalogV1;
+  foreign.versions[0]!.snapshot.sources.calculationContractVersion = "pilot-deterministic-v0";
+  assert.ok(validateCatalog(foreign).ok);
+  const comparison = buildSavedComparison(foreign, [first.version.versionId, second.version.versionId]);
+  assert.ok(comparison.ok);
+  // Same rule as restore: the running arithmetic is not the arithmetic this version was saved for.
+  assert.equal(comparison.columns[0]!.result, null);
+  assert.equal(comparison.columns[0]!.sources.calculationContractVersion, "pilot-deterministic-v0");
+  assert.deepEqual(comparison.columns[1]!.result, calculateScenario(comparison.columns[1]!.scenario));
+});
+
+test("a saved local-context label is resolved only from the release it was saved against", () => {
+  const loaded = {
+    artifactVersion: "local-v2",
+    labelFor: (id: string) => (id === "wv.acs.poverty_pct" ? "Poverty rate (2024 definition)" : undefined)
+  };
+  const selected = (artifactVersion: string) => ({ state: "selected" as const, artifactVersion, indicatorId: "wv.acs.poverty_pct" });
+  assert.equal(describeSavedPilotContext(selected("local-v2"), loaded), "Poverty rate (2024 definition)");
+  // Another release: never borrow the loaded release's label for the same id.
+  const historical = describeSavedPilotContext(selected("local-v1"), loaded);
+  assert.doesNotMatch(historical, /Poverty rate/);
+  assert.match(historical, /^wv\.acs\.poverty_pct \(saved from local-context release local-v1, not the one loaded now\)$/);
+  assert.match(describeSavedPilotContext(selected("local-v1"), { ...loaded, artifactVersion: null }), /local-v1, not the one loaded now/);
+  assert.equal(
+    describeSavedPilotContext({ state: "selected", artifactVersion: "local-v2", indicatorId: "wv.removed" }, loaded),
+    "wv.removed (not in the loaded local-context release)"
+  );
+  assert.equal(describeSavedPilotContext({ state: "none", artifactVersion: "local-v1" }, loaded), "None");
+  assert.equal(describeSavedPilotContext({ state: "unavailable", artifactVersion: null }, loaded), "Local context was unavailable");
+  // Two versions with the same id from different releases read as different in the comparison.
+  assert.notEqual(describeSavedPilotContext(selected("local-v1"), loaded), describeSavedPilotContext(selected("local-v2"), loaded));
 });
 
 test("storage round-trips a library and reports rejected and uncertain writes truthfully", () => {

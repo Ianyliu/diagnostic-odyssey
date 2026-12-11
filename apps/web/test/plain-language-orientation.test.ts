@@ -101,7 +101,9 @@ test("Evidence uses existing admissibility and current-scenario eligibility sema
   assert.match(source, /canDriveScenarioParameter\(record, scenario\)/);
   assert.match(source, /currentUse\?\.reason/);
   assert.match(source, /Absence of a reviewed effect parameter is not evidence that an intervention has no effect/);
-  assert.match(source, /Return to Simulate/);
+  // The route is called Strategy Lab everywhere; "Simulate" was its retired name.
+  assert.match(source, /Return to Strategy Lab/);
+  assert.doesNotMatch(source, /Return to Simulate/);
   assert.match(source, /Review Data Requests/);
 
   const base: EvidenceRecord = {

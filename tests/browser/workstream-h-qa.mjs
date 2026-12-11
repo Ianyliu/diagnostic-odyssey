@@ -21,7 +21,7 @@ const headlines = [
 ];
 const report = {mode, insights, concept, tests: [], printCombinations: [], pdfs: [], errors: []};
 await mkdir(root, {recursive: true});
-const browser = await chromium.launch({channel: "chrome", headless: true});
+const browser = await chromium.launch(process.env.QA_CHROME ? {executablePath: process.env.QA_CHROME, headless: true} : {channel: "chrome", headless: true});
 
 async function jsonBytes(page) {
   await prepareWorkspace(page);

@@ -58,7 +58,7 @@ await check("hashed bundle JavaScript and CSS are protected",async()=>{
  }
  return assets;
 });
-const browser=await chromium.launch({channel:"chrome",headless:true});
+const browser=await chromium.launch(process.env.QA_CHROME?{executablePath:process.env.QA_CHROME,headless:true}:{channel:"chrome",headless:true});
 for(const [theme,width] of [["light",390],["dark",1440]]){
  for(const path of ["/","/burden","/pilot","/brief"]){
  await check("Chromium CSP, first paint, no egress: "+theme+" "+width+" "+path,async()=>{

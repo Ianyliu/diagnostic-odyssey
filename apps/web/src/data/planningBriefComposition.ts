@@ -64,3 +64,28 @@ export function composePlanningBrief(sources: PlanningBriefSources): PlanningBri
   });
   return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
 }
+
+const SOURCE_KEYS = [
+  "bundle", "localContext", "localContextStatus", "selectedLocalContext", "pilotLocalContext",
+  "scenario", "scenarioResult", "briefDataRequestIds", "selectedDataRequests"
+] as const satisfies readonly (keyof PlanningBriefSources)[];
+
+/**
+ * A composer that returns the same Brief object for as long as its workspace sources are the same
+ * objects. The Brief page and the boardroom deck are separate routes that each compose the Brief;
+ * sharing one composer means the deck shows the very object (and "Generated" instant) that the
+ * Brief, its JSON and its print view carry, instead of a second Brief stamped a moment later.
+ */
+export function createSharedPlanningBriefComposer(
+  compose: (sources: PlanningBriefSources) => PlanningBrief = composePlanningBrief
+): (sources: PlanningBriefSources) => PlanningBrief {
+  let last: { sources: PlanningBriefSources; brief: PlanningBrief } | null = null;
+  return sources => {
+    if (last && sources.generatedAt === undefined && SOURCE_KEYS.every(key => Object.is(last!.sources[key], sources[key]))) {
+      return last.brief;
+    }
+    const brief = compose(sources);
+    last = { sources: { ...sources }, brief };
+    return brief;
+  };
+}

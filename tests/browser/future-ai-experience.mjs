@@ -176,7 +176,7 @@ if (disabled) {
     assert.match(await page.locator(".fc-local").innerText(), new RegExp(before.local_context[0].label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
     await page.locator(".fc-finding summary").first().click(); assert.match(await page.locator(".fc-finding").first().innerText(), /Exact locator/);
     for (const name of goals) await goal(page, name);
-    await page.getByRole("link", {name: /(?:Return to assumption-based Pilot|Return to Simulate)/}).click();
+    await page.getByRole("link", {name: /(?:Return to assumption-based Pilot|Return to Simulate|Return to Strategy Lab)/}).click();
     await nav(page, "Data requests"); assert.equal(await request.innerText(), requestBefore);
     await nav(page, "Planning brief"); assert.deepEqual(await exportBrief(page, "after-exploration"), before);
     assert.equal(await page.locator(".brief-concept-strip").isVisible(), true);

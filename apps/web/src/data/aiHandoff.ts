@@ -1,6 +1,6 @@
 import { serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import {
-  admissibilityStatuses, canExportEstimate, validateEstimate, validateLocalContextRecord
+  admissibilityStatuses, canExportEstimate, validateEstimate, validateLocalContextRecord, type Scenario
 } from "@diagnostic-odyssey/contracts";
 import { canDriveScenarioParameter } from "@diagnostic-odyssey/evidence-core";
 import {
@@ -13,6 +13,8 @@ import { formatEstimateInterval, formatEstimateValue } from "./formatEstimateVal
 import { formatLocalContextValue } from "./formatLocalContextValue.ts";
 import { formatMechanismLabel, formatPathwayStepLabel } from "./pathwayBoundary.ts";
 import { formatPlanningCurrency, formatPlanningNumber, formatPlanningPercent } from "./planningNumberFormatting.ts";
+import { pilotInputFields, type PilotNumericField } from "./pilotInputDraft.ts";
+import { formatAppliedAssumption } from "../pages/briefAssumptions.ts";
 
 export type { AiGoal } from "./aiHandoffTemplates.ts";
 /** Other scopes require separate review and are deliberately unavailable in PR A. */
@@ -215,19 +217,60 @@ function buildHeadlineLines(payload: PlanningBrief): string[] {
   return lines.length > 0 ? lines : ["- No reviewed national headline estimate was included in this Brief."];
 }
 
+/**
+ * A planning input in the concise prompt. The short label is kept only when it states the applied value
+ * exactly; otherwise (for example $1,234.56 shown as $1,235, or 12.345% as 12.35%) the prompt uses the
+ * Brief's own applied-assumption text, so the AI handoff never states a different assumption from the Brief.
+ */
+function conciseInput(input: Scenario, key: PilotNumericField, concise: string): string {
+  const field = pilotInputFields.find(candidate => candidate.key === key)!;
+  return Number(concise.replace(/[$,%]/g, "")) / field.scale === input[key] ? concise : formatAppliedAssumption(input, field);
+}
+
 function buildScenarioLines(payload: PlanningBrief): string[] {
   if (!payload.scenario) {
     return ["- Scenario: None applied (no validated Strategy Lab assumptions loaded)."];
   }
   const { input, result } = payload.scenario;
+  const eligible = conciseInput(input, "eligible_population", formatPlanningNumber(input.eligible_population, conciseNumber));
+  const reach = conciseInput(input, "reach", formatPlanningPercent(input.reach));
+  const capacity = conciseInput(input, "capacity", formatPlanningNumber(input.capacity, conciseNumber));
+  const fixed = conciseInput(input, "fixed_cost", formatPlanningCurrency(input.fixed_cost));
+  const perParticipant = conciseInput(input, "per_participant_cost", formatPlanningCurrency(input.per_participant_cost));
   return [
     `- Scenario ID: ${safeJson(input.scenario_id)} (pathway: ${formatPathwayStepLabel(input.target_pathway_step)}; mechanism: ${formatMechanismLabel(input.mechanism)})`,
-    `- Inputs (planning assumptions, not observed evidence): eligible=${formatPlanningNumber(input.eligible_population, conciseNumber)}, reach=${formatPlanningPercent(input.reach)}, capacity=${formatPlanningNumber(input.capacity, conciseNumber)}, window=${input.baseline_window_months}→${input.alternative_window_months} mo, horizon=${input.horizon_months} mo, fixed=${formatPlanningCurrency(input.fixed_cost)}, per_participant=${formatPlanningCurrency(input.per_participant_cost)}`,
+    `- Inputs (planning assumptions, not observed evidence): eligible=${eligible}, reach=${reach}, capacity=${capacity}, window=${input.baseline_window_months}→${input.alternative_window_months} mo, horizon=${input.horizon_months} mo, fixed=${fixed}, per_participant=${perParticipant}`,
     `- Deterministic arithmetic outputs (not savings or ROI): intended_reach=${formatPlanningNumber(result.intended_reach, conciseNumber)}, reached=${formatPlanningNumber(result.reached_participants, conciseNumber)}, capacity_gap=${formatPlanningNumber(result.capacity_gap, conciseNumber)}, exposure_diff=${formatPlanningNumber(result.difference_person_months, conciseNumber)} pm, resource_req=${formatPlanningCurrency(result.program_resource_requirement)} (excludes capacity-expansion cost)`,
     result.bounded_effect
       ? `- Bounded effect supplied: ${safeJson(result.bounded_effect.parameter_id)} (${result.bounded_effect.value_low}–${result.bounded_effect.value_high} ${safeJson(result.bounded_effect.unit)})`
       : "- Bounded effect: None supplied (no causal intervention effect established)."
   ];
+}
+
+/**
+ * Describe the selected WV local records by their own source and unit, instead of calling a mixture of
+ * HRSA designation counts, HRSA scores and Census percentages "HPSA counts". Each unit keeps the reading
+ * its records allow: designation counts are not people, and percentages describe their stated universe.
+ */
+export function describeLocalContextSources(records: PlanningBrief["local_context"]): string {
+  if (records.length === 0) return "no WV local-context records are selected.";
+  const groups = new Map<string, { agency: string; unit: string; count: number }>();
+  for (const record of records) {
+    const agency = record.source_agency;
+    const key = `${agency}\u0000${record.unit}`;
+    const group = groups.get(key) ?? { agency, unit: record.unit, count: 0 };
+    group.count += 1;
+    groups.set(key, group);
+  }
+  const parts = [...groups.values()].map(group => `${group.count} ${safeJson(group.agency)} in ${safeJson(group.unit)}`);
+  const units = new Set(records.map(record => record.unit));
+  const readings = [
+    units.has("designations") ? "designation counts describe shortage-area designations, not people" : null,
+    units.has("HPSA score points") ? "HPSA score points are HRSA designation scores, not a calibrated access-severity measure or a rate" : null,
+    units.has("percent") ? "percentages describe each record's stated universe, not Long COVID prevalence" : null
+  ].filter(Boolean);
+  const reading = readings.length > 0 ? ` ${readings.join("; ")}.` : "";
+  return `WV local context (${records.length} selected records: ${parts.join(", ")}) is statewide and source-specific;${reading} Units and universes for each record are in the companion JSON.`;
 }
 
 function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
@@ -243,7 +286,7 @@ function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
     case "executive":
       return [
         "### Executive brief focus (Known / Assumed / Unknown)",
-        "**Known — key national MEPS 2024 anchors (full 21 in companion JSON):**",
+        `**Known — key national MEPS 2024 anchors (full ${payload.burden_findings.length} in companion JSON):**`,
         ...buildHeadlineLines(payload),
         `**Known — WV local context:** ${payload.local_context.length} statewide indicators selected (no county data; access conditions only, never rescaling national estimates).`,
         "**Assumed — Strategy Lab pilot:**",
@@ -276,7 +319,7 @@ function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
         "### Scientific & evidence-audit focus",
         `- National estimates included: ${payload.burden_findings.length} reviewed measures across populated domains (${nestedCount} nested subcomponents that must not be summed into totals; full domain breakdown and intervals are in companion JSON).`,
         ...buildHeadlineLines(payload),
-        `- Survey & screening boundaries: K6/PHQ-2 are nonspecific screens, not diagnoses; ESAQ/PSAQ come from separate outcome sub-samples; WV HRSA HPSA counts (${payload.local_context.length} selected records) describe designations, not people.`,
+        `- Survey & screening boundaries: K6/PHQ-2 are nonspecific screens, not diagnoses; ESAQ/PSAQ come from separate outcome sub-samples; ${describeLocalContextSources(payload.local_context)}`,
         `- Admissibility: ${payload.evidence.length} approved evidence records loaded; ${payload.scenario?.result.bounded_effect ? "admissible bounded effect attached" : "0 approved records pass quantitative scenario parameter admission"}.`
       ];
     case "technical":
@@ -314,7 +357,7 @@ export function renderConciseAiHandoffMarkdown(envelope: AiHandoffEnvelopeV1): s
   const lines = [
     "# Diagnostic Odyssey — concise goal-focused analytical handoff",
     "Not an AI-authored/reviewed scientific output.",
-    `Scope: Concise goal-focused summary prompt (excludes full 21 national / ${payload.local_context.length} local verbatim records and source locators). Download and attach companion canonical Brief JSON (\`${safeJson(companionFilename)}\`) alongside this prompt whenever full record-level verification or exact source citations are needed.`,
+    `Scope: Concise goal-focused summary prompt (excludes full ${payload.burden_findings.length} national / ${payload.local_context.length} local verbatim records and source locators). Download and attach companion canonical Brief JSON (\`${safeJson(companionFilename)}\`) alongside this prompt whenever full record-level verification or exact source citations are needed.`,
     "## Recipient role",
     template.role,
     "## Purpose of Diagnostic Odyssey",

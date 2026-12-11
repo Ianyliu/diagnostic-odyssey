@@ -8,7 +8,7 @@ const require = createRequire(process.env.PLAYWRIGHT_RUNNER ?? import.meta.url);
 const {chromium} = require("playwright");
 const output = process.env.QA_OUTPUT ?? "/tmp/planning-request-exports";
 await mkdir(output, {recursive: true});
-const browser = await chromium.launch({channel: "chrome", headless: true});
+const browser = await chromium.launch(process.env.QA_CHROME ? {executablePath: process.env.QA_CHROME, headless: true} : {channel: "chrome", headless: true});
 const page = await browser.newPage({viewport: {width: 1440, height: 1000}, reducedMotion: "reduce"});
 await page.clock.setFixedTime(new Date("2026-10-25T15:00:00Z"));
 const snapshots = {};
