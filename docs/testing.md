@@ -91,7 +91,8 @@ Keep browser tooling outside the production dependency tree:
 ```bash
 npm install --prefix /tmp/odyssey-browser --save-exact playwright@1.64.0 axe-core@4.11.1
 export PLAYWRIGHT_RUNNER=/tmp/odyssey-browser/package.json
-# Uses installed Chrome by default. To use another Chromium executable:
+# Uses installed Chrome by default. Every spec also accepts another Chromium executable,
+# for example Playwright's bundled Chromium where no system Chrome is installed:
 # export QA_CHROME=/absolute/path/to/chromium
 export QA_BASE_URL=http://127.0.0.1:4186
 ./node_modules/.bin/vite preview apps/web --host 127.0.0.1 --port 4186 --strictPort
@@ -126,6 +127,17 @@ QA_OUTPUT=/tmp/odyssey-workstream-h node tests/browser/workstream-h-qa.mjs
 - `guided-workspace.mjs` and `verify-guided-pdf.py` cover `01 Burden` through `04 Planning Brief` and `Data requests`, the resource requirement basis, the export path from *Scope* and current-tab state, `EditionDrawer`, Focus/Overview disclosures, `og-image.png` metadata, and Brief print pagination.
 - `security-headers.mjs` (behind `csp-preview-proxy.mjs` locally or against an immutable Vercel Preview URL): validates CSP, MIME types, `/theme-init.js`, and absence of external network egress.
 - `planning-request-handoff.mjs`, `planning-request-exports.mjs`, and `workstream-h-qa.mjs`: verify sensitivity-to-request handoff, exact JSON/PDF export parity, and fail-closed 4-mode PDF/JSON acceptance.
+
+Since react-router 7, in-app navigation completes asynchronously. After clicking a link to another route, wait for the destination before reading or preparing the page: `navigateWorkspace` does this for the header and stage links, and `followRouteLink(page, link)` (in `workspace-helpers.mjs`) does it for any other in-page link.
+
+Optional cross-engine smoke (not run in CI). Every other suite runs Chrome only; this one runs Playwright's Firefox, or WebKit or Chromium through `QA_ENGINE`. It checks every route at 390 and 1440 px in both themes for its heading, page and console errors, and horizontal overflow, then exercises Strategy Lab → Brief JSON → boardroom:
+
+```bash
+node /tmp/odyssey-browser/node_modules/playwright/cli.js install firefox   # or webkit
+QA_ENGINE=firefox QA_OUTPUT=/tmp/odyssey-firefox node tests/browser/cross-engine-smoke.mjs
+```
+
+WebKit needs system libraries (GStreamer, GTK 4, ICU 74) that `playwright install-deps webkit` provides on supported Linux distributions.
 
 For Strategy AI Studio (`/advisor` and `/concept/future-ai`) and AI handoff tests, also start the isolated fixture:
 
