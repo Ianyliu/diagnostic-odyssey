@@ -12,7 +12,7 @@ const html = get("../index.html");
 const bootstrap = get("../public/theme-init.js");
 
 function validate(input: any): void {
-  assert.deepEqual(input.rewrites, [{ source: "/:path((?!api/).*)", destination: "/index.html" }], "SPA catch-all must remain intact");
+  assert.deepEqual(input.rewrites, [{ source: "/:path((?!api/|assets/).*)", destination: "/index.html" }], "SPA catch-all must remain intact, except for API and build assets");
   assert.equal(input.headers?.length, 1, "one unconditional header rule");
   assert.equal(input.headers[0].source, "/(.*)", "cover documents, routes, JS, CSS, and images");
   assert.equal(input.headers[0].has, undefined);
@@ -46,6 +46,42 @@ function validate(input: any): void {
 
 test("exact Vercel security configuration, source lists and SPA fallback", () => {
   validate(config);
+});
+
+/**
+ * Vercel compiles a rewrite `source` with path-to-regexp; a single named parameter with a custom pattern,
+ * `/:name(<pattern>)`, matches `^/(?:<pattern>)/?$` without regard to case. Rewrites run only after the
+ * filesystem has no file for the path, so existing assets and public files are served before this rule.
+ * This emulation pins the intent; a Vercel Preview remains the authoritative check (security-headers.mjs).
+ */
+function rewriteMatcher(source: string): RegExp {
+  const match = /^\/:[A-Za-z]+\((.*)\)$/.exec(source);
+  assert.ok(match, `unexpected rewrite source shape: ${source}`);
+  return new RegExp(`^/(?:${match[1]})/?$`, "i");
+}
+test("SPA fallback serves deep links but never turns a missing build asset or API path into HTML", () => {
+  const rewrites = rewriteMatcher(config.rewrites[0].source);
+  for (const path of ["/", "/burden", "/burden/medical", "/local-context", "/pilot", "/evidence", "/synthesis", "/map",
+    "/data-requests", "/brief", "/brief/present", "/advisor", "/concept/future-ai", "/no-such-route/deep", "/assets",
+    "/assets-guide", "/apis"]) {
+    assert.ok(rewrites.test(path), `${path} must fall back to the SPA shell`);
+  }
+  for (const path of ["/assets/index-abc123.js", "/assets/missing.css", "/assets/nested/font.woff2", "/Assets/x.js",
+    "/api/ai-guidance", "/api/ai-preview", "/api/does-not-exist"]) {
+    assert.equal(rewrites.test(path), false, `${path} must not be rewritten to index.html`);
+  }
+  // The exclusion follows the build: Vite writes hashed files to its default assets directory.
+  assert.doesNotMatch(get("../vite.config.ts"), /assetsDir|outDir/);
+  assert.equal(config.rewrites[0].destination, "/index.html");
+  // The global header rule still covers every path, including the 404 a missing asset now receives.
+  assert.equal(config.headers[0].source, "/(.*)");
+});
+test("the SPA fallback check rejects a rewrite that swallows assets or API paths", () => {
+  for (const source of ["/:path((?!api/).*)", "/:path(.*)", "/:path((?!assets/).*)"]) {
+    const copy = structuredClone(config);
+    copy.rewrites[0].source = source;
+    assert.throws(() => validate(copy), source);
+  }
 });
 test("first-paint bootstrap is blocking, same-origin and not inline", () => {
   assert.match(html, /<script src="\/theme-init\.js"><\/script>/);

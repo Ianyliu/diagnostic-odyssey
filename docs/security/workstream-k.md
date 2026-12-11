@@ -10,7 +10,9 @@ Do not merge or promote to production without independent D and PM approval.
 - `apps/web/vercel.json` retains the existing SPA rewrite and applies a **single
   unconditional catch-all** Vercel `headers` rule to the root document, cold
   routes, assets, SVG icons, and `/theme-init.js`. No caching or routing
-  overrides are introduced.
+  overrides are introduced. The SPA rewrite excludes `/api/` and `/assets/`, so a
+  missing hashed build asset receives Vercel's 404 (still under the header rule)
+  instead of the HTML shell with status 200; deep links keep the SPA fallback.
 - The original small inline theme IIFE is extracted unchanged to a
   **classic, synchronous, parser-blocking local script** in the head. No module,
   `defer`, `async` or DOM-ready delay is permitted. It retains storage
