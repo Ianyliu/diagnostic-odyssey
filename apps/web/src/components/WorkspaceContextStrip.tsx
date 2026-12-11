@@ -124,7 +124,7 @@ export function WorkspaceContextStrip({ advisorAvailable = false }: { advisorAva
                 To keep a record, print or export from the Planning Brief. The JSON companion is an archival
                 record of the Brief; it cannot be re-imported to restore a session.
               </p>
-              <Link className="text-button" to="/brief">Go to the Planning Brief to export →</Link>
+              <Link className="text-button" to="/brief#brief-export-actions">Go to the Planning Brief to export →</Link>
               <Link className="text-button" to="/pilot#pilot-saved">Save the scenario in Strategy Lab →</Link>
               <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => openEdition()}>
                 Coverage and roadmap: editions and what each can support →

@@ -135,6 +135,18 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
             <strong className="brand-name">Diagnostic Odyssey</strong>
           </Link>
 
+          {/* Before the navigation it opens, so the next Tab after "Menu" reaches the first stage. */}
+          <button
+            ref={menuToggle}
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="primary-navigation workspace-tools"
+            onClick={() => setMenuOpen(open => !open)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+
           <nav
             id="primary-navigation"
             aria-label="Primary navigation"
@@ -169,17 +181,6 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
             <CommandPalette advisorAvailable={advisorAvailable} onOpenRoadmap={() => openEdition()} />
             <ThemeControl />
           </div>
-
-          <button
-            ref={menuToggle}
-            className="menu-toggle"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="primary-navigation workspace-tools"
-            onClick={() => setMenuOpen(open => !open)}
-          >
-            {menuOpen ? "Close" : "Menu"}
-          </button>
         </div>
       </header>
 

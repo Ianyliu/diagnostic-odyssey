@@ -40,7 +40,7 @@ export function ResultsPanel({
         </div>
         <div className="atlas-kpi">
           <dt>Resource requirement</dt>
-          <dd>{renderPlanningText(formatPlanningCurrency(scenarioResult.program_resource_requirement))}</dd>
+          <dd aria-describedby="pilot-resource-basis">{renderPlanningText(formatPlanningCurrency(scenarioResult.program_resource_requirement))}</dd>
         </div>
       </dl>
       <p id="pilot-resource-basis" className="micro-caption pilot-resource-basis">

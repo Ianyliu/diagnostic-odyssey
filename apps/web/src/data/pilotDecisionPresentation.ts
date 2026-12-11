@@ -61,7 +61,7 @@ export function describeResourceBasis(result: ScenarioResult): string {
     return `No participants are intended under the current reach assumption, so only fixed program cost is counted. ${boundary}`;
   }
   if (result.capacity_gap > 0) {
-    return `Covers the ${participants(result.reached_participants)} served within capacity, not all ${formatPlanningNumber(result.intended_reach, integer)} intended. The ${formatPlanningNumber(result.capacity_gap, integer)} beyond capacity are excluded from this figure. ${boundary}`;
+    return `Covers the ${participants(result.reached_participants)} served within capacity, not all ${formatPlanningNumber(result.intended_reach, integer)} intended. The ${formatPlanningNumber(result.capacity_gap, integer)} beyond capacity ${result.capacity_gap === 1 ? "is" : "are"} excluded from this figure. ${boundary}`;
   }
   return `Covers all ${participants(result.reached_participants)} intended, who fit within capacity. ${boundary}`;
 }

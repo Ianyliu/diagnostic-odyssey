@@ -24,15 +24,25 @@ testthat::test_that("Actions code provenance must equal GITHUB_SHA when supplied
   )
 })
 
-testthat::test_that("reviewed HC-256 integrity policy preserves third-candidate hashes", {
+testthat::test_that("HC-256 integrity policy pins the reviewed Update #1 bytes and keeps the third-candidate hashes", {
   policy <- read_hc256_source_integrity()
 
+  # AHRQ HC-256 Update #1 (2026-11-23), adopted after review on 2026-12-10.
   testthat::expect_equal(
     policy$expected_zip_sha256,
-    "653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40"
+    "81a14caebc57fe3eb71b0e47bea7c113091d756e09c4c1b95c74e309da78aca5"
   )
   testthat::expect_equal(
     policy$expected_extracted_dta_sha256,
+    "b87ef02472bc9118d8efd6b59adfb51f73496ca0b475d8cf224203d48966d151"
+  )
+  # The bytes the reviewed artifacts were built from stay on record.
+  testthat::expect_equal(
+    policy$source_revision$previous_zip_sha256,
+    "653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40"
+  )
+  testthat::expect_equal(
+    policy$source_revision$previous_extracted_dta_sha256,
     "b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5"
   )
   testthat::expect_equal(

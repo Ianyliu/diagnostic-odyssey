@@ -6,12 +6,14 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(process.env.PLAYWRIGHT_RUNNER ?? import.meta.url)("playwright");
 const base = process.env.QA_BASE_URL ?? "http://127.0.0.1:4175";
 const output = process.env.QA_OUTPUT ?? "/tmp/landing-evidence";
-const target = /\{"estimate_id":"meps24-healthcare-paperwork-time-mean",[\s\S]*?(?=,\{"estimate_id":)/;
+// The bundle may carry the reviewed artifact as JSON text (quoted keys) or as an object literal
+// (bare keys, ` strings, as Vite 8 emits it); every pattern below accepts both.
+const target = /\{"?estimate_id"?:["`]meps24-healthcare-paperwork-time-mean["`],[\s\S]*?(?=,\{"?estimate_id"?:)/;
 const fixtures = [
   ["reviewed", null],
   ["missing", (source, record) => source.replace(record + ",", "")],
-  ["preliminary", (source, record) => source.replace(record, record.replace('"release_status":"reviewed_released"', '"release_status":"preliminary"'))],
-  ["point-only", (source, record) => source.replace(record, record.replace(/"interval_(low|high)":[^,]+/g, '"interval_$1":null'))]
+  ["preliminary", (source, record) => source.replace(record, record.replace(/("?)release_status\1:(["`])reviewed_released\2/, "$1release_status$1:$2preliminary$2"))],
+  ["point-only", (source, record) => source.replace(record, record.replace(/("?)interval_(low|high)\1:[^,]+/g, "$1interval_$2$1:null"))]
 ];
 
 await mkdir(output, { recursive: true });

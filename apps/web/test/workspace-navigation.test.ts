@@ -92,7 +92,10 @@ test("Strategy Lab sections are fragment links whose tab opens before the page s
 
 test("the header keeps two tools; the rest are found with their stage or in Scope", () => {
   const shell = readSource("../src/components/AppShell.tsx");
-  const controls = shell.slice(shell.indexOf('id="workspace-tools"'), shell.indexOf('className="menu-toggle"'));
+  const controls = shell.slice(shell.indexOf('id="workspace-tools"'), shell.indexOf("</header>"));
+  assert.ok(controls.length > 0);
+  // The menu toggle precedes the navigation it opens, so keyboard focus moves into the menu next.
+  assert.ok(shell.indexOf('className="menu-toggle"') < shell.indexOf('id="primary-navigation"'));
   assert.match(controls, /<CommandPalette /);
   assert.match(controls, /<ThemeControl \/>/);
   assert.doesNotMatch(controls, /UncertaintyLensToggle|header-ai-pill|edition-trigger/);
