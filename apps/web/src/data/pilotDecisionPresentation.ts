@@ -62,11 +62,6 @@ function participants(count: number): string {
 }
 
 /**
- * State the denominator of the program-resource requirement. The engine costs only participants
- * served within capacity, so a capacity gap must never be read as funded, and the figure is planning
- * expenditure rather than an impact or savings estimate.
- */
-/**
  * The arithmetic caps both recognition windows at the planning horizon (person-months are counted only
  * inside it). When an entered window exceeds the horizon, say so, because the window bars show the
  * entered values and would otherwise imply a difference the exposure arithmetic does not use.
@@ -80,6 +75,11 @@ export function describeHorizonCap(scenario: Scenario): string | null {
   return `The ${formatPlanningNumber(horizon, windowDelta)}-month planning horizon caps both windows, so the exposure difference uses ${months(baseline)} → ${months(planning)} months.`;
 }
 
+/**
+ * State the denominator of the program-resource requirement. The engine costs only participants
+ * served within capacity, so a capacity gap must never be read as funded, and the figure is planning
+ * expenditure rather than an impact or savings estimate.
+ */
 export function describeResourceBasis(result: ScenarioResult): string {
   const boundary = "Analyst-modeled program expenditure, not an estimated impact or savings.";
   if (result.intended_reach === 0) {

@@ -123,7 +123,7 @@ export function CompareStrategies() {
       <div className="fc-action-boundary">
         <div>
           <h3>Keep exploration separate from modeled effects.</h3>
-          <p>These approaches do not populate the Pilot.</p>
+          <p>These approaches do not populate the Strategy Lab scenario.</p>
         </div>
         <Link className="button secondary" to="/pilot">Return to Strategy Lab →</Link>
       </div>

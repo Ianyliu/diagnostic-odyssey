@@ -198,7 +198,7 @@ function investigationSection(scenario: PlanningBrief["scenario"], sources: Plan
             ? "Intended reach is an analyst assumption. Local aggregate funnel counts could test whether identification, contact, and enrollment are feasible."
             : "Both recognition windows are analyst assumptions. Observed milestone intervals could inform feasibility; they would not establish intervention effectiveness.",
       href: status === "absent" ? "/pilot#sensitivity" : `/data-requests#request-title-${request.request_id}`,
-      actionLabel: status === "absent" ? "Investigate in Pilot sensitivity" : status === "stale" ? "Review stale request" : "Review existing request"
+      actionLabel: status === "absent" ? "Investigate in Strategy Lab sensitivity" : status === "stale" ? "Review stale request" : "Review existing request"
     }];
   });
   const capacitySignal = scenario.result.capacity_gap > 0 && prompts.some(prompt => prompt.field === "capacity");
