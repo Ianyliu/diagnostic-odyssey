@@ -43,6 +43,7 @@ Rscript analysis/r/meps/run_meps_2024.R --download
 - `meps/estimate_*.R`: domain-specific estimators.
 - `meps/build_candidate_artifact.R`: preliminary analytical artifact assembly.
 - `meps/run_meps_2024.R`: orchestrator.
+- `meps/esaq_time_sensitivity.R` and `meps/run_esaq_time_sensitivity.R`: exploratory sensitivity analysis of the three ESAQ time means (medians, weekly-period recodes, web-mode only), following AHRQ's C.2.5.8 caution. Writes one aggregate JSON file to `artifacts/generated/meps-2024-esaq-time-sensitivity/` and changes no released estimate. Results and interpretation: `docs/methods/meps-2024-long-covid.md`.
 - `tests/`: synthetic survey and guardrail tests that require no HC-256 data.
 
 ## Required scientific rules
