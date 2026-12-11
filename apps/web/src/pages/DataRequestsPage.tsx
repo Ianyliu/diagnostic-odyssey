@@ -1,7 +1,7 @@
 import { describeScenario } from "../data/scenarioPresentation";
 import "./DataRequestsPage.css";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { WorkspaceDisclosure } from "../components/WorkspaceDisclosure";
 import { useArtifact } from "../data/ArtifactContext";
 import { acquisitionResolver } from "@diagnostic-odyssey/acquisition-hints";
@@ -16,9 +16,27 @@ import {
   formatMechanismLabel,
   formatPathwayStepLabel
 } from "../data/pathwayBoundary";
+import { NationalFindingStart } from "../components/NationalFindingStart";
+import { focusTarget } from "../data/fragmentNavigation";
+import {
+  buildNationalFindingRequestView,
+  createNationalFindingDataRequest,
+  isNationalFindingRequestCurrent,
+  listEligibleNationalFindings
+} from "../data/nationalFindingRequests";
+
+function focusRequestHeading(requestId: string) {
+  requestAnimationFrame(() => {
+    const heading = document.getElementById(`request-title-${requestId}`);
+    if (!heading) return;
+    focusTarget(heading);
+    heading.scrollIntoView({ block: "start" });
+  });
+}
 
 export function DataRequestsPage() {
   const [announcement, setAnnouncement] = useState("");
+  const [searchParams] = useSearchParams();
   const {
     bundle,
     localContext,
@@ -43,6 +61,13 @@ export function DataRequestsPage() {
   const reviewedBurdenCount = bundle.burden_domains.reduce((sum, d) => sum + d.measures.length, 0);
   const localCount = localContextStatus === "loaded" ? (localContext?.indicators.length ?? 0) : 0;
   const staleSelectedCount = Math.max(0, briefDataRequestIds.length - selectedDataRequests.length);
+  const eligibleFindings = listEligibleNationalFindings(bundle);
+  const preselectedFinding = searchParams.get("finding");
+  const nationalRequestState = (requestId: string) => {
+    const existing = analystDataRequests.find(request => request.request_id === requestId);
+    if (!existing) return "absent" as const;
+    return isNationalFindingRequestCurrent(existing, bundle) ? "current" as const : "stale" as const;
+  };
 
   return (
     <section className="page page-stack data-requests-page">
@@ -77,10 +102,31 @@ export function DataRequestsPage() {
         </div>
       </div>
 
+      {eligibleFindings.length > 0 && (
+        <NationalFindingStart
+          key={preselectedFinding ?? ""}
+          bundle={bundle}
+          findings={eligibleFindings}
+          preselectedId={preselectedFinding}
+          requestState={nationalRequestState}
+          onCreate={estimateId => {
+            const request = createNationalFindingDataRequest(bundle, estimateId);
+            if (!request) {
+              setAnnouncement("This national finding is not eligible in the loaded reviewed release. No request was created.");
+              return;
+            }
+            upsertAnalystDataRequest(request);
+            setAnnouncement("Data request created from a national finding and included in the Planning Brief. The national estimate is cited as context, not as a local value.");
+            focusRequestHeading(request.request_id);
+          }}
+          onGoTo={focusRequestHeading}
+        />
+      )}
+
       {availableDataRequests.length === 0 ? (
         <div className="empty-state">
           <strong>No data requests have been created or loaded.</strong>
-          <p>Stress-test a Strategy Lab assumption first, then create a request for the operational information that would reduce that uncertainty.</p>
+          <p>Stress-test a Strategy Lab assumption first, then create a request for the operational information that would reduce that uncertainty, or start from a national finding above.</p>
           <Link className="button secondary" to="/pilot#sensitivity">Open sensitivity explorer</Link>
         </div>
       ) : (
@@ -117,9 +163,11 @@ export function DataRequestsPage() {
               const isAnalystRequest = analystIds.has(request.request_id);
               const selected = briefDataRequestIds.includes(request.request_id);
               const sensitivityField = sensitivityFieldFromDataRequestId(request.request_id);
-              const stale = isAnalystRequest &&
-                sensitivityField !== null &&
-                !isDataRequestCurrentForScenario(request, scenario);
+              const national = isAnalystRequest ? buildNationalFindingRequestView(request, bundle) : null;
+              const stale = isAnalystRequest && (
+                (sensitivityField !== null && !isDataRequestCurrentForScenario(request, scenario)) ||
+                (national !== null && !national.current)
+              );
               const handoff = isAnalystRequest ? buildDataRequestHandoff(request, scenarioResult ? scenario : null) : null;
               const acquisition = acquisitionResolver.resolve(request, bundle.context, scenarioResult ? scenario : null);
               const attachable = isAnalystRequest && acquisitionResolver.attach(request, bundle.context, scenarioResult ? scenario : null).state === "reviewed";
@@ -128,12 +176,14 @@ export function DataRequestsPage() {
                 <article className="card data-request-sheet" key={request.request_id}>
                   <header className="request-sheet-heading">
                     <div>
-                      <p className="visual-kicker">{isAnalystRequest ? "SESSION PLANNING REQUEST" : "LOADED REQUEST TEMPLATE"}</p>
+                      <p className="visual-kicker">{national ? "SESSION REQUEST · FROM A NATIONAL FINDING" : isAnalystRequest ? "SESSION PLANNING REQUEST" : "LOADED REQUEST TEMPLATE"}</p>
                       <h2 id={`request-title-${request.request_id}`}>{request.target_question}</h2>
                     </div>
                     <div className="request-sheet-states" role="group" aria-label="Freshness and Brief selection">
                       <span className={`status ${stale ? "status-warning" : "status-neutral"}`}>
-                        {stale ? "Stale for applied scenario" : isAnalystRequest ? "Current for applied scenario" : "Template"}
+                        {national
+                          ? (stale ? "Stale: cited national estimate changed" : "Current for reviewed release")
+                          : stale ? "Stale for applied scenario" : isAnalystRequest ? "Current for applied scenario" : "Template"}
                       </span>
                       <span className={`status ${!selected ? "status-neutral" : stale ? "status-gap" : "status-selection"}`}>
                         {!selected
@@ -171,6 +221,24 @@ export function DataRequestsPage() {
                     </section>
                   )}
 
+                  {national && (
+                    <section className="request-handoff" aria-labelledby={`request-decision-${request.request_id}`}>
+                      <h3 id={`request-decision-${request.request_id}`}>Decision to resolve</h3>
+                      <p>{national.decisionQuestion ?? request.target_question}</p>
+                      <div className="request-rationale request-national-context">
+                        <h3>{national.current ? "National context · not a local value" : "Why this request was created · earlier national context"}</h3>
+                        <p>{request.rationale}</p>
+                      </div>
+                      {!national.current && (
+                        <p className="request-stale-guidance">
+                          {national.refreshable
+                            ? "The cited national estimate changed in the loaded reviewed release. Refresh updates the citation and keeps your selection."
+                            : "The cited national estimate is no longer eligible in the loaded reviewed release. Remove this request or start from another finding."}
+                        </p>
+                      )}
+                    </section>
+                  )}
+
                   <p className="request-owner"><strong>Likely owner:</strong> {request.likely_source_owner}. Availability is unconfirmed.</p>
 
                   <WorkspaceDisclosure id={`request-details-${request.request_id}`} title="Request details & collection guidance">
@@ -191,7 +259,7 @@ export function DataRequestsPage() {
                       <div><dt>Granularity / time window</dt><dd>{request.granularity_time_window}</dd></div>
                       <div className="request-fields"><dt>Fields needed</dt><dd>{request.fields_needed.join(", ")}</dd></div>
                     </dl>
-                    {!handoff && (
+                    {!handoff && !national && (
                       <div className="request-rationale">
                         <h3>Why collect it</h3>
                         <p>{request.rationale}</p>
@@ -265,7 +333,9 @@ export function DataRequestsPage() {
                           {!selected
                             ? "Not selected for Brief; check to include this request when current."
                             : stale
-                              ? "Selected. This request is excluded from exports until you refresh it for the applied scenario."
+                              ? national
+                                ? "Selected. This request is excluded from exports until you refresh its national citation."
+                                : "Selected. This request is excluded from exports until you refresh it for the applied scenario."
                               : "Included in the Planning Brief."}
                         </small>
                       </span>
@@ -278,6 +348,19 @@ export function DataRequestsPage() {
                           onClick={() => {
                             upsertAnalystDataRequest(createSensitivityDataRequest(scenario, sensitivityField));
                             setAnnouncement("Data request refreshed for the applied scenario. Its Brief selection is unchanged.");
+                          }}
+                        >
+                          Refresh data request
+                        </button>
+                      )}
+                      {stale && national?.refreshable && (
+                        <button
+                          className="text-button"
+                          type="button"
+                          onClick={() => {
+                            const refreshed = createNationalFindingDataRequest(bundle, national.estimateId);
+                            if (refreshed) upsertAnalystDataRequest(refreshed);
+                            setAnnouncement("Data request refreshed from the loaded reviewed release. Its Brief selection is unchanged.");
                           }}
                         >
                           Refresh data request

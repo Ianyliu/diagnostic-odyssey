@@ -3,6 +3,7 @@ import { canExportEstimate } from "@diagnostic-odyssey/contracts";
 import { getConditionAdapter } from "@diagnostic-odyssey/condition-adapters";
 import { useArtifact } from "../data/ArtifactContext";
 import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
+import { isNationalFindingRequestCurrent } from "../data/nationalFindingRequests";
 import { describeScenario } from "../data/scenarioPresentation";
 import { useScenarioLibrary } from "../data/ScenarioLibraryContext";
 import { activeStageView, stageViewsForPath } from "../data/workspaceNavigation";
@@ -49,7 +50,9 @@ export function WorkspaceContextStrip({ advisorAvailable = false }: { advisorAva
         ? "Unavailable"
         : "Loading";
   const currentRequestCount = scenario
-    ? analystDataRequests.filter(request => isDataRequestCurrentForScenario(request, scenario)).length
+    ? analystDataRequests.filter(request =>
+      isDataRequestCurrentForScenario(request, scenario) && isNationalFindingRequestCurrent(request, bundle)
+    ).length
     : 0;
   const scenarioLabel = !scenario
     ? "No valid scenario"

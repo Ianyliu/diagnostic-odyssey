@@ -127,7 +127,7 @@ test("stale selected sensitivity requests are excluded from Brief/export until r
   const brief = readSource("../src/pages/BriefPage.tsx");
 
   assert.match(context, /isDataRequestCurrentForScenario\(request, scenario\)/);
-  assert.match(context, /\[availableDataRequests, briefDataRequestIds, scenario\]/);
+  assert.match(context, /\[availableDataRequests, briefDataRequestIds, scenario, bundle\]/);
   assert.match(sensitivity, /Refresh data request/);
   assert.match(requests, /"Stale for applied scenario"/);
   assert.match(requests, /excluded from exports until you refresh it for the applied scenario/);
