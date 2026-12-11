@@ -125,7 +125,7 @@ The October sections above are a record; they are not edited. The October 15 and
 
 | Surface | Observation | How observed |
 | --- | --- | --- |
-| GitHub `main` | `b852985c168d49b65ce670126086e7d92619e096` ("Merge PR #168", committed 2026-12-10) | `git fetch` |
+| GitHub `main` at time of byte comparison | `b852985c168d49b65ce670126086e7d92619e096` ("Merge PR #168", committed 2026-12-10) | `git fetch` |
 | Lockfile | `package-lock.json` SHA-256 `e3dd1dfad58232cdd37b85d404152de3444200ac524df8a5e5d13957b407c2d1` | at that commit |
 | Production host | Vercel project `diagnostic-odyssey` (root `apps/web`), public alias `https://diagnostic-odyssey-psi.vercel.app` | [Vercel projects](operations/vercel-projects.md); #100 |
 | Latest production deployment record | GitHub deployment `8452485766`, environment `Production – diagnostic-odyssey`, SHA `b852985…`, created 2026-12-10T19:59:02Z by `vercel[bot]`, state `success` | public GitHub deployments API |
@@ -147,11 +147,11 @@ Result: **57 of 57 files byte-identical**, none missing. The same build from a `
 
 Limits: this shows that, when fetched, the alias served exactly the files a clean build of `b852985` produces. It does not cover files outside `dist` (the `api/` functions), does not attest the deployment's upload manifest, and was not repeated per edge location. **R02 moves from BLOCKED to PARTIAL**: production is now built from `main` by the Vercel Git integration and its served static bytes were independently reproduced, but there is no PM-approved release-candidate SHA to compare against.
 
-### Routes on current `main`
+### Routes on the observed revision
 
 `react-router-dom` 7 (navigation completes asynchronously). Inside the workspace shell: `/`, `/burden`, `/burden/medical`, `/burden/work` (reserved, no released measures), `/burden/admin`, `/burden/human`, `/local-context`, `/map`, `/pilot` (sections `#pilot-assumptions`, `#pilot-results`, `#sensitivity`, `#pilot-compare`, `#pilot-saved`), `/evidence`, `/synthesis`, `/data-requests`, `/brief`, and `/advisor` and `/concept/future-ai` (only when the build includes Strategy AI Studio; otherwise they redirect to `/brief`). Outside the shell: `/brief/present`. Any other path redirects to `/`.
 
-Every route above and `/no-such-route` returned `200 text/html` with the same 3,607-byte document from the production alias. That shows the SPA rewrite only; rendered content and console or network errors on direct load and reload remain **R03, PENDING**. `POST /api/ai-guidance` and `/api/ai-preview` returned `403 Forbidden` from the platform, not the `404` that [capability status](capability-status.md) documents for public production. Neither is reachable, but the reason for the 403 is **unverified** and belongs to R11.
+Every route above and `/no-such-route` returned `200 text/html` with the same 3,607-byte document from the production alias. The rendered deep-link checks remain **R03, PENDING**. A 2026-12-10 20:01 ET follow-up made unsigned, empty-body POST requests to `/api/ai-guidance` and `/api/ai-preview`. Both returned HTTP `403` with `x-vercel-mitigated: deny`, confirming an edge deny for those requests. The `404` in the capability status describes the application fallback. The remaining method coverage, origin behavior and privacy checks remain pending.
 
 ### Status of R01–R13 as of 2026-12-10
 
@@ -161,7 +161,7 @@ Every route above and `/no-such-route` returned `200 text/html` with the same 3,
 | R02 | BLOCKED | **PARTIAL** | 57/57 served files reproduced; no approved candidate, upload manifest or attestation |
 | R03 | PENDING | PENDING | HTTP 200 shell only |
 | R04–R10, R12, R13 | as above | unchanged | This refresh ran no browser, export, science, privacy or rehearsal check against the served artifact |
-| R11 | PENDING | PENDING (partial header evidence) | Served headers match `vercel.json`; `/api/*` 403 unexplained; no storage, network or secret review |
+| R11 | PENDING | PENDING (partial header evidence) | Served headers match `vercel.json`; the two unsigned POSTs were denied at the edge; storage, network and secret review pending |
 
 ### Gates added for surfaces built since October
 
@@ -173,7 +173,7 @@ Every route above and `/no-such-route` returned `200 text/html` with the same 3,
 | N04 | County map (`/map`) is labelled preview, reads only `artifacts/candidates/`, and never reaches the Brief, AI handoff or exports | source check plus export diff; promotion is a separate owner decision under the [release workflow](analytical-release-workflow.md) | PENDING |
 | N05 | Synthesis (`/synthesis`) output never reaches Strategy Lab, the Brief or any export | export diff before and after using it | PENDING |
 | N06 | Direct load and reload of every route listed above under react-router 7, and in-app navigation that waits for the destination | per-route DOM and console table on the served artifact | PENDING (HTTP only) |
-| N07 | Production exposes no AI endpoint, and the observed `403` is explained or replaced by the documented `404` | owner or security reviewer note | PENDING |
+| N07 | Verify production denies public requests to both AI paths across supported methods | HTTP status and mitigation headers, with origin logs if available | PARTIAL (empty POST to both paths returned edge deny) |
 
 ### Runbook changes
 
@@ -182,4 +182,4 @@ Every route above and `/no-such-route` returned `200 text/html` with the same 3,
 - **Fallback:** Present is a live view of the Brief, not a recording; the same-artifact recording remains the fallback.
 - **Rollback:** Vercel keeps earlier production deployments, but none of `62eabd8`, `3e8e8ea`, `219a943` or `5b81f5f` has been parity-checked. Recovery stays **BLOCKED** as a verified artifact until one is checked by the same procedure.
 
-**Still the owner's:** naming an approved release candidate, R04–R13 and N01–N07 evidence on the served artifact, the `/api/*` 403, and any decision to merge this document. No merge, deployment or setting change was made.
+**Remaining release work** includes naming an approved release candidate and gathering the outstanding R03–R13 and N01–N07 evidence against it. The byte comparison applies to `b852985` only.
