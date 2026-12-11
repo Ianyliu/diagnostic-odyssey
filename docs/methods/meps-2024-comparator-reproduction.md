@@ -1,20 +1,19 @@
-# MEPS 2024 comparator — reproduction runbook and current blocker
+# MEPS 2024 comparator — reproduction runbook
 
-## Current data availability (2026-10-19)
+## Original data availability (2026-10-19)
 
 The **connected GitHub repository provides reviewed aggregate MEPS candidate artifacts and their provenance manifests**, but not an accessible respondent-level `h256.dta` in this execution environment. The container used to author this branch also has no R installation or AHRQ-data network route. Therefore the new comparator **has not produced a real HC-256 numerical estimate** here. Prior reviewed 21-estimate values are **not** substitute comparator outputs; synthetic test frames are expressly not evidence.
 
 AHRQ HC-256 is a publicly released data source (August 2026), but this is not equivalent to verified availability to this execution environment. The source is downloaded only by a permitted operator in a suitable R environment, and source integrity must pass before any fit.
 
-## Exact source integrity (preserved from existing reviewed policy)
+## Source integrity
 
 - Official source: https://meps.ahrq.gov/data_files/pufs/h256/h256dta.zip
-- Original reviewed policy: `analysis/r/config/meps_hc256_source_integrity.json`
-- Expected ZIP SHA256: `653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40`
-- Expected extracted `h256.dta` SHA256: `b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5`
+- Use `analysis/r/config/meps_hc256_source_integrity.json` from the checked-out revision for the expected ZIP and extracted `h256.dta` hashes.
+- The historical reviewed release used ZIP SHA-256 `653891861ec18574b07f576915e6f9e423263fc947610dc34e1bd176feff7b40` and extracted SHA-256 `b4bde859b39f626345561c05570292bb7264dd92eb76ce0c1a14d6b89076aed5`.
 - Any mismatch is **fail-fast** and requires independent source revision review; do **not** update hashes to bypass validation.
 
-> **Source revision found 2026-12-10.** AHRQ published HC-256 Update #1 on 2026-11-23 (file last modified that day). It revises `POVLEV24` for 168 records and changes codebook labels and descriptions; none of the comparator's variables (`AGE31X`, `SEX`, `REGION31`, `PANEL`, `INS31X`, `INSCOV24`, `TOTEXP24`, `PERWT24F`, `VARSTR`, `VARPSU`, the COVID and Long COVID status fields) is listed. A fresh download from the official URL no longer matches either pinned hash, so `download_meps_hc256.R` and the runner stop, as designed. On the updated file the cohort benchmarks in the candidate memo (§1) reproduce exactly. The pinned hashes are unchanged here; adopting the revised file needs the source-revision review this policy requires, and it affects every MEPS pipeline in the repository, not only this candidate.
+> **Source revision found 2026-12-10.** AHRQ published HC-256 Update #1 on 2026-11-23. The notice identifies changes to `POVLEV24` for 168 records and updates to codebook labels and descriptions. It lists no changes to comparator inputs. The cohort benchmarks in the candidate memo (§1) reproduced on the revised file in the December methods review. Use a revision that includes the reviewed source-policy update when downloading the revised archive. The historical pins will correctly reject that download.
 
 ## Reproduce in an authorized, network-enabled environment
 
@@ -63,6 +62,6 @@ Successful candidates now include `primary_influence`, `insurance_complete_influ
 
 Capture a raw execution log, source checksums, exact commit SHA, toolchain/R session and generated JSON SHA-256. Independently re-estimate the covariance-aware unadjusted contrast, adjusted standardized means/covariance and paired insurance-complete models. In addition to the default 400 replicates, reviewers should assess Monte Carlo stability using a **separately prespecified, justified larger replicate count**; no such larger-B empirical result is yet asserted.
 
-**Current precise blocker:** Verified raw respondent-level HC-256 `h256.dta` / official ZIP was not available inside the execution environment used to author the GitHub branch, and there is no R interpreter in that container. Publicly posted reviewed aggregate artifacts do **not** supply the individual-level record needed for these models. Source hashes in this document are **expected immutable policy values**, not claims of freshly computed raw-file hashes. No numerical comparison is reported until an authorized source-verified R run succeeds.
+**December disposition:** The follow-up methods review in a separate R environment reproduced the cohort counts and checked the estimates. Review of influence from high weighted spending and limitations of demographic-only adjustment remains open. The comparator remains withheld under the decision recorded in [#146](https://github.com/Ianyliu/diagnostic-odyssey/issues/146).
 
 See [F1–F8 implementation disposition](meps-2024-comparator-F1-F8-response.md).
