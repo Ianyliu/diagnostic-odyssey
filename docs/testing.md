@@ -130,14 +130,19 @@ QA_OUTPUT=/tmp/odyssey-workstream-h node tests/browser/workstream-h-qa.mjs
 
 Since react-router 7, in-app navigation completes asynchronously. After clicking a link to another route, wait for the destination before reading or preparing the page: `navigateWorkspace` does this for the header and stage links, and `followRouteLink(page, link)` (in `workspace-helpers.mjs`) does it for any other in-page link.
 
-Optional cross-engine smoke (not run in CI). Every other suite runs Chrome only; this one runs Playwright's Firefox, or WebKit or Chromium through `QA_ENGINE`. It checks every route at 390 and 1440 px in both themes for its heading, page and console errors, and horizontal overflow, then exercises Strategy Lab → Brief JSON → boardroom:
+Cross-engine smoke. Every other suite runs Chrome only. `tests/browser/cross-engine-smoke.mjs` runs Playwright's Firefox (or WebKit or Chromium through `QA_ENGINE`). In CI, `.github/workflows/firefox-smoke.yml` runs it on Firefox for pull requests that change the web app, the packages it bundles, the active-artifact manifest, the lockfile or the spec, and on manual dispatch. It is not run for documentation-only or analysis-only changes. A failure fails the job; results and screenshots are uploaded either way.
 
 ```bash
 node /tmp/odyssey-browser/node_modules/playwright/cli.js install firefox   # or webkit
 QA_ENGINE=firefox QA_OUTPUT=/tmp/odyssey-firefox node tests/browser/cross-engine-smoke.mjs
 ```
 
-WebKit needs system libraries (GStreamer, GTK 4, ICU 74) that `playwright install-deps webkit` provides on supported Linux distributions.
+What it covers in Firefox:
+
+- every route (`/`, `/burden`, `/burden/medical`, `/local-context`, `/map`, `/pilot`, `/evidence`, `/synthesis`, `/data-requests`, `/brief`, `/brief/present`) at 390 and 1440 px in light and dark: the page heading renders, there are no page or console errors and no horizontal overflow;
+- one journey: a Strategy Lab input, the Brief's JSON download (parsed, with all 21 national findings), Present, paging the deck by keyboard and leaving it. In full screen, Firefox keeps the first Esc to leave full screen, as the deck's help says.
+
+What it does not cover in Firefox (Chrome suites only): axe accessibility checks, keyboard focus order, reduced motion, print and PDF output, the data-request handoff and stale-request flow, saved scenarios, the AI handoff dialog, security headers, the county map and synthesis interactions, the uncertainty lens, and 768 px or other widths. WebKit/Safari is not covered at all. It needs system libraries (GStreamer, GTK 4, ICU 74) that `playwright install-deps webkit` provides on supported Linux distributions.
 
 For Strategy AI Studio (`/advisor` and `/concept/future-ai`) and AI handoff tests, also start the isolated fixture:
 
