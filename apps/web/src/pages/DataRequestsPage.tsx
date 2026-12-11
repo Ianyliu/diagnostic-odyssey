@@ -285,7 +285,7 @@ export function DataRequestsPage() {
                       )}
                       {stale && sensitivityField && scenario && !scenarioResult && (
                         <span className="data-request-refresh-blocked">
-                          Fix the Pilot planner inputs before refreshing this request.
+                          Fix the Strategy Lab inputs before refreshing this request.
                         </span>
                       )}
                     </div>
