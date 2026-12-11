@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { AiHandoffTextV1 } from "../data/aiHandoff.ts";
+import {
+  formatGuidanceBoundary,
+  formatGuidanceFieldCodes,
+  formatGuidanceRequestTemplate,
+  formatGuidanceSectionState
+} from "../data/geminiGuidanceLabels.ts";
 
 type Selection = {
   schema_version:"do.gemini-reviewed.v1"; national_artifact_version:string;
@@ -123,9 +129,9 @@ export function AiGeminiPanel({snapshot,sourceKey,onValidated}:{snapshot:AiHando
     {selected && <div className="ai-gemini-results" aria-label="Validated Gemini planning guidance">
       <p><strong>Source:</strong> {selected.provenance.national_artifact_version}; reviewed SHA-256 {selected.provenance.national_release_sha256}.
         {selected.provenance.local_artifact_version && <> Local context: {selected.provenance.local_artifact_version}.</>}</p>
-      <p><strong>Scientific status:</strong> {selected.result.boundary.replaceAll("_"," ")}.
-        Interventions: {selected.result.sections.interventions.replaceAll("_"," ")}.
-        Operational request drafts: {selected.result.sections.requests.replaceAll("_"," ")}.</p>
+      <p><strong>Scientific status:</strong> {formatGuidanceBoundary(selected.result.boundary)}.
+        Interventions: {formatGuidanceSectionState(selected.result.sections.interventions)}.
+        Operational request drafts: {formatGuidanceSectionState(selected.result.sections.requests)}.</p>
       <h4>Gemini-selected supported national findings ({selected.result.supported_findings.length})</h4>
       {selected.result.supported_findings.length===0?<p>No supported findings were selected.</p>:
       <ul>{selected.result.supported_findings.map(f=>{
@@ -143,7 +149,7 @@ export function AiGeminiPanel({snapshot,sourceKey,onValidated}:{snapshot:AiHando
       <h4>Draft operational data requests ({selected.result.draft_requests.length})</h4>
       {selected.result.draft_requests.length===0?<p>No operational draft was selected.</p>:
        <ul>{selected.result.draft_requests.map(d=><li key={d.proposal_id}>
-         <strong>{d.template.id.replaceAll("_"," ")}</strong> — {d.template.field_codes.join(", ")}.
+         <strong>{formatGuidanceRequestTemplate(d.template.id)}</strong> — fields to verify: {formatGuidanceFieldCodes(d.template.field_codes)}.
          Ownership to verify; aggregate only; pending independent review.</li>)}</ul>}
       <h4>Mandatory scientific limitations</h4>
       <ul>{selected.result.warnings.map(w=><li key={w.id}>{warningLabels[w.code]??w.code}</li>)}</ul>

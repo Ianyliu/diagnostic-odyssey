@@ -4,6 +4,7 @@ import { canDisplayDistributionSummary } from "@diagnostic-odyssey/contracts";
 import { DistributionSummaryText } from "../components/DistributionSummaryText";
 import { formatEstimateInterval, formatEstimateValue } from "../data/formatEstimateValue";
 import { formatLocalContextValue } from "../data/formatLocalContextValue";
+import { formatMechanismLabel, formatPathwayStepLabel } from "../data/pathwayBoundary";
 import { formatPublishedLocalContextUncertainty } from "../data/localContextPresentation";
 import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNumberFormatting";
 import { pilotInputFields } from "../data/pilotInputDraft";
@@ -267,7 +268,8 @@ export function ExplainBrief({ snapshot }: { snapshot: ConceptBriefSnapshot }) {
                   <div>
                     <dt>Pathway / mechanism</dt>
                     <dd>
-                      {scenario.input.target_pathway_step} / {scenario.input.mechanism}
+                      {formatPathwayStepLabel(scenario.input.target_pathway_step)} /{" "}
+                      {formatMechanismLabel(scenario.input.mechanism)}
                     </dd>
                   </div>
                 </dl>

@@ -806,7 +806,7 @@ for (const [layer, marker] of Object.entries({
       await page.getByRole("alert").waitFor();
       await page
         .getByRole("heading", {
-          name: "The analytical artifact could not be loaded.",
+          name: "The reviewed data could not be loaded.",
         })
         .waitFor();
       assert.equal(

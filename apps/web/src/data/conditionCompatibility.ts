@@ -66,7 +66,7 @@ export function describeConditionCompatibility(
     },
     {
       id: "scenario-schema",
-      label: "Scenario schema and planning arithmetic",
+      label: "Scenario inputs and planning arithmetic",
       state: "carries_over",
       note: "Deterministic reach, capacity and resource arithmetic takes no condition-specific input."
     },

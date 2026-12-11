@@ -346,7 +346,7 @@ function HandoffPanel({
         {payload && (
           <dl className="ai-handoff-inventory" aria-label="Frozen preview contents">
             <div><dt>Findings</dt><dd>{payload.burden_findings.length}</dd></div>
-            <div><dt>Terrain</dt><dd>{payload.local_context.length}</dd></div>
+            <div><dt>Local context</dt><dd>{payload.local_context.length}</dd></div>
             <div><dt>Requests</dt><dd>{payload.data_requests.length}</dd></div>
             <div><dt>Scenario</dt><dd>{payload.scenario ? "Included" : "None"}</dd></div>
           </dl>
