@@ -14,6 +14,11 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 ships no compiler API, and typescript-eslint (peer range <6.1.0) and the
+      # characterization snapshot need one. Revisit when typescript-eslint supports TypeScript 7.
+      # The side-by-side setup that works today is recorded in #171.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-and-patch:
         update-types: ["minor", "patch"]
