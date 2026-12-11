@@ -247,6 +247,32 @@ function buildScenarioLines(payload: PlanningBrief): string[] {
   ];
 }
 
+/**
+ * Describe the selected WV local records by their own source and unit, instead of calling a mixture of
+ * HRSA designation counts, HRSA scores and Census percentages "HPSA counts". Each unit keeps the reading
+ * its records allow: designation counts are not people, and percentages describe their stated universe.
+ */
+export function describeLocalContextSources(records: PlanningBrief["local_context"]): string {
+  if (records.length === 0) return "no WV local-context records are selected.";
+  const groups = new Map<string, { agency: string; unit: string; count: number }>();
+  for (const record of records) {
+    const agency = record.source_agency;
+    const key = `${agency}\u0000${record.unit}`;
+    const group = groups.get(key) ?? { agency, unit: record.unit, count: 0 };
+    group.count += 1;
+    groups.set(key, group);
+  }
+  const parts = [...groups.values()].map(group => `${group.count} ${safeJson(group.agency)} in ${safeJson(group.unit)}`);
+  const units = new Set(records.map(record => record.unit));
+  const readings = [
+    units.has("designations") ? "designation counts describe shortage-area designations, not people" : null,
+    units.has("HPSA score points") ? "HPSA score points are HRSA designation scores, not a calibrated access-severity measure or a rate" : null,
+    units.has("percent") ? "percentages describe each record's stated universe, not Long COVID prevalence" : null
+  ].filter(Boolean);
+  const reading = readings.length > 0 ? ` ${readings.join("; ")}.` : "";
+  return `WV local context (${records.length} selected records: ${parts.join(", ")}) is statewide and source-specific;${reading} Units and universes for each record are in the companion JSON.`;
+}
+
 function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
   const payload = expected.payload as PlanningBrief;
   const nestedCount = payload.burden_findings.filter(item => Boolean(item.component_of_measure_id)).length;
@@ -260,7 +286,7 @@ function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
     case "executive":
       return [
         "### Executive brief focus (Known / Assumed / Unknown)",
-        "**Known — key national MEPS 2024 anchors (full 21 in companion JSON):**",
+        `**Known — key national MEPS 2024 anchors (full ${payload.burden_findings.length} in companion JSON):**`,
         ...buildHeadlineLines(payload),
         `**Known — WV local context:** ${payload.local_context.length} statewide indicators selected (no county data; access conditions only, never rescaling national estimates).`,
         "**Assumed — Strategy Lab pilot:**",
@@ -293,7 +319,7 @@ function buildGoalSpecificExcerpt(expected: AiHandoffEnvelopeV1): string[] {
         "### Scientific & evidence-audit focus",
         `- National estimates included: ${payload.burden_findings.length} reviewed measures across populated domains (${nestedCount} nested subcomponents that must not be summed into totals; full domain breakdown and intervals are in companion JSON).`,
         ...buildHeadlineLines(payload),
-        `- Survey & screening boundaries: K6/PHQ-2 are nonspecific screens, not diagnoses; ESAQ/PSAQ come from separate outcome sub-samples; WV HRSA HPSA counts (${payload.local_context.length} selected records) describe designations, not people.`,
+        `- Survey & screening boundaries: K6/PHQ-2 are nonspecific screens, not diagnoses; ESAQ/PSAQ come from separate outcome sub-samples; ${describeLocalContextSources(payload.local_context)}`,
         `- Admissibility: ${payload.evidence.length} approved evidence records loaded; ${payload.scenario?.result.bounded_effect ? "admissible bounded effect attached" : "0 approved records pass quantitative scenario parameter admission"}.`
       ];
     case "technical":
@@ -331,7 +357,7 @@ export function renderConciseAiHandoffMarkdown(envelope: AiHandoffEnvelopeV1): s
   const lines = [
     "# Diagnostic Odyssey — concise goal-focused analytical handoff",
     "Not an AI-authored/reviewed scientific output.",
-    `Scope: Concise goal-focused summary prompt (excludes full 21 national / ${payload.local_context.length} local verbatim records and source locators). Download and attach companion canonical Brief JSON (\`${safeJson(companionFilename)}\`) alongside this prompt whenever full record-level verification or exact source citations are needed.`,
+    `Scope: Concise goal-focused summary prompt (excludes full ${payload.burden_findings.length} national / ${payload.local_context.length} local verbatim records and source locators). Download and attach companion canonical Brief JSON (\`${safeJson(companionFilename)}\`) alongside this prompt whenever full record-level verification or exact source citations are needed.`,
     "## Recipient role",
     template.role,
     "## Purpose of Diagnostic Odyssey",
