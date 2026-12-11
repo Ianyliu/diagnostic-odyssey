@@ -19,6 +19,11 @@ Four identities are reported separately, because each can hold while another fai
 **Overall** is PASS only when commit, artifact and served identity all PASS. Any FAILED makes it FAILED,
 and everything else is UNKNOWN. Exit codes: 0 PASS, 1 FAILED, 2 UNKNOWN or bad arguments.
 
+The receipt also carries a **provenance** record, written down and never judged: the checkout's tree SHA, the
+SHA-256 of `package-lock.json` (what `npm ci` installs), the Node version pinned in `.nvmrc` and the Node
+version the check ran on. It describes the checkout and this run, not how the build directory was produced.
+The [production acceptance procedure](release-acceptance.md) uses this tool as its identity step.
+
 A PASS means: at `checkedAt`, the deployment served byte-identical copies of every file of a local build
 whose embedded commit is the expected one, from a checkout whose reviewed artifacts verify. Because the
 reviewed data is compiled into the JavaScript bundle, served-byte identity of the bundle carries the

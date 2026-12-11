@@ -12,5 +12,7 @@ covers application, tooling and CI changes. It does not replace scientific revie
 6. **PR:** use the template; CI must be green on the exact head SHA ([workflow matrix](ci-workflows.md)).
 7. **Preview:** verify an isolated Vercel Preview for anything touching headers, the API functions or build output.
 8. **Merge and deploy** follow the repository owner's process; the maintenance campaign neither merged nor deployed.
+9. **Production acceptance** (after deployment, read-only): the [production acceptance procedure](release-acceptance.md)
+   composes served-byte parity, effective headers, browser suites, the AI fail-closed check and an offline rollback dry run.
 
 Local results never substitute for steps 6 and 7.

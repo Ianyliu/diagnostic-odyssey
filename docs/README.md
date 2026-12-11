@@ -10,7 +10,7 @@
 | [Scientific guardrails](scientific-guardrails.md) | Mandatory burden, local-context, scenario, release, admissibility, and privacy rules |
 | [Capability status](capability-status.md) | Production vs Preview-only vs illustrative vs candidate-only vs not implemented, and the AI data/security boundary |
 | [Testing and validation strategy](testing.md) | Unit, WCAG contrast, JSON Schema, R synthetic, browser, PDF, and CSP security verification |
-| [CI workflows](operations/ci-workflows.md) · [Engineering release checklist](operations/engineering-release-checklist.md) · [Served-byte parity check](operations/served-parity.md) | Workflow matrix, pins, required-check compatibility, local-vs-actual qualification; pre-merge checklist |
+| [CI workflows](operations/ci-workflows.md) · [Engineering release checklist](operations/engineering-release-checklist.md) · [Served-byte parity check](operations/served-parity.md) · [Production acceptance](operations/release-acceptance.md) | Workflow matrix, pins, required-check compatibility, local-vs-actual qualification; pre-merge checklist; post-deploy acceptance |
 | [Architecture decision records](adr/README.md) | Exact-equivalence evidence, TypeScript project split and hermetic tests, self-contained Vercel functions |
 | [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Open governance items](governance/open-items.md) | Setup, checks, hard rules; reporting and scope; decisions that need the project owner |
 | [Analytical release workflow](analytical-release-workflow.md) | Offline MEPS, HRSA/ACS, Typical Range, and linked-condition candidate → review → promotion workflow |
