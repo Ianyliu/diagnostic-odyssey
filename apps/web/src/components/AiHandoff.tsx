@@ -382,7 +382,7 @@ function HandoffPanel({
           </div>
           {promptMode === "concise" && (
             <p className="ai-handoff-help">
-              Concise mode sends goal-focused verified excerpts with full scientific rules; attach the downloaded canonical JSON companion for complete 21-measure / 34-indicator provenance.
+              Concise mode sends goal-focused verified excerpts with full scientific rules; attach the downloaded canonical JSON companion for complete provenance of {brief ? `${brief.burden_findings.length} national measures and ${brief.local_context.length} selected local indicators` : "every record in the Brief"}.
             </p>
           )}
         </div>

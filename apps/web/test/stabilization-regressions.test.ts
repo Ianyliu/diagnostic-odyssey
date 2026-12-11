@@ -71,3 +71,59 @@ test("saving a scenario is refused while an edited input is not applied", () => 
   // Compare selections that no longer exist do not count toward the three-version limit.
   assert.match(panel, /const live = current\.filter\(id => versionsById\.has\(id\)\)/);
 });
+
+test("every preset and the defaults sit on a slider step, and sliders speak the applied value", async () => {
+  const { SLIDERS } = await import("../src/pages/pilot/pilotConfig.ts");
+  const { PILOT_STRATEGY_PRESETS, createPlanningScenarioDefaults } = await import("../src/data/planningScenarioDefaults.ts");
+  const scenarios = [createPlanningScenarioDefaults(), ...PILOT_STRATEGY_PRESETS.map(preset => preset.values)];
+  for (const spec of SLIDERS) {
+    for (const values of scenarios) {
+      const raw = (values as unknown as Record<string, number>)[spec.key]!;
+      const value = spec.key === "reach" ? Math.round(raw * 100 * 1e9) / 1e9 : raw;
+      const steps = (value - spec.min) / spec.step;
+      assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `${spec.key}=${value} is off the slider step ${spec.step}`);
+    }
+  }
+  assert.match(readSource("../src/pages/pilot/AssumptionsForm.tsx"), /aria-valuetext=\{!sliderDecoupled && helper \? helper : undefined\}/);
+});
+
+test("a command-palette measure result opens that measure, not the top of a domain page", async () => {
+  const { buildPaletteCommands } = await import("../src/data/commandPalette.ts");
+  const { loadReviewedMepsArtifact } = await import("../src/data/reviewedArtifact.ts");
+  const bundle = loadReviewedMepsArtifact();
+  const measures = buildPaletteCommands({ bundle, localContext: null, advisorAvailable: false })
+    .filter(command => command.group === "Burden measures");
+  assert.equal(measures.length, 21);
+  for (const command of measures) {
+    const estimateId = command.id.slice("measure:".length);
+    assert.deepEqual(command.run, { type: "navigate", to: `/burden#burden-measure-${estimateId}` });
+  }
+  // BurdenPage opens the domain that holds the linked measure and focuses it.
+  assert.match(readSource("../src/pages/BurdenPage.tsx"), /hash === `#burden-measure-\$\{measure\.estimate_id\}`/);
+});
+
+test("data-request text that reaches JSON and AI exports does not depend on the browser locale", async () => {
+  const templates = readSource("../../../packages/acquisition-hints/src/dataRequestTemplates.ts");
+  assert.doesNotMatch(templates, /toLocaleString\(\)/);
+  const { createSensitivityDataRequest } = await import("../src/data/dataRequestTemplates.ts");
+  const { createPlanningScenarioDefaults } = await import("../src/data/planningScenarioDefaults.ts");
+  const request = createSensitivityDataRequest({ ...createPlanningScenarioDefaults(), capacity: 12345 }, "capacity");
+  assert.match(request.rationale, /assumes capacity of 12,345 participants/);
+});
+
+test("the AI dialog states the Brief's own record counts rather than fixed numbers", () => {
+  const dialog = readSource("../src/components/AiHandoff.tsx");
+  assert.doesNotMatch(dialog, /21-measure \/ 34-indicator/);
+  assert.match(dialog, /\$\{brief\.burden_findings\.length\} national measures and \$\{brief\.local_context\.length\} selected local indicators/);
+});
+
+test("saved-scenario actions keep keyboard focus and are described by the scenario they act on", () => {
+  const panel = readSource("../src/pages/pilot/SavedScenariosPanel.tsx");
+  assert.match(panel, /setFocusTarget\(`saved-confirm-\$\{family\.scenarioId\}`\)/);
+  assert.match(panel, /setFocusTarget\(`saved-delete-\$\{family\.scenarioId\}`\)/);
+  assert.match(panel, /setFocusTarget\(result\.ok \? "saved-scenarios-title"/);
+  assert.match(panel, /<h3 id="saved-scenarios-title" tabIndex=\{-1\}>/);
+  assert.match(panel, /aria-describedby=\{describedBy\} onClick=\{\(\) => report\(library\.restore/);
+  // Visible names stay exactly as the browser suites find them.
+  assert.match(panel, />Restore<\/button>/);
+});
