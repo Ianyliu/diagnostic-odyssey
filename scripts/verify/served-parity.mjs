@@ -195,6 +195,26 @@ function checkoutUncommitted(root, ignore) {
 }
 
 /**
+ * The source and toolchain facts issue #104 asks a provenance record to carry, recorded and never judged:
+ * the checkout's tree, the lockfile digest (what `npm ci` installs), the Node version the repository pins
+ * and the Node version this check ran on. They describe the checkout and this run, not how the build
+ * directory was produced; build flags are covered by served-byte identity instead (a build with other
+ * flags would not match the served bytes).
+ */
+export function recordProvenance(root) {
+  if (!root) return { tree: null, lockfileSha256: null, pinnedNode: null, checkNode: process.version };
+  let tree = null;
+  try {
+    const value = execFileSync("git", ["rev-parse", "--verify", "HEAD^{tree}"], { cwd: root, timeout: 2000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    tree = HEX40.test(value) ? value : null;
+  } catch { tree = null; }
+  const file = name => existsSync(join(root, name)) ? readFileSync(join(root, name)) : null;
+  const lock = file("package-lock.json");
+  const nvmrc = file(".nvmrc");
+  return { tree, lockfileSha256: lock ? sha256(lock) : null, pinnedNode: nvmrc ? nvmrc.toString("utf8").trim() : null, checkNode: process.version };
+}
+
+/**
  * @param {{buildDir: string, baseUrl?: string, expectedCommit?: string, root?: string, timeoutMs?: number,
  *   head?: string | null, dirty?: string[] | null, outPath?: string, now?: Date}} options  `head` and `dirty`
  *   override the checkout's HEAD and uncommitted-path lookups (tests); null means "could not be read".
@@ -220,6 +240,7 @@ export async function runServedParity({ buildDir, baseUrl, expectedCommit, root,
     overall: overallVerdict(identities),
     statement: "Read-only observation of what was served at checkedAt. Not a release approval, security assessment or rollback certification.",
     identities,
+    provenance: recordProvenance(root),
     buildFiles: manifest.files
   };
 }
@@ -258,6 +279,8 @@ async function main() {
   for (const row of receipt.identities.served.files.filter(file => file.comparison !== "MATCH")) {
     console.log(`  ${row.comparison.padEnd(8)} ${row.requested} ${row.http ?? ""} ${row.reason ?? ""}`.trimEnd());
   }
+  const { tree, lockfileSha256, pinnedNode, checkNode } = receipt.provenance;
+  console.log(`recorded tree ${tree ?? "unreadable"} · lockfile sha256 ${lockfileSha256 ?? "missing"} · node pinned ${pinnedNode ?? "?"}, this run ${checkNode}`);
   console.log(`overall  ${receipt.overall}`);
   process.exit(receipt.overall === "PASS" ? 0 : receipt.overall === "FAILED" ? 1 : 2);
 }
