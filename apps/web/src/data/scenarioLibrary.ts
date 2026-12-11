@@ -460,6 +460,9 @@ export interface ComparisonColumn {
   label: string;
   scenario: Scenario;
   result: ScenarioResult;
+  /** What the version was saved against, shown so each column keeps its assumption and evidence basis. */
+  pilotContext: PilotContextReference;
+  sources: ScenarioSourceIdentity;
 }
 
 export const MAX_COMPARED_VERSIONS = 3;
@@ -481,7 +484,9 @@ export function buildSavedComparison(catalog: ScenarioCatalogV1, versionIds: rea
       versionId,
       label: `${family?.currentName ?? version.nameAtSave} · v${version.revision}`,
       scenario,
-      result: calculateScenario(scenario)
+      result: calculateScenario(scenario),
+      pilotContext: { ...version.snapshot.pilotContext },
+      sources: { ...version.snapshot.sources }
     });
   }
   return { ok: true, columns };
