@@ -35,6 +35,21 @@
   line-height: 1.4;
   color: var(--do-text-muted);
 }
+/* Skewed measures under the lens: the interval of the mean leads; the descriptive spread of responses sits
+   beneath it, visibly separate and in body text rather than headline type. */
+.lens-distribution { display: grid; gap: 8px; }
+.distribution-descriptive {
+  display: block;
+  padding-top: 6px;
+  border-top: 1px dashed var(--do-border);
+  font-family: var(--do-font-body);
+  font-size: var(--do-text-small);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.45;
+  color: var(--do-text-muted);
+}
+.distribution-descriptive strong { font-weight: 600; color: var(--do-text); }
 /* While the lens is on, the separate interval line would repeat the headline. */
 :root[data-uncertainty-lens="on"] .atlas-bento-card > .measure-interval { display: none; }
 :root[data-uncertainty-lens="on"] .atlas-bento-card { border-color: var(--do-reviewed-border); }

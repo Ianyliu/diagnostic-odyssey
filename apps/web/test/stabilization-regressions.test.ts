@@ -111,6 +111,23 @@ test("data-request text that reaches JSON and AI exports does not depend on the 
   assert.match(request.rationale, /assumes capacity of 12,345 participants/);
 });
 
+test("with the uncertainty lens on, skewed measures lead with the interval of the mean and keep the spread separate", () => {
+  const figure = readSource("../src/components/DistributionSummaryText.tsx");
+  // Lens off: unchanged mean / typical range / median text.
+  assert.match(figure, /if \(!on\) return <DistributionSummaryText estimate=\{estimate\} \/>/);
+  // Lens on: the same EstimateFigure every other reviewed estimate uses, then the labelled descriptive spread.
+  assert.match(figure, /<EstimateFigure estimate=\{estimate\} point=\{formatEstimateValue\(estimate\)\} \/>\s*<span className="distribution-descriptive">/);
+  assert.match(figure, /Spread of responses \(descriptive, not uncertainty in the mean\):/);
+  const list = readSource("../src/components/BurdenMeasureList.tsx");
+  assert.doesNotMatch(list, /<DistributionSummaryText/);
+  assert.equal(list.match(/<DistributionSummaryFigure estimate=/g)?.length, 2, "list row and provenance drawer");
+  // The detail chart draws the confidence interval under the lens, the IQR otherwise.
+  assert.match(list, /const iqrBand = estimate\.distribution_summary !== undefined && !lensOn;/);
+  assert.match(list, /intervalStyle=\{iqrBand \? "range" : "confidence"\}/);
+  // Print and export surfaces keep their explicit mean / range / CI columns.
+  assert.match(readSource("../src/pages/BriefPage.tsx"), /<DistributionSummaryText estimate=\{finding\} \/>/);
+});
+
 test("the AI dialog states the Brief's own record counts rather than fixed numbers", () => {
   const dialog = readSource("../src/components/AiHandoff.tsx");
   assert.doesNotMatch(dialog, /21-measure \/ 34-indicator/);

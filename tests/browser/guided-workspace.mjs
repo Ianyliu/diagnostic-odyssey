@@ -462,6 +462,27 @@ await check("saved scenarios refuse saves of an unapplied draft, keep focus on d
   assert.equal(await page.locator(".saved-comparison-table thead th").count(), 4, "three versions are compared");
   await overflow(page);
 });
+for (const width of [390, 1440]) await check(`uncertainty lens leads skewed measures with the interval of the mean at ${width}px`, async () => {
+  const page = await pageAt("/burden/admin", width);
+  const row = page.locator("article", {has: page.locator("#burden-measure-meps24-healthcare-paperwork-time-mean")});
+  const figure = row.locator(".atlas-measure-figure");
+  // Lens off: mean, typical range and median, as before.
+  assert.match(await figure.innerText(), /Mean:[\s\S]*Typical Range \(25th–75th percentile\)[\s\S]*Median:/);
+  await row.screenshot({path: `${output}/lens-off-paperwork-${width}.png`});
+  const toggle = page.getByRole("button", {name: "Uncertainty lens", exact: true});
+  if (!await toggle.isVisible()) await page.getByRole("button", {name: "Menu", exact: true}).click();
+  await toggle.click();
+  assert.equal(await toggle.getAttribute("aria-pressed"), "true");
+  // Lens on: the published 95% interval of the mean leads; the spread follows, labelled as descriptive.
+  const lead = figure.locator(".lens-distribution > .lens-figure .lens-range");
+  assert.equal(await lead.innerText(), "12.8–36.2");
+  const order = await figure.evaluate(element => [...element.querySelectorAll(".lens-range, .distribution-descriptive")].map(node => node.className));
+  assert.deepEqual(order, ["lens-range", "distribution-descriptive"]);
+  assert.match(await figure.locator(".distribution-descriptive").innerText(), /descriptive, not uncertainty in the mean\): median [\d.]+ hours\/person\/year · 25th–75th percentile [\d.]+ hours\/person\/year–[\d.]+ hours\/person\/year/);
+  assert.equal(await figure.locator(".distribution-mean").count(), 0);
+  await row.screenshot({path: `${output}/lens-on-paperwork-${width}.png`});
+  await overflow(page);
+});
 await browser.close();
 console.log(JSON.stringify({results, errors}));
 if (errors.length || results.some(row => row.status !== "PASS")) process.exitCode = 1;
