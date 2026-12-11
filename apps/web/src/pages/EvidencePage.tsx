@@ -60,7 +60,7 @@ export function EvidencePage() {
           <strong>No reviewed intervention-effect parameter is available.</strong>
           <p>Absence of a reviewed effect parameter is not evidence that an intervention has no effect.</p>
           <div className="empty-state-actions">
-            <Link className="button" to="/pilot">Return to Simulate</Link>
+            <Link className="button" to="/pilot">Return to Strategy Lab</Link>
             <Link className="button secondary" to="/data-requests">Review Data Requests</Link>
           </div>
         </div>

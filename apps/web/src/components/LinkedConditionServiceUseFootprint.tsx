@@ -91,10 +91,11 @@ export function LinkedConditionServiceUseFootprint({
 export function LinkedConditionServiceUseUnavailable() {
   return <section
     className="linked-condition-secondary-evidence linked-condition-secondary-unavailable"
-    aria-labelledby="linked-condition-secondary-unavailable-heading"
+    aria-labelledby="linked-condition-secondary-heading"
   >
     <p className="eyebrow">Secondary / documentation-linked evidence</p>
-    <h2 id="linked-condition-secondary-unavailable-heading">
+    {/* Same id as the available variant, so the Burden page's link lands here in both states. */}
+    <h2 id="linked-condition-secondary-heading">
       Documentation-linked service-use footprint
     </h2>
     <p>Reviewed documentation-linked service-use evidence is unavailable.</p>
