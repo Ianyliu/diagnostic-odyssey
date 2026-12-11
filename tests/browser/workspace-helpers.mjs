@@ -13,6 +13,19 @@ export async function prepareWorkspace(page) {
   }
 }
 
+/** Follow an in-app link to another route and wait until that route has rendered. Since react-router 7,
+ * navigation completes asynchronously: reading or preparing the page straight after the click acts on
+ * the page being left (for example, opening its disclosures instead of the destination's). */
+export async function followRouteLink(page, link) {
+  const destination = new URL(await link.getAttribute("href"), page.url()).pathname;
+  const previousPath = new URL(page.url()).pathname;
+  const previousHeading = await page.locator("main h1").elementHandle();
+  await link.click();
+  await page.waitForURL(url => url.pathname === destination);
+  if (destination !== previousPath) await previousHeading?.waitForElementState("hidden");
+  await page.locator("main h1").waitFor();
+}
+
 export async function navigateWorkspace(page, name) {
   const previousPath = new URL(page.url()).pathname;
   const previousHeading = await page.locator("main h1").elementHandle();

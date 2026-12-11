@@ -3,10 +3,12 @@ import {createRequire} from "node:module";
 import {mkdir, writeFile} from "node:fs/promises";
 const require = createRequire(process.env.PLAYWRIGHT_RUNNER ?? import.meta.url);
 const {chromium} = require("playwright");
-const [base, output] = process.argv.slice(2);
-if (!base || !output) throw new Error("Pass a preview URL and screenshot output directory.");
+// Positional arguments, or the QA_BASE_URL / QA_OUTPUT variables shared with the browser suites.
+const base = process.argv[2] ?? process.env.QA_BASE_URL;
+const output = process.argv[3] ?? process.env.QA_OUTPUT;
+if (!base || !output) throw new Error("Pass a preview URL and screenshot output directory (or set QA_BASE_URL and QA_OUTPUT).");
 await mkdir(output, {recursive: true});
-const browser = await chromium.launch({channel: "chrome"});
+const browser = await chromium.launch(process.env.QA_CHROME ? {executablePath: process.env.QA_CHROME} : {channel: "chrome"});
 const inventory = [];
 for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
   const page = await browser.newPage({viewport: {width, height: 900}, colorScheme: theme, reducedMotion: "reduce"});

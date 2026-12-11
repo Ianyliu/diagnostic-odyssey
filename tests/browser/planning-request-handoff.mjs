@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {mkdir, readFile, writeFile} from "node:fs/promises";
-import {navigateWorkspace, prepareWorkspace, setAppearance} from "./workspace-helpers.mjs";
+import {followRouteLink, navigateWorkspace, prepareWorkspace, setAppearance} from "./workspace-helpers.mjs";
 
 const require = createRequire(process.env.PLAYWRIGHT_RUNNER ?? import.meta.url);
 const {chromium} = require("playwright");
@@ -57,7 +57,7 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
   await run(`decision to request to Brief; keyboard/reflow ${width}px ${theme}`, async () => {
     const page = await session(width, theme);
     assert.equal(await page.locator(".data-request-sheet").count(), 0);
-    await page.getByRole("link", {name: "Open sensitivity explorer", exact: true}).click();
+    await followRouteLink(page, page.getByRole("link", {name: "Open sensitivity explorer", exact: true}));
     await prepareWorkspace(page);
     const assumption = page.getByLabel("Test assumption");
     await assumption.focus();
@@ -128,7 +128,7 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
     const audit = await page.evaluate(async () => window.axe.run(document.querySelector("main"), {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"]}}));
     await writeFile(`${output}/axe-${width}-${theme}.json`, JSON.stringify(audit, null, 2));
     assert.equal(audit.violations.length, 0, JSON.stringify(audit.violations.map(item => ({id: item.id, targets: item.nodes.map(node => node.target)}))));
-    await back.click();
+    await followRouteLink(page, back);
     await prepareWorkspace(page);
     await page.locator("#pilot-capacity").fill("2000");
     await navigateWorkspace(page, "Data requests");

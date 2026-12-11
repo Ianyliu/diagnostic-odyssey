@@ -17,7 +17,7 @@ const fixtures = [
 ];
 
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch(process.env.QA_CHROME ? { executablePath: process.env.QA_CHROME } : { channel: "chrome" });
 const results = [];
 try {
   for (const [fixture, modify] of fixtures) {
