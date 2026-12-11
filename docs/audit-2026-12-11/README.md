@@ -1,0 +1,217 @@
+# Production stabilization and product-quality campaign: 2026-12-11
+
+Scope: correctness, reliability, usability, performance and maintainability of the existing product, with
+**no new features, no change to reviewed evidence, estimators, scenario arithmetic or release status**.
+Local only: nothing was pushed, published, merged or deployed, and no GitHub PR, issue or setting was touched.
+
+| | |
+| --- | --- |
+| Baseline | `main@3061e4944fe2012ec712e20fc78d76cb91fa99eb` (PRs #183, #170, #182, #180, #181 merged; post-merge CI green) |
+| Branch | `chore/stabilization-campaign-20261211` (local) |
+| Final commit | see [Final qualification](#final-qualification) |
+| Environment | Linux batch compute nodes, Node 22.23.3 / npm 10.9.x, Python 3.12.16 with the exact `jsonschema==4.26.0` pin, R 4.6.2, Playwright 1.64.0 with bundled Chromium 1248 and Firefox 157 |
+
+Reading order: [findings register](#findings-register), [what changed](#implemented-fixes), [verification](#final-qualification),
+[performance](#performance), [residual risks](#residual-risks-and-deferred-findings) and [decisions](#decisions-for-the-investigator).
+
+## Method
+
+1. **Baseline.** On the exact baseline tree: clean install, typecheck, lint, all workspace and tooling tests,
+   characterization, reviewed-artifact and active-manifest verification, docs links, Python and synthetic R
+   tests, build, repeated-build identity and the offline (network-denied) test run. Then 13 browser suites
+   against a local production build, per-route screenshots at 390/768/1440 px in both themes, a throttled
+   performance benchmark and a memory probe.
+2. **Independent diagnosis.** A read-only code audit of three areas (Strategy Lab and saved scenarios; Brief,
+   exports, data requests, boardroom and AI handoff; landing, burden, local context, evidence, synthesis, county
+   map and shell). **Every finding below was re-checked against the source, and where possible reproduced,
+   before it was accepted**. Claims that could not be confirmed were dropped or listed as suspected.
+3. **Repair.** Small atomic commits, each with a regression test (unit, source-contract or browser). No golden
+   file was regenerated; the one intended golden change is a hand edit recorded in
+   `tests/characterization/golden/PROVENANCE.md`.
+
+## Findings register
+
+Severity: **S1** scientific/numerical presentation, **S2** broken workflow or state loss, **S3** security/fail-closed,
+**S4** accessibility/usability, **S5** performance, **S6** test reliability/maintainability.
+"Latent" means the code is wrong but today's reviewed data does not trigger it.
+
+| ID | Sev. | Finding | Reproduction | Status |
+| --- | --- | --- | --- | --- |
+| F01 | S1 | Saved comparison "Basis (as saved)" labels a version's local indicator from whatever local-context release is loaded now | Save with an indicator attached under release A; load release B (same id, different definition) and compare: the B label is shown for an A selection | **Fixed** `c4b8256` |
+| F02 | S1 | Saved comparison recalculates a version saved under a different calculation contract, while restore refuses it | Edit a stored version's `calculationContractVersion` (catalog still validates) and compare it: outputs are shown as "recalculated now" | **Fixed** `c4b8256` |
+| F03 | S2 | Compare checkboxes stop working after a delete or scope switch | Tick 3 versions, delete one family (or switch scope): boxes look enabled, clicking does nothing | **Fixed** `c4b8256` |
+| F04 | S2 | Saving while an edited input is invalid stores the earlier applied values and then discards the edit | Type `abc` in capacity, change reach, Save as new: the saved version has the old reach and the form resets | **Fixed** `c4b8256` |
+| F05 | S1 | Concise AI prompt rounds inputs the Brief states exactly | Cost per participant 1234.56 → prompt `$1,235`; reach 12.345% → `12.35%` | **Fixed** `85bc4c3` |
+| F06 | S1 | Coverage headline rounds across boundaries the arithmetic does not cross | 10,000 × 30.01% with capacity 3,000 → "100%" beside a gap of 1; 1 of 3,000 → "0%" | **Fixed** `0fe1c0b` (+ one reviewed golden edit) |
+| F07 | S1 | Decision inspector prints the raw window subtraction | Baseline 12, planning 8.3 → "−3.6999999999999993 mo"; equal windows "−0 mo"; longer planning window "−-2 mo" | **Fixed** `0fe1c0b` |
+| F08 | S1 | Boardroom deck and Brief/JSON/print carry different "Generated" instants | Export JSON, then Present: title and sources slides show a later time than the file the deck calls "the record of what was presented" | **Fixed** `011b33c` |
+| F09 | S4 | Leaving the boardroom deck pushes a history entry, so Back reopens it | Brief → Present → Esc → Back: deck reopens at the last slide | **Fixed** `457b11e` |
+| F10 | S4 | "More states: preview planned editions (4)" opens the ME/CFS entry and counts non-geographies | Local context → More states | **Fixed** `0de0b39` |
+| F11 | S4 | Burden page's linked-condition link has no target when that evidence is unavailable (latent) | Force the linked-condition loader to fail; follow the link | **Fixed** `0de0b39` |
+| F12 | S6 | Strategy Lab still called by its retired name "Simulate" | Evidence page button "Return to Simulate" | **Fixed** `0de0b39` |
+| F13 | S1 | Coverage matrix styles and labels "awaiting review" records as reviewed and released (latent: no evidence records today) | Load a bundle with one pending record | **Fixed** `db06ced` |
+| F14 | S4 | At 390 px the coverage table clips its third column; legend keys wrap away from their labels | `/evidence` at 390 px (also noted in PR #181) | **Fixed** `db06ced`; see [screenshots](#before-and-after-evidence) |
+| F15 | S4 | Synthesis default study labels count only filled rows | Leave row 1 blank, fill rows 2–3: plotted and validated as "Study 1/2" | **Fixed** `550fdca` |
+| F16 | S1 | Synthesis shows a small positive τ² as "0" | Any input with τ² < 0.0005 on the log scale (I² ≈ 5–15%) | **Fixed** `550fdca` |
+| F17 | S1 | County map labels counties the local test did not cover as "No significant local pattern" (latent) | A county with no usable neighbour, or a failed analysis | **Fixed** `550fdca` |
+| F18 | S6 | PR #179's `analyst-journey` CI failure ("disclosure navigation timeout") | Reproduced locally: main 6/6, #179 head 2/6, each failure waiting on `details.workspace-disclosure` | **Fixed** `25d4765`, a baseline test race (see below) |
+| F19 | S6 | Five browser specs hard-code system Chrome, so they cannot run where only Playwright's Chromium exists | `landing-evidence` fails on launch on a host without system Chrome | **Fixed** `25d4765` |
+| F20 | S6 | `workspace-screenshots.mjs` ignores `QA_BASE_URL`/`QA_OUTPUT`, which `docs/guided-workspace/verification.md` says it uses | Run it as documented: "Pass a preview URL…" | **Fixed** `25d4765` |
+| F21 | S1 | Window visual ignores the horizon cap the arithmetic applies | Baseline 12, planning 6, horizon 6: bars differ, exposure difference 0 pm | **Fixed** (caption) `a57dc45` |
+| F22 | S4 | Cost slider step (25 from 50) cannot represent the Focused Clinic preset's $220; sliders have no spoken value | Apply Focused Clinic: thumb and `aria-valuenow` read 225 | **Fixed** `a57dc45` |
+| F23 | S4 | Saved-scenario Rename/Delete/Confirm/Keep drop keyboard focus to `<body>`; repeated controls are indistinguishable to screen readers | Tab to Delete, press Enter | **Fixed** `68c23bd` (browser-tested) |
+| F24 | S1 | AI dialog promises "21-measure / 34-indicator" provenance regardless of the Brief | Deselect local records, open Analyze with AI in concise mode | **Fixed** `e972dd7` |
+| F25 | S4 | Command-palette measure results open the top of a domain page | Search "out-of-pocket", choose the measure | **Fixed** `e972dd7` |
+| F26 | S1 | Capacity request rationale depends on the browser locale and reaches JSON/AI exports | de-DE browser: "3.000 participants" | **Fixed** `e972dd7` |
+| F27 | S5 | Apparent DOM/listener leak on repeated navigation (+275 listeners per lap) | Measurement artifact of the benchmark harness, not the app: `waitForFunction` returned the matched `<h1>` as a live handle. With the harness fixed, nodes and listeners are flat | **Not a defect** |
+
+**Not reproduced or not accepted:** the suspected scroll failure on reload of `/pilot#pilot-saved` (timing-dependent, not
+observed); `planning-intelligence-integration`, `ai-handoff` and `acquisition-hints` failing locally (they need the
+build-flag variants and fixture servers that CI builds; CI passes them on main).
+
+### F18: PR #179's analyst-journey failure, a baseline test race
+
+`tests/browser/planning-request-handoff.mjs` clicked *Open sensitivity explorer* (and later *Review assumptions and
+sensitivity*) and immediately called `prepareWorkspace`. Since react-router 7 navigation completes asynchronously, the
+helper enumerated the disclosures of the page being left. On main the Data Requests page has no workspace disclosure,
+so the race was invisible. PR #179 adds one ("Start from a national finding"), whose locator then resolved to a hidden
+summary on `/pilot` and timed out. Evidence:
+
+| Tree | planning-request-handoff |
+| --- | --- |
+| main `3061e49` | 6/6 |
+| PR #179 head `406564d` | 2/6 (4 × `locator.click: Timeout … details.workspace-disclosure`) |
+| PR #179 head + only the test-helper commit | 6/6 |
+
+The fix (`followRouteLink`) waits for the destination URL, for the previous heading to leave and for the new heading.
+The #179 feature itself was not integrated.
+
+The **stale screenshot selector** reported in PR #181 belongs to the local, uncommitted scene tooling (the *Edition 01*
+button moved in the stage-bar redesign), not to a committed suite. The committed `workspace-screenshots.mjs` was
+checked against the current DOM; its selectors are current, and F19/F20 make it runnable as documented.
+
+## Implemented fixes
+
+Each fix has a regression test. Source-contract tests follow the repository's existing convention for component
+behaviour; behaviour that only a browser can show is checked in the browser suites.
+
+| Commit | Fixes | Tests |
+| --- | --- | --- |
+| `c4b8256` fix(scenarios) | F01–F04 | `scenario-library.test.ts` (version-aware label, contract-mismatch comparison), `stabilization-regressions.test.ts`, `guided-workspace.mjs` (invalid-draft refusal, compare slot reuse) |
+| `85bc4c3` fix(ai-handoff) | F05 | `ai-handoff.test.ts` (exact inputs; established short forms unchanged) |
+| `0fe1c0b` fix(pilot) | F06, F07 | `pilot-decision-presentation.test.ts`; characterization case `pilot/coverage/over-capacity` hand-edited `"0%"` → `"<1%"` with justification in `golden/PROVENANCE.md` |
+| `011b33c` fix(brief) | F08 | `planning-brief-composition.test.ts` (one object while sources are unchanged; new Brief when any source changes) |
+| `457b11e` fix(boardroom) | F09 | `boardroom.mjs` (Back after leaving lands on the Brief) |
+| `0de0b39` fix(navigation) | F10–F12 | `stabilization-regressions.test.ts`, `plain-language-orientation.test.ts`, `future-ai-experience.mjs` |
+| `db06ced` fix(evidence) | F13, F14 | `stabilization-regressions.test.ts`, screenshots |
+| `550fdca` fix(tools) | F15–F17 | `stabilization-regressions.test.ts` |
+| `25d4765` test(browser) | F18–F20 | the suites themselves |
+| `e66214d` test(web) | regression checks for the above | |
+| `a57dc45` fix(pilot) | F21, F22 | `pilot-decision-presentation.test.ts` (horizon caption), `stabilization-regressions.test.ts` (every preset on a slider step) |
+| `68c23bd` fix(scenarios) | F23 | `guided-workspace.mjs` (keyboard: Delete → Confirm → Keep → Delete → Confirm → heading), `stabilization-regressions.test.ts` |
+| `e972dd7` fix | F24–F26 | `stabilization-regressions.test.ts` |
+| `1dfdca3` test(browser) | Firefox smoke spec | itself |
+
+## Before and after evidence
+
+Screenshots are kept outside the repository, in the gitignored `work/shots/` of each worktree: `shots-base`
+(baseline) and `shots-c2` (this branch), at 390/768/1440 px in light and dark.
+
+- **F14 (Evidence, 390 px).** Before: the burden table's third column ("Typical range") is cut off inside its
+  scroller, and "Nothing catalogued yet" wraps onto a line away from its dashed key. After: all three columns
+  (13/13/1, 4/4/1, 4/4/–) sit inside the card, and each key wraps together with its label. Light and dark, 390/768/1440:
+  all 24 after-captures report `horizontalOverflowPx: 0`.
+- **F27 (memory).** Baseline probe with the faulty harness: +69 listeners and +1,346 detached nodes per `/burden`
+  round trip. Same build with the harness fixed: 0 and 0. The app did not change between the two runs.
+- **Firefox.** In Firefox, Present enters full screen and Firefox keeps the first Esc to leave it; the second Esc leaves
+  the deck. This is the documented behaviour (spec R4 notes; the help overlay says so). It was confirmed with a
+  blank-page control and is not a defect.
+
+## Performance
+
+A production build was served locally and measured with Playwright Chromium on one compute node at **4× CPU throttling**,
+desktop viewport, a fresh browser per cold load, n = 7 per route (median, IQR). Loopback network, so transfer time is
+excluded; bytes are reported separately.
+
+| Route | FCP ms | LCP ms | Long-task excess ms | CLS | DOM nodes |
+| --- | --- | --- | --- | --- | --- |
+| `/` | 380 (376–384) | 696 (688–724) | 289 (286–302) | 0 | 668 |
+| `/burden` | 368 (364–392) | 552 (540–564) | 175 (173–182) | 0 | 448 |
+| `/local-context` | 380 (376–396) | 564 (560–576) | 177 (176–204) | 0 | 753 |
+| `/pilot` | 392 (388–400) | 592 (588–604) | 199 (196–205) | 0 | 396 |
+| `/evidence` | 372 (368–392) | 552 (544–580) | 174 (164–186) | 0 | 320 |
+| `/data-requests` | 376 (368–396) | 500 (500–516) | 115 (114–124) | 0 | 149 |
+| `/brief` | 372 (372–388) | 676 (652–684) | 286 (273–297) | 0 | 2,203 |
+| `/synthesis` (lazy) | 376 (376–404) | 768 (764–792) | 120 (119–125) | 0 | 209 |
+| `/map` (lazy) | 384 (380–404) | 796 (792–812) | 128 (122–137) | 0 | 565 |
+| `/brief/present` (lazy) | 380 (380–392) | 1,008 (1,008–1,016) | 87 (80–91) | 0 | 203 |
+
+- **Payload.** The entry chunk is 851 KB raw / 217 KB gzip and serves every route (it includes the two reviewed
+  artifacts, ~145 KB of JSON). Lazy chunks: county map 94 KB, Strategy AI Studio 54 KB, boardroom 20 KB,
+  synthesis 17 KB. CSS 176 KB raw. The initial font requests total 130–195 KB.
+- **Interaction.** Typing a capacity value to the second following frame, under 4× throttling: median 25.6 ms
+  (IQR 24.3–26.4, max 40.6, n = 15).
+- **Memory.** Six client-side round trips to each of 8 routes, with forced GC after each: DOM nodes and JS event
+  listeners are unchanged (1,226 nodes, 239 listeners), and heap moves by less than 0.1 MB per route after the first
+  visit. The earlier apparent leak (F27) was the harness.
+- **Decision.** No optimization was made. Every route paints within 0.4 s and reaches LCP within 1.0 s under 4×
+  throttling, with zero layout shift and no growth. Splitting the remaining eager routes would shorten only the
+  first load on slow networks, and it would add loading states and route-transition latency that the browser
+  suites and the analyst flow do not have today. It is listed as an option, not a defect.
+
+## PR #148 release-audit tooling (issue #104)
+
+PR #148's commit C (`scripts/postaward-release-audit/verifier.mjs`, 679 lines, plus fixtures and 13 tests) builds a
+local JSON receipt for a build directory with four dimensions: source revision, clean source state, asset-manifest
+SHA-256 integrity, and served bytes, which it never performs locally. Against current main:
+
+- **Duplicated:** the source-revision stamp, its tests and the repeated-build byte identity check
+  (`npm run verify:build`, 63 identical files) already cover dimensions (a) and part of (c).
+- **Not duplicated:** a recorded asset manifest and a receipt format for later served-byte comparison.
+- **Not recovered.** Issue #104 explicitly requires "a separate scoped PM decision, independent review and
+  exact-revision CI" before implementation, and the non-duplicated part only becomes useful with a served-byte
+  procedure, which needs deployment access. Recovering it here would implement #104 without that decision. It is
+  listed under [decisions](#decisions-for-the-investigator). PR #148's other commits (pilot copy, navigation) are
+  superseded by the stage-bar redesign.
+
+## Residual risks and deferred findings
+
+- **AI prompt wording (deferred, decision D2).** The concise evidence-audit prompt says "WV HRSA HPSA counts (N selected
+  records) describe designations, not people", but by default N includes ACS percentages; "full 21 national" is
+  hard-coded where it is true today. Correcting the prompt changes AI-handoff characterization digests and may
+  warrant a template version change.
+- **Uncertainty lens order (deferred, D3).** With the lens on, the two measures with a distribution summary still lead
+  with mean and IQR before the CI. Changing it is a presentation design decision.
+- **Forest plot (deferred).** A clamped prediction interval has no "continues" marker, and ratio axes can show a
+  single tick for studies between 0.5 and 2. Exploratory workbench only.
+- **Minor (deferred):** local-indicator palette results open the top of `/local-context`; the header *Burden* link's
+  active styling and `aria-current` disagree on `/evidence`; the Brief keeps "JSON download requested" after the
+  Brief changes; `@diagnostic-odyssey/condition-adapters` declares an unused dependency on `contracts`; approved
+  evidence with `pathway_step: null` is counted in no coverage row (latent).
+- **Environment.** WebKit could not run (missing system libraries), so cross-engine coverage is Chromium + Firefox
+  only. Headless Chromium is unstable on several batch hosts; runs were pinned to one stable node and any
+  retry is recorded. CI remains the authoritative Chrome run.
+
+## Decisions for the investigator
+
+- **D1. Characterization golden edit.** Accept the one hand-edited case (`pilot/coverage/over-capacity`, headline
+  "0%" → "<1%"), recorded in `golden/PROVENANCE.md`.
+- **D2. AI prompt wording** (above). Correct the evidence-audit line and interpolate counts, with or without a template
+  version change.
+- **D3. Uncertainty lens order** for the two distribution-summary measures.
+- **D4. Issue #104 / PR #148.** Decide whether a local build-receipt tool should be implemented now.
+- **D5. Optional route splitting** for first-load size on slow networks (see [performance](#performance)).
+- **D6. Cross-engine smoke in CI.** `tests/browser/cross-engine-smoke.mjs` is opt-in; adding a Firefox job would
+  cost about 2 minutes per run.
+
+## Recommended integration order
+
+1. This branch's test commit `25d4765` first, or the whole branch. It unblocks PR #179 (its analyst-journey job
+   passes once rebased) and touches only test files.
+2. The fix commits in order. They are independent apart from the shared regression test file.
+3. Then rebase PR #179. Its Data Requests disclosure works with the new route-aware helper unchanged.
+4. PR #184 (README) does not overlap: this branch does not touch `README.md`.
+
+## Final qualification
+
+To be completed from the final run.
