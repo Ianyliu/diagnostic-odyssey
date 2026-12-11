@@ -7,10 +7,11 @@ import type {
   Scenario,
   ScenarioResult
 } from "@diagnostic-odyssey/contracts";
-import { withStaleSelectedDataRequestWarning } from "./briefDataRequestWarnings.ts";
+import { withNationalFindingStaleWarning, withStaleSelectedDataRequestWarning } from "./briefDataRequestWarnings.ts";
 import { mergeBriefLocalContext } from "./briefLocalContext.ts";
 import { getEvidenceFreshness } from "./evidenceFreshness.ts";
 import { deriveBriefContextWithSelectedLocalContext } from "./localContextSelection.ts";
+import { countStaleNationalFindingRequests } from "./nationalFindingRequests.ts";
 
 /** The workspace state a Planning Brief is built from. */
 export interface PlanningBriefSources {
@@ -50,6 +51,8 @@ export function composePlanningBrief(sources: PlanningBriefSources): PlanningBri
     bundle.context, localContextStatus, localContext, briefLocalContext
   );
   const staleSelectedDataRequestCount = countStaleSelectedDataRequests(briefDataRequestIds, selectedDataRequests);
+  // A stale national-finding request is reported by its own warning, never as stale for the scenario.
+  const staleNationalFindingCount = countStaleNationalFindingRequests(briefDataRequestIds, selectedDataRequests);
   // Source timing is assessed on the day the Brief is generated, so both carry the same instant.
   const generatedAt = sources.generatedAt ?? new Date().toISOString();
   const baseBrief = buildPlanningBrief({
@@ -62,7 +65,10 @@ export function composePlanningBrief(sources: PlanningBriefSources): PlanningBri
     generatedAt,
     evidenceFreshness: getEvidenceFreshness(bundle, localContext, new Date(generatedAt))
   });
-  return withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount);
+  return withNationalFindingStaleWarning(
+    withStaleSelectedDataRequestWarning(baseBrief, staleSelectedDataRequestCount - staleNationalFindingCount),
+    staleNationalFindingCount
+  );
 }
 
 const SOURCE_KEYS = [

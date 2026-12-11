@@ -9,6 +9,7 @@ import { ThemeControl } from "./ThemeControl";
 import { displayBuildProvenance, type BuildProvenance } from "../data/buildProvenance";
 import { useArtifact } from "../data/ArtifactContext";
 import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
+import { isNationalFindingRequestCurrent } from "../data/nationalFindingRequests";
 import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
 import { CommandPalette } from "./CommandPalette";
 
@@ -20,7 +21,7 @@ const savedScroll = new Map<string, number>();
 export function AppShell({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
   const location = useLocation();
   const navigationType = useNavigationType();
-  const { scenario, analystDataRequests } = useArtifact();
+  const { bundle, scenario, analystDataRequests } = useArtifact();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editionOpen, setEditionOpen] = useState(false);
   const [editionId, setEditionId] = useState<string | null>(null);
@@ -119,7 +120,9 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
   const buildIdentity = displayBuildProvenance(__DO_BUILD_PROVENANCE__);
   const isWorkspaceRoute = location.pathname !== "/";
   const currentRequestCount = scenario
-    ? analystDataRequests.filter(request => isDataRequestCurrentForScenario(request, scenario)).length
+    ? analystDataRequests.filter(request =>
+      isDataRequestCurrentForScenario(request, scenario) && isNationalFindingRequestCurrent(request, bundle)
+    ).length
     : 0;
 
   return (

@@ -16,6 +16,7 @@
 | [Analytical release workflow](analytical-release-workflow.md) | Offline MEPS, HRSA/ACS, Typical Range, and linked-condition candidate → review → promotion workflow |
 | [Decision workspace product decisions](decision-workspace-design-decisions.md) | Accepted product rules for county maps, analyst data requests, claim templates, decision traces, and scenario comparison |
 | [Boardroom mode specification](specs/boardroom-mode.md) | Product, functional and technical specification for *Present* (`/brief/present`), with its coordination rules, invariants, implementation notes and the decisions still open |
+| [National finding → local data request specification](specs/national-finding-data-request.md) | Design for starting a Data Request from a reviewed national finding (#145 item 5): eligible findings, request templates, guardrails, selection, stale behaviour and Brief/JSON/AI handoff path, with the decisions still open |
 | [Implementation plan](implementation-plan.md) | Delivery phases P0–P7 and Edition 01 status |
 | [Gemini Preview setup](gemini-preview-setup.md) | Retired `/api/ai-preview` (`404`) and Strategy AI Studio / Preview-only `/api/ai-guidance` overview |
 | [Stage 2 Preview operator acceptance](operations/stage2-gemini-reviewed-preview.md) | Operator runbook and security/scientific bounds for Preview-only `/api/ai-guidance` |

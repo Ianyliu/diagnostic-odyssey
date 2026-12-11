@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   canDisplayDistributionSummary,
   canExportEstimate,
@@ -11,6 +12,7 @@ import {
 } from "../data/formatEstimateValue";
 import { formatReleaseStatusLabel } from "../data/presentationLabels";
 import { getBurdenScaleDomain } from "../data/metricGeometry";
+import { isEligibleNationalFinding } from "../data/nationalFindingRequests";
 import { DetailDrawer } from "./DetailDrawer";
 import { DistributionSummaryFigure } from "./DistributionSummaryText";
 import { MetricVisual } from "./MetricVisual";
@@ -225,6 +227,15 @@ export function BurdenMeasureList({
                       <button type="button" className="atlas-detail-trigger" onClick={event => openProvenance(estimate, event.currentTarget)}>
                         Provenance &amp; 95% CI ↗
                       </button>
+                    )}
+                    {isEligibleNationalFinding(estimate) && (
+                      // Quiet contextual link to the feature's one home; it preselects and never creates.
+                      <Link
+                        className="text-button national-finding-request-link"
+                        to={`/data-requests?finding=${encodeURIComponent(estimate.estimate_id)}#national-finding-picker`}
+                      >
+                        Plan a local data request from this finding
+                      </Link>
                     )}
                   </>
                 )}
