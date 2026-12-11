@@ -34,6 +34,7 @@ const CLUSTER_LABELS: Record<LocalCluster, string> = {
   "not-significant": "No significant local pattern"
 };
 
+const NOT_ANALYSED = "Not analysed";
 const pFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 /** A permutation p-value cannot be smaller than 1 / (permutations + 1), so the floor is shown as "≤". */
@@ -119,7 +120,9 @@ export function CountyMapPage() {
   const countyClass = (county: CountyRecord): string => {
     const entry = county.values[indicatorId];
     if (!entry) return "is-missing";
-    if (view === "clusters") return `is-${analysis.local.get(county.fips)?.cluster ?? "not-significant"}`;
+    // A county the local test did not cover (no usable neighbour, or the analysis failed) is "not analysed",
+    // never "no significant pattern".
+    if (view === "clusters") return `is-${analysis.local.get(county.fips)?.cluster ?? "missing"}`;
     return `is-class-${classify(entry.value, analysis.breaks)}`;
   };
 
@@ -358,7 +361,7 @@ export function CountyMapPage() {
                   <th scope="row">{county.name}</th>
                   <td>{describeCountyValue(county, indicatorId)}</td>
                   {compare && <td>{describeCountyValue(county, compare.indicator_id)}</td>}
-                  <td>{CLUSTER_LABELS[analysis.local.get(county.fips)?.cluster ?? "not-significant"]}</td>
+                  <td>{(() => { const local = analysis.local.get(county.fips); return local ? CLUSTER_LABELS[local.cluster] : NOT_ANALYSED; })()}</td>
                 </tr>
               ))}
             </tbody>

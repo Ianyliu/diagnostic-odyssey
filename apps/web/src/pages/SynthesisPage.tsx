@@ -44,14 +44,17 @@ type Analysis =
   | { status: "error"; message: string };
 
 function analyse(rows: readonly StudyRow[], scale: EffectScale): Analysis {
-  const filled = rows.filter(row => row.estimate.trim() !== "" || row.low.trim() !== "" || row.high.trim() !== "");
-  if (filled.length < 2 || filled.some(row => [row.estimate, row.low, row.high].some(value => value.trim() === ""))) {
+  // Keep each row's table position so a default label ("Study 2") names the same row as the table does.
+  const filled = rows
+    .map((row, index) => ({ row, number: index + 1 }))
+    .filter(({ row }) => row.estimate.trim() !== "" || row.low.trim() !== "" || row.high.trim() !== "");
+  if (filled.length < 2 || filled.some(({ row }) => [row.estimate, row.low, row.high].some(value => value.trim() === ""))) {
     return { status: "incomplete", message: "Enter at least two studies and complete the estimate and both 95% interval bounds for each row in use." };
   }
   try {
-    const studies = filled.map((row, index) => toAnalysisStudy({
+    const studies = filled.map(({ row, number }) => toAnalysisStudy({
       id: row.id,
-      label: row.label.trim() || `Study ${index + 1}`,
+      label: row.label.trim() || `Study ${number}`,
       estimate: Number(row.estimate),
       intervalLow: Number(row.low),
       intervalHigh: Number(row.high)
@@ -77,6 +80,8 @@ const PLOT_WIDTH = 700;
 const LABEL_LIMIT = 24;
 const percent = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 const precise = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+/** τ² and τ are often far below 0.001 on the log scale; fixed decimals would show a nonzero value as "0". */
+const heterogeneityScale = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 });
 
 function ForestPlot({ result, scale, activeId, onActive }: {
   result: MetaAnalysisResult;
@@ -279,7 +284,7 @@ export function SynthesisPage() {
                 <div>
                   <dt>Disagreement (I²)</dt>
                   <dd>{percent.format(analysis.result.heterogeneity.iSquaredPercent)}%</dd>
-                  <small>Heterogeneity {describeHeterogeneity(analysis.result.heterogeneity.iSquaredPercent)} · τ² {precise.format(analysis.result.heterogeneity.tauSquared)}</small>
+                  <small>Heterogeneity {describeHeterogeneity(analysis.result.heterogeneity.iSquaredPercent)} · τ² {heterogeneityScale.format(analysis.result.heterogeneity.tauSquared)}</small>
                 </div>
               </dl>
 
@@ -308,7 +313,7 @@ export function SynthesisPage() {
                 <dl className="synthesis-stats">
                   <div><dt>Fixed-effect estimate</dt><dd>{formatEffect(analysis.result.fixed.effect, scale)} ({formatEffectInterval(analysis.result.fixed.interval.low, analysis.result.fixed.interval.high, scale)})</dd></div>
                   <div><dt>Cochran's Q</dt><dd>{precise.format(analysis.result.heterogeneity.q)} on {analysis.result.heterogeneity.degreesOfFreedom} df, p = {analysis.result.heterogeneity.pValue < 0.001 ? "< 0.001" : precise.format(analysis.result.heterogeneity.pValue)}</dd></div>
-                  <div><dt>τ (between-study SD)</dt><dd>{precise.format(analysis.result.heterogeneity.tau)} on the analysis scale</dd></div>
+                  <div><dt>τ (between-study SD)</dt><dd>{heterogeneityScale.format(analysis.result.heterogeneity.tau)} on the analysis scale</dd></div>
                   <div><dt>Studies pooled</dt><dd>{analysis.result.studyCount}</dd></div>
                 </dl>
               </details>
