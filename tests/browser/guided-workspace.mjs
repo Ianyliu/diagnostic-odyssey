@@ -240,7 +240,8 @@ for (const width of [390, 1440]) await check(`national finding starts a local da
   const picker = page.getByRole("group", {name: "Eligible national findings", exact: true});
   assert.equal(await picker.getByRole("radio").count(), 3);
   assert.equal(await picker.getByRole("radio", {name: /^Prior approval/}).isChecked(), true);
-  assert.match(await page.locator(".national-finding-context").innerText(), /National context · not a local value[\s\S]*not a West Virginia or local value/);
+  // textContent, not innerText: the label is uppercased by CSS.
+  assert.match(await page.locator(".national-finding-context").textContent() ?? "", /National context · not a local value[\s\S]*not a West Virginia or local value/);
 
   // Keyboard only: into the radio group, arrow to another finding and back, then create.
   await page.keyboard.press("Tab");
@@ -256,7 +257,7 @@ for (const width of [390, 1440]) await check(`national finding starts a local da
   const card = page.locator(".data-request-sheet").filter({hasText: "FROM A NATIONAL FINDING"});
   assert.equal(await card.count(), 1);
   assert.equal(await card.getByRole("checkbox").isChecked(), true, "new requests start included in the Brief");
-  const cardText = await card.innerText();
+  const cardText = await card.textContent() ?? "";
   assert.match(cardText, /Current for reviewed release/);
   assert.match(cardText, /National context · not a local value/);
   assert.match(cardText, /not a West Virginia or local value, does not scale to any state or locality/);
