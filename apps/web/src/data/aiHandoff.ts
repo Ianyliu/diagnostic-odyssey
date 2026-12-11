@@ -1,6 +1,6 @@
 import { serializeBriefJson, type PlanningBrief } from "@diagnostic-odyssey/brief-core";
 import {
-  admissibilityStatuses, canExportEstimate, validateEstimate, validateLocalContextRecord
+  admissibilityStatuses, canExportEstimate, validateEstimate, validateLocalContextRecord, type Scenario
 } from "@diagnostic-odyssey/contracts";
 import { canDriveScenarioParameter } from "@diagnostic-odyssey/evidence-core";
 import {
@@ -13,6 +13,8 @@ import { formatEstimateInterval, formatEstimateValue } from "./formatEstimateVal
 import { formatLocalContextValue } from "./formatLocalContextValue.ts";
 import { formatMechanismLabel, formatPathwayStepLabel } from "./pathwayBoundary.ts";
 import { formatPlanningCurrency, formatPlanningNumber, formatPlanningPercent } from "./planningNumberFormatting.ts";
+import { pilotInputFields, type PilotNumericField } from "./pilotInputDraft.ts";
+import { formatAppliedAssumption } from "../pages/briefAssumptions.ts";
 
 export type { AiGoal } from "./aiHandoffTemplates.ts";
 /** Other scopes require separate review and are deliberately unavailable in PR A. */
@@ -215,14 +217,29 @@ function buildHeadlineLines(payload: PlanningBrief): string[] {
   return lines.length > 0 ? lines : ["- No reviewed national headline estimate was included in this Brief."];
 }
 
+/**
+ * A planning input in the concise prompt. The short label is kept only when it states the applied value
+ * exactly; otherwise (for example $1,234.56 shown as $1,235, or 12.345% as 12.35%) the prompt uses the
+ * Brief's own applied-assumption text, so the AI handoff never states a different assumption from the Brief.
+ */
+function conciseInput(input: Scenario, key: PilotNumericField, concise: string): string {
+  const field = pilotInputFields.find(candidate => candidate.key === key)!;
+  return Number(concise.replace(/[$,%]/g, "")) / field.scale === input[key] ? concise : formatAppliedAssumption(input, field);
+}
+
 function buildScenarioLines(payload: PlanningBrief): string[] {
   if (!payload.scenario) {
     return ["- Scenario: None applied (no validated Strategy Lab assumptions loaded)."];
   }
   const { input, result } = payload.scenario;
+  const eligible = conciseInput(input, "eligible_population", formatPlanningNumber(input.eligible_population, conciseNumber));
+  const reach = conciseInput(input, "reach", formatPlanningPercent(input.reach));
+  const capacity = conciseInput(input, "capacity", formatPlanningNumber(input.capacity, conciseNumber));
+  const fixed = conciseInput(input, "fixed_cost", formatPlanningCurrency(input.fixed_cost));
+  const perParticipant = conciseInput(input, "per_participant_cost", formatPlanningCurrency(input.per_participant_cost));
   return [
     `- Scenario ID: ${safeJson(input.scenario_id)} (pathway: ${formatPathwayStepLabel(input.target_pathway_step)}; mechanism: ${formatMechanismLabel(input.mechanism)})`,
-    `- Inputs (planning assumptions, not observed evidence): eligible=${formatPlanningNumber(input.eligible_population, conciseNumber)}, reach=${formatPlanningPercent(input.reach)}, capacity=${formatPlanningNumber(input.capacity, conciseNumber)}, window=${input.baseline_window_months}→${input.alternative_window_months} mo, horizon=${input.horizon_months} mo, fixed=${formatPlanningCurrency(input.fixed_cost)}, per_participant=${formatPlanningCurrency(input.per_participant_cost)}`,
+    `- Inputs (planning assumptions, not observed evidence): eligible=${eligible}, reach=${reach}, capacity=${capacity}, window=${input.baseline_window_months}→${input.alternative_window_months} mo, horizon=${input.horizon_months} mo, fixed=${fixed}, per_participant=${perParticipant}`,
     `- Deterministic arithmetic outputs (not savings or ROI): intended_reach=${formatPlanningNumber(result.intended_reach, conciseNumber)}, reached=${formatPlanningNumber(result.reached_participants, conciseNumber)}, capacity_gap=${formatPlanningNumber(result.capacity_gap, conciseNumber)}, exposure_diff=${formatPlanningNumber(result.difference_person_months, conciseNumber)} pm, resource_req=${formatPlanningCurrency(result.program_resource_requirement)} (excludes capacity-expansion cost)`,
     result.bounded_effect
       ? `- Bounded effect supplied: ${safeJson(result.bounded_effect.parameter_id)} (${result.bounded_effect.value_low}–${result.bounded_effect.value_high} ${safeJson(result.bounded_effect.unit)})`

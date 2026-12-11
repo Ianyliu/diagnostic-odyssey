@@ -343,3 +343,21 @@ test("opt-in concise mode differentiates all six goals, preserves guardrails/fai
   });
   assert.doesNotMatch(hostileConcise.markdown, /<script|<img|<\/script/);
 });
+
+test("concise prompt states planning inputs exactly as the Brief does instead of rounding them", () => {
+  const exact = makeBrief();
+  const defaults = createAiHandoffText(exact, { goal: "pilot_planning" });
+  const conciseDefault = createConciseAiHandoffText(exact, { goal: "pilot_planning" }).markdown;
+  assert.ok(defaults.markdown.length > 0);
+  // Exactly representable defaults keep their established short form.
+  assert.match(conciseDefault, /reach=25%, capacity=3,000,/);
+
+  const precise = makeBrief();
+  const input = { ...createPlanningScenarioDefaults(), reach: 0.12345, per_participant_cost: 1234.56, fixed_cost: 250000.5 };
+  precise.scenario = { input, result: calculateScenario(input) };
+  const markdown = createConciseAiHandoffText(precise, { goal: "pilot_planning" }).markdown;
+  assert.match(markdown, /reach=12\.345% \(0\.12345\)/);
+  assert.match(markdown, /per_participant=\$1,234\.56(?:,|$)/m);
+  assert.match(markdown, /fixed=\$250,000\.5,/);
+  assert.doesNotMatch(markdown, /reach=12\.35%|per_participant=\$1,235|fixed=\$250,001/);
+});
