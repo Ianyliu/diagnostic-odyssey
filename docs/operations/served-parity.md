@@ -79,6 +79,21 @@ from PR #148, did not recognise the Vite 8 minifier's template-literal form (`` 
 reported UNKNOWN instead of guessing. The pattern was fixed, a regression case was added, and the check was rerun.
 This is an observation, not release approval, a security or privacy assessment, or rollback evidence.
 
+**Re-observation after the clean-checkout requirement.** The run above predates the requirement that the
+checkout be clean, so it did not establish that the build had no uncommitted edits. An independent review
+repeated it with the corrected tool at `2026-12-11T14:56:50Z`. It used a fresh Git worktree of `3061e49`
+with no uncommitted paths, built as Vercel production builds, and passed `--checkout` to it. Every identity
+matched the table above: commit PASS (clean `HEAD`), the same aggregate SHA-256 `7e6f9dc8…cfa18` over 63 files,
+artifact PASS, served bytes 63/63, and **overall PASS**. In the same session, challenge runs against the
+production alias returned:
+
+| Challenge | Overall |
+| --- | --- |
+| Wrong `--expected-commit` | FAILED (commit) |
+| One untracked file in the checkout | UNKNOWN (commit) |
+| Clean build of a different commit, with that commit expected | FAILED (7 of 63 served files differ) |
+| Unresolvable host | UNKNOWN (served) |
+
 ## Limitations
 
 - **Time of check.** The receipt is a point-in-time observation of one edge.
