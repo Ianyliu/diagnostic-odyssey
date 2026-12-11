@@ -139,10 +139,6 @@
   border-left: 2px dashed var(--do-gap-border);
 }
 
-.preview-gap-svg { width: 100%; height: 8px; display: block; }
-.preview-svg-track { fill: var(--do-chart-track); }
-.preview-svg-fill { fill: var(--do-chart-2); }
-
 /* Capacity sufficiency threshold curve (WS5) */
 .capacity-threshold-figure {
   display: grid;
