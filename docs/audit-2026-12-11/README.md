@@ -2,7 +2,8 @@
 
 Scope: correctness, reliability, usability, performance and maintainability of the existing product, with
 **no new features, no change to reviewed evidence, estimators, scenario arithmetic or release status**.
-Local only: nothing was pushed, published, merged or deployed, and no GitHub PR, issue or setting was touched.
+During the campaign nothing was pushed, published, merged or deployed, and no GitHub PR, issue or setting was touched.
+The branch was later published for review; commit references below are mapped in the [publication note](#publication-note).
 
 | | |
 | --- | --- |
@@ -359,3 +360,27 @@ performance. Runs on the code-complete commits before it:
 | `security-headers.mjs` against an actual immutable Vercel Preview | Preview deployment protection (SSO); only the simulated local proxy mode was run |
 | `scripts/verify/vercel-function-build.sh`, Stage 2 `/api/ai-guidance` operator checks | Vercel CLI/project and operator secrets; out of scope |
 | WebKit | Host lacks system libraries; no root |
+
+## Publication note
+
+The campaign ran on a local branch. For review it was republished, with every commit kept, after local
+environment details (host and cluster names) were removed from this report. The first 14 commits keep
+their identifiers, from `c4b8256` to `d001e21`, including the test-helper commit `25d4765`. The later commits
+carry this report, so they have new identifiers. Their code trees are unchanged, and only this file differs.
+Commit references in this report are to the original identifiers:
+
+| Original | Published | Commit |
+| --- | --- | --- |
+| `86bc421` | `b0246b9` | docs: stabilization campaign report; reconcile saved-scenario capability |
+| `caa984a` | `efc215b` | docs(audit): record final qualification results |
+| `66ccb13` | `156598f` | fix(pilot): coverage share labelled as rounded (D1) |
+| `7540fa9` | `5293391` | fix(ai-handoff): local records by their own source and unit (D2) |
+| `be71243` | `2b47647` | fix(burden): lens leads skewed measures with the interval of the mean (D3) |
+| `31c122f` | `f48ae5d` | ci: Firefox smoke workflow (D6) |
+| `0804134` | `c59d617` | test(browser): measure's own article in the lens check |
+| `82838fc` | `78affcb` | fix(burden): lens interval primary visual weight (D3) |
+| `a727289` | `8323f5e` | docs(audit): closeout of investigator decisions D1–D6 |
+
+An independent integration review followed. Its only change to this branch is the Firefox smoke path
+filter, which now covers every input of the web build, and the two documents that describe it (see the
+`ci(firefox)` commit after `8323f5e`). No application code, test or golden changed.
