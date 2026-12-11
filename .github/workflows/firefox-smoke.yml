@@ -3,17 +3,18 @@ name: Firefox smoke
 # deliberately narrow; see docs/testing.md ("Optional cross-engine smoke") for what it does and does not check.
 on:
   pull_request:
-    # Only changes that can alter what the browser renders or runs. Documentation, analysis pipelines,
-    # reviewed-artifact generation and other workflows do not trigger it.
+    # Every input of the web build: the app (including its Vite plugins under apps/web/build), the packages
+    # it bundles and their manifests, the artifact verifier the Vite config imports, and the workspace and
+    # TypeScript configuration. Documentation, analysis pipelines, reviewed-artifact generation and other
+    # workflows do not trigger it.
     paths:
-      - "apps/web/src/**"
-      - "apps/web/index.html"
-      - "apps/web/public/**"
-      - "apps/web/vite.config.ts"
-      - "apps/web/package.json"
-      - "packages/*/src/**"
+      - "apps/web/**"
+      - "packages/**"
       - "artifacts/active-reviewed-artifacts.json"
+      - "scripts/verify/active-reviewed-artifacts.mjs"
+      - "package.json"
       - "package-lock.json"
+      - "tsconfig.base.json"
       - ".nvmrc"
       - "tests/browser/cross-engine-smoke.mjs"
       - ".github/workflows/firefox-smoke.yml"

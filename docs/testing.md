@@ -130,7 +130,7 @@ QA_OUTPUT=/tmp/odyssey-workstream-h node tests/browser/workstream-h-qa.mjs
 
 Since react-router 7, in-app navigation completes asynchronously. After clicking a link to another route, wait for the destination before reading or preparing the page: `navigateWorkspace` does this for the header and stage links, and `followRouteLink(page, link)` (in `workspace-helpers.mjs`) does it for any other in-page link.
 
-Cross-engine smoke. Every other suite runs Chrome only. `tests/browser/cross-engine-smoke.mjs` runs Playwright's Firefox (or WebKit or Chromium through `QA_ENGINE`). In CI, `.github/workflows/firefox-smoke.yml` runs it on Firefox for pull requests that change the web app, the packages it bundles, the active-artifact manifest, the lockfile or the spec, and on manual dispatch. It is not run for documentation-only or analysis-only changes. A failure fails the job; results and screenshots are uploaded either way.
+Cross-engine smoke. Every other suite runs Chrome only. `tests/browser/cross-engine-smoke.mjs` runs Playwright's Firefox (or WebKit or Chromium through `QA_ENGINE`). In CI, `.github/workflows/firefox-smoke.yml` runs it on Firefox for pull requests that change any input of the web build (the app and its Vite plugins, the packages it bundles, the active-artifact manifest and its verifier, the workspace, lockfile and TypeScript configuration) or the spec, and on manual dispatch. It is not run for documentation-only or analysis-only changes. A failure fails the job; results and screenshots are uploaded either way.
 
 ```bash
 node /tmp/odyssey-browser/node_modules/playwright/cli.js install firefox   # or webkit
