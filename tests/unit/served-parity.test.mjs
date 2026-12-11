@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -154,6 +155,23 @@ test("a dirty or unreadable checkout cannot establish commit identity, even when
   // Porcelain -z parsing: renames carry their source path; only this run's receipt is excused.
   assert.deepEqual(uncommittedPaths(" M a.ts\0R  new.ts\0old.ts\0?? served-parity.json\0", ["served-parity.json"]), ["a.ts", "new.ts"]);
   assert.deepEqual(uncommittedPaths(""), []);
+});
+
+test("the receipt records the checkout's tree, lockfile digest and Node versions without judging them", async () => {
+  const dir = syntheticBuild();
+  try {
+    const receipt = await check({ buildDir: dir, expectedCommit: SHA });
+    const tree = execFileSync("git", ["rev-parse", "HEAD^{tree}"], { cwd: repoRoot, encoding: "utf8" }).trim();
+    assert.deepEqual(receipt.provenance, {
+      tree,
+      lockfileSha256: createHash("sha256").update(readFileSync(join(repoRoot, "package-lock.json"))).digest("hex"),
+      pinnedNode: readFileSync(join(repoRoot, ".nvmrc"), "utf8").trim(),
+      checkNode: process.version
+    });
+    assert.equal(receipt.overall, "UNKNOWN", "provenance never turns a missing served check into PASS");
+    const detached = await runServedParity({ buildDir: dir, expectedCommit: SHA, head: null });
+    assert.deepEqual(detached.provenance, { tree: null, lockfileSha256: null, pinnedNode: null, checkNode: process.version });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("artifact identity reuses the repository verifiers and is UNKNOWN without a checkout", async () => {
