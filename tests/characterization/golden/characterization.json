@@ -3400,7 +3400,7 @@
     "pilot/coverage/defaults": {"ok":{"ariaLabel":"3,000 of 3,000 intended participants fit within the current program capacity assumption; capacity gap 0.","coveragePercent":100,"headline":"100%","noDemandCopy":null}},
     "pilot/coverage/full-reach": {"ok":{"ariaLabel":"3,000 of 12,000 intended participants fit within the current program capacity assumption; capacity gap 9,000.","coveragePercent":25,"headline":"25%","noDemandCopy":null}},
     "pilot/coverage/invalid": {"threw":{"message":"scenario.reach: must be a proportion between 0 and 1","name":"InvalidScenarioError"}},
-    "pilot/coverage/over-capacity": {"ok":{"ariaLabel":"1 of 3,000 intended participants fit within the current program capacity assumption; capacity gap 2,999.","coveragePercent":0.03333333333333333,"headline":"0%","noDemandCopy":null}},
+    "pilot/coverage/over-capacity": {"ok":{"ariaLabel":"1 of 3,000 intended participants fit within the current program capacity assumption; capacity gap 2,999.","coveragePercent":0.03333333333333333,"headline":"<1%","noDemandCopy":null}},
     "pilot/coverage/overflow": {"threw":{"message":"Calculated planning quantities exceed the supported numeric range. Reduce population, recognition windows, or program costs and try again.","name":"InvalidScenarioResultError"}},
     "pilot/coverage/tiny": {"ok":{"ariaLabel":"No intended participants under the current planning assumptions; capacity gap 0.","coveragePercent":null,"headline":"N/A","noDemandCopy":"No intended participants under the current reach assumption."}},
     "pilot/coverage/zero-capacity": {"ok":{"ariaLabel":"0 of 3,000 intended participants fit within the current program capacity assumption; capacity gap 3,000.","coveragePercent":0,"headline":"0%","noDemandCopy":null}},

@@ -68,6 +68,22 @@ test("positive intended reach retains ordinary numeric capacity coverage", () =>
   assert.match(presentation.ariaLabel, /1,500 of 3,000 intended participants/i);
 });
 
+test("coverage headline never rounds a remaining gap up to 100% or a nonzero number served down to 0%", () => {
+  // 10,000 × 30.01% = 3,001 intended; capacity 3,000 leaves a gap of 1 (99.97%).
+  const nearlyFull = calculateScenario({...baseScenario, eligible_population: 10000, reach: 0.3001, capacity: 3000});
+  assert.equal(nearlyFull.capacity_gap, 1);
+  assert.equal(getCapacityCoveragePresentation(nearlyFull).headline, ">99%");
+  // 1 of 1,000 served (0.1%).
+  const barely = calculateScenario({...baseScenario, eligible_population: 1000, reach: 1, capacity: 1});
+  assert.equal(barely.reached_participants, 1);
+  assert.equal(getCapacityCoveragePresentation(barely).headline, "<1%");
+  // Full coverage and ordinary values are unchanged.
+  assert.equal(getCapacityCoveragePresentation(calculateScenario(baseScenario)).headline, "100%");
+  assert.equal(getCapacityCoveragePresentation(calculateScenario({...baseScenario, capacity: 2000})).headline, "67%");
+  // The gauge shows the same text as the headline.
+  assert.doesNotMatch(visualSource, /Math\.round\(coveragePct\)/);
+});
+
 test("PilotDecisionVisuals renders the capacity presentation instead of a hard-coded zero-demand percentage", () => {
   assert.match(visualSource, /capacityCoverage\.headline/);
   assert.match(visualSource, /capacityCoverage\.ariaLabel/);
@@ -105,4 +121,13 @@ test("the expenditure description handles fully covered reach, zero demand and a
   assert.doesNotMatch(fullyCovered, /beyond capacity/);
   assert.match(describeResourceBasis(calculateScenario({...baseScenario, reach: 0})), /only fixed program cost is counted/);
   assert.match(describeResourceBasis(calculateScenario({...baseScenario, capacity: 2999})), /The 1 beyond capacity is excluded from this figure\./);
+});
+
+test("the decision inspector states the window change through the shared formatter, never raw subtraction", () => {
+  const inspector = readFileSync(fileURLToPath(new URL("../src/pages/pilot/DecisionInspector.tsx", import.meta.url)), "utf8");
+  assert.match(inspector, /formatRecognitionWindowDifference\(baseline, planning\)} mo shorter/);
+  assert.match(inspector, /formatRecognitionWindowDifference\(planning, baseline\)} mo longer/);
+  assert.doesNotMatch(inspector, /−\{windowDelta\}/);
+  // 12 → 8.3 months is 3.7, not 3.6999999999999993.
+  assert.equal(formatRecognitionWindowDifference(12, 8.3), "3.7");
 });

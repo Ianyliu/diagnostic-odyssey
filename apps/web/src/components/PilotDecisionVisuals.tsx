@@ -83,7 +83,7 @@ export function PilotDecisionVisuals({
               strokeDasharray={`${gaugeFilled} ${halfCircumference}`}
             />
             <text x="70" y="64" textAnchor="middle" className="gauge-value">
-              {capacityCoverage.coveragePercent === null ? "N/A" : `${Math.round(coveragePct)}%`}
+              {capacityCoverage.headline}
             </text>
           </svg>
         </div>

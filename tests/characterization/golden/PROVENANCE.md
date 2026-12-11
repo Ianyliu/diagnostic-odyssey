@@ -27,3 +27,12 @@ Covered: feature gates, methods, bearer auth and origin, server configuration an
 selection, body size/shape/encoding, consent, selection mutation sweep, challenge signing, tampering,
 replay and expiry, rate limiting, state-store failures, provider failure modes, the exact egress sent
 to the provider, and that no response ever contains the API key, operator token or challenge secret.
+
+## Reviewed changes since generation
+
+Each entry is a hand edit of exactly the listed cases, committed on its own with the code change that
+causes it. No golden file was regenerated.
+
+| Date | Case | Before → after | Justification |
+| --- | --- | --- | --- |
+| 2026-12-11 | `characterization.json` `pilot/coverage/over-capacity` | `headline` `"0%"` → `"<1%"` | 1 of 3,000 intended participants is served, so "0%" misstates the arithmetic. The coverage headline no longer rounds a nonzero number served down to 0% (or a remaining gap up to 100%). `coveragePercent`, the aria label and all scenario arithmetic are unchanged. Tested in `apps/web/test/pilot-decision-presentation.test.ts`. |

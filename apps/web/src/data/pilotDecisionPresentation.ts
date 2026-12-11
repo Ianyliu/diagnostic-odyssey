@@ -15,6 +15,17 @@ export interface CapacityCoveragePresentation {
   noDemandCopy: string | null;
 }
 
+/**
+ * Whole-percent coverage that never rounds across a boundary the arithmetic does not cross: a
+ * remaining capacity gap never reads "100%", and a nonzero number served never reads "0%".
+ */
+function formatCoverageHeadline(coveragePercent: number, result: ScenarioResult): string {
+  const rounded = Math.round(coveragePercent);
+  if (result.capacity_gap > 0 && rounded >= 100) return ">99%";
+  if (result.reached_participants > 0 && rounded <= 0) return "<1%";
+  return `${rounded}%`;
+}
+
 export function getCapacityCoveragePresentation(
   result: ScenarioResult
 ): CapacityCoveragePresentation {
@@ -31,7 +42,7 @@ export function getCapacityCoveragePresentation(
     (result.reached_participants / result.intended_reach) * 100
   );
   return {
-    headline: `${coveragePercent.toFixed(0)}%`,
+    headline: formatCoverageHeadline(coveragePercent, result),
     coveragePercent,
     ariaLabel: `${formatPlanningNumber(result.reached_participants, integer)} of ${formatPlanningNumber(result.intended_reach, integer)} intended participants fit within the current program capacity assumption; capacity gap ${formatPlanningNumber(result.capacity_gap, integer)}.`,
     noDemandCopy: null
