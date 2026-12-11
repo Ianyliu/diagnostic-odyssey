@@ -4,7 +4,13 @@ import { formatMechanismLabel, formatPathwayStepLabel } from "../../data/pathway
 import { useScenarioLibrary, type ActionResult } from "../../data/ScenarioLibraryContext";
 import { pilotInputFields } from "../../data/pilotInputDraft";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting.ts";
-import { buildSavedComparison, MAX_COMPARED_VERSIONS, type ComparisonColumn } from "../../data/scenarioLibrary";
+import {
+  buildSavedComparison,
+  describeSavedPilotContext,
+  MAX_COMPARED_VERSIONS,
+  type ComparisonColumn,
+  type LoadedLocalContextLabels
+} from "../../data/scenarioLibrary";
 import { formatAppliedAssumption } from "../briefAssumptions";
 import { formatSignedDelta, resultNumber } from "./pilotFormat";
 import "./SavedScenariosPanel.css";
@@ -24,17 +30,11 @@ const OUTPUT_ROWS = [
 ] as const;
 
 /** What each saved version was built on: its pathway target, local context and evidence releases. */
-function basisRows(indicatorLabel: (id: string) => string): readonly { key: string; label: string; value: (column: ComparisonColumn) => string }[] {
+function basisRows(loaded: LoadedLocalContextLabels): readonly { key: string; label: string; value: (column: ComparisonColumn) => string }[] {
   return [
     { key: "step", label: "Target step", value: column => formatPathwayStepLabel(column.scenario.target_pathway_step) },
     { key: "mechanism", label: "Mechanism", value: column => formatMechanismLabel(column.scenario.mechanism) },
-    {
-      key: "context",
-      label: "Local context attached",
-      value: column => column.pilotContext.state === "selected"
-        ? indicatorLabel(column.pilotContext.indicatorId)
-        : column.pilotContext.state === "none" ? "None" : "Local context was unavailable"
-    },
+    { key: "context", label: "Local context attached", value: column => describeSavedPilotContext(column.pilotContext, loaded) },
     { key: "assumptions", label: "Planning assumption set", value: column => column.sources.planningAssumptionsVersion },
     { key: "national", label: "National evidence release", value: column => column.sources.nationalArtifactVersion },
     { key: "local", label: "Local evidence release", value: column => column.sources.localArtifactVersion ?? "Unavailable" }
@@ -44,7 +44,10 @@ function basisRows(indicatorLabel: (id: string) => string): readonly { key: stri
 function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) {
   const reference = columns[0]!;
   const { localContext } = useArtifact();
-  const indicatorLabel = (id: string) => localContext?.indicators.find(record => record.indicator_id === id)?.label ?? id;
+  const loaded: LoadedLocalContextLabels = {
+    artifactVersion: localContext?.manifest.artifact_version ?? null,
+    labelFor: id => localContext?.indicators.find(record => record.indicator_id === id)?.label
+  };
   return (
     <div className="comparison-table-wrap" role="region" aria-label="Saved scenario comparison" tabIndex={0}>
       <table className="comparison-table saved-comparison-table">
@@ -76,8 +79,11 @@ function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) 
             <tr key={row.key}>
               <th scope="row">{row.label}</th>
               {columns.map((column, index) => {
+                if (!column.result) {
+                  return <td key={column.versionId}>Not recalculated: saved under a different calculation contract</td>;
+                }
                 const value = column.result[row.key];
-                const delta = index === 0 ? null : formatSignedDelta(value - reference.result[row.key], row.currency);
+                const delta = index === 0 || !reference.result ? null : formatSignedDelta(value - reference.result[row.key], row.currency);
                 return (
                   <td key={column.versionId}>
                     {row.currency ? formatPlanningCurrency(value) : formatPlanningNumber(value, resultNumber)}
@@ -88,7 +94,7 @@ function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) 
             </tr>
           ))}
           <tr className="saved-comparison-section"><th scope="rowgroup" colSpan={columns.length + 1}>Basis (as saved)</th></tr>
-          {basisRows(indicatorLabel).map(row => (
+          {basisRows(loaded).map(row => (
             <tr key={row.key}>
               <th scope="row">{row.label}</th>
               {columns.map((column, index) => (
@@ -104,7 +110,13 @@ function ComparisonTable({ columns }: { columns: readonly ComparisonColumn[] }) 
   );
 }
 
-export function SavedScenariosPanel() {
+/** Shown instead of saving while an edited input is not applied: a save stores the applied inputs and would discard the draft. */
+const DRAFT_NOT_SAVED: ActionResult = {
+  ok: false,
+  message: "Nothing was saved: an edited input above is not valid, so it is not applied. Correct it first; saving now would store the earlier applied values and discard your edits."
+};
+
+export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: boolean }) {
   const library = useScenarioLibrary();
   const [name, setName] = useState("");
   const [feedback, setFeedback] = useState<ActionResult | null>(null);
@@ -119,15 +131,19 @@ export function SavedScenariosPanel() {
   const report = (result: ActionResult) => setFeedback(result);
   const submitNew = (event: FormEvent) => {
     event.preventDefault();
+    if (invalidDraft) { report(DRAFT_NOT_SAVED); return; }
     void library.saveAsNew(name).then(result => {
       report(result);
       if (result.ok) setName("");
     });
   };
   const toggleCompared = (versionId: string) => {
-    setCompared(current => current.includes(versionId)
-      ? current.filter(id => id !== versionId)
-      : current.length >= MAX_COMPARED_VERSIONS ? current : [...current, versionId]);
+    setCompared(current => {
+      // Versions deleted or hidden by a scope switch no longer count towards the limit.
+      const live = current.filter(id => versionsById.has(id));
+      if (live.includes(versionId)) return live.filter(id => id !== versionId);
+      return live.length >= MAX_COMPARED_VERSIONS ? live : [...live, versionId];
+    });
   };
 
   return (
@@ -169,7 +185,7 @@ export function SavedScenariosPanel() {
               className="button secondary"
               type="button"
               aria-disabled={!library.hasUnsavedChanges}
-              onClick={() => { void library.saveVersion().then(report); }}
+              onClick={() => { if (invalidDraft) report(DRAFT_NOT_SAVED); else void library.saveVersion().then(report); }}
             >
               Save new version of {library.linkedFamily.currentName}
             </button>

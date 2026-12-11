@@ -459,7 +459,11 @@ export interface ComparisonColumn {
   versionId: string;
   label: string;
   scenario: Scenario;
-  result: ScenarioResult;
+  /**
+   * Outputs recomputed with the running engine, or null when the version was saved under a different
+   * planning-calculation contract: the running arithmetic would not be the arithmetic it was saved for.
+   */
+  result: ScenarioResult | null;
   /** What the version was saved against, shown so each column keeps its assumption and evidence basis. */
   pilotContext: PilotContextReference;
   sources: ScenarioSourceIdentity;
@@ -467,9 +471,30 @@ export interface ComparisonColumn {
 
 export const MAX_COMPARED_VERSIONS = 3;
 
+/** The local-context release loaded now, used only to resolve display labels for saved references. */
+export interface LoadedLocalContextLabels {
+  artifactVersion: string | null;
+  labelFor: (indicatorId: string) => string | undefined;
+}
+
+/**
+ * Display text for a saved version's local-context reference. A label is resolved only from the
+ * release the version was saved against. When that release is not the one loaded now, the saved id
+ * and release are shown instead, because the same id may name a different measure in another release.
+ */
+export function describeSavedPilotContext(reference: PilotContextReference, loaded: LoadedLocalContextLabels): string {
+  if (reference.state === "none") return "None";
+  if (reference.state === "unavailable") return "Local context was unavailable";
+  if (reference.artifactVersion !== loaded.artifactVersion) {
+    return `${reference.indicatorId} (saved from local-context release ${reference.artifactVersion}, not the one loaded now)`;
+  }
+  return loaded.labelFor(reference.indicatorId) ?? `${reference.indicatorId} (not in the loaded local-context release)`;
+}
+
 /**
  * Recompute up to three saved versions for side-by-side reading. No score, ranking or "best"
- * label is derived; the first selected version is only the reference for differences.
+ * label is derived; the first selected version is only the reference for differences. Like
+ * restore, a version saved under another calculation contract is never recomputed.
  */
 export function buildSavedComparison(catalog: ScenarioCatalogV1, versionIds: readonly string[]): LibraryOutcome<{ columns: ComparisonColumn[] }> {
   if (versionIds.length < 2) return { ok: false, reason: "Select two or three saved versions to compare." };
@@ -484,7 +509,9 @@ export function buildSavedComparison(catalog: ScenarioCatalogV1, versionIds: rea
       versionId,
       label: `${family?.currentName ?? version.nameAtSave} · v${version.revision}`,
       scenario,
-      result: calculateScenario(scenario),
+      result: version.snapshot.sources.calculationContractVersion === SCENARIO_CALCULATION_CONTRACT_VERSION
+        ? calculateScenario(scenario)
+        : null,
       pilotContext: { ...version.snapshot.pilotContext },
       sources: { ...version.snapshot.sources }
     });

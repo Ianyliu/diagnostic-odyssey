@@ -298,7 +298,7 @@ function PilotPlannerWorkspace({
             <CompareStrategiesPanel scenario={scenario} applyPreset={applyPreset} />
           )}
 
-          {bottomTab === "saved" && <SavedScenariosPanel />}
+          {bottomTab === "saved" && <SavedScenariosPanel invalidDraft={invalidDraft} />}
 
           {bottomTab === "quantities" && (
             <QuantitiesPanel
