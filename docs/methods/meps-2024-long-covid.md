@@ -311,6 +311,8 @@ Review before adopting the new bytes:
 2. The 21-estimate release was regenerated from the revised bytes with the current runner and compared field by field with `artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z/bundle.json`. All 21 estimates are present. Of 228 numeric fields, 211 are identical and the other 17 (interval bounds and widths) differ only in the last floating-point digit (largest relative difference 9.0e-16). Every point estimate, standard error, unweighted N and weighted denominator is identical, as are the interval, denominator and universe descriptions.
 3. The other MEPS files the linked-condition pipeline pins (HC-255 and HC-254D–I) were last modified on or before 2026-08-27 and are unchanged.
 
+An independent rebuild during PR review verified both source hashes and matched all 21 estimate IDs. Across 228 numeric fields, the largest relative difference from the released artifact was `2.18e-15` on a separate R installation. All nonnumeric estimate fields matched except the candidate's release status and artifact version.
+
 The owner adopted the revised bytes on 2026-12-10. The pin now expects:
 
 - official HC-256 Stata ZIP: `81a14caebc57fe3eb71b0e47bea7c113091d756e09c4c1b95c74e309da78aca5`;
