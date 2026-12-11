@@ -8,7 +8,8 @@ Local only: nothing was pushed, published, merged or deployed, and no GitHub PR,
 | --- | --- |
 | Baseline | `main@3061e4944fe2012ec712e20fc78d76cb91fa99eb` (PRs #183, #170, #182, #180, #181 merged; post-merge CI green) |
 | Branch | `chore/stabilization-campaign-20261211` (local) |
-| Final verified commit | `86bc4217177c0ecd85dda89996ed9f3a8e449bb1` (16 commits on the baseline; a later docs-only commit records these results) |
+| Campaign verified commit | `86bc4217177c0ecd85dda89996ed9f3a8e449bb1` (15 commits on the baseline; `caa984a` recorded the results) |
+| Closeout | Investigator decisions D1–D6 were applied in later commits; see [Closeout](#closeout-investigator-decisions-d1d6) |
 | Environment | Linux batch compute nodes, Node 22.23.3 / npm 10.9.x, Python 3.12.16 with the exact `jsonschema==4.26.0` pin, R 4.6.2, Playwright 1.64.0 with bundled Chromium 1248 and Firefox 157 |
 
 Reading order: [findings register](#findings-register), [what changed](#implemented-fixes), [verification](#final-qualification),
@@ -256,3 +257,105 @@ run, since nothing was pushed.
 - National and WV values, intervals, estimators, release status and scenario arithmetic are unchanged. The
   characterization of the scenario engine, evidence gating, Brief generation and serialization, acquisition hints
   and AI-handoff payloads is byte-identical, except the single coverage headline (F06).
+
+## Closeout: investigator decisions D1–D6
+
+The campaign was provisionally accepted, and the investigator decided D1–D6. Each approved item is a separate
+commit on this branch, apart from D4, which has its own branch. The earlier evidence above is unchanged.
+
+| Decision | Disposition | Commits | What was done and verified |
+| --- | --- | --- | --- |
+| **D1** coverage headline | Accepted conditionally; condition verified | `0fe1c0b` (fix), `66ccb13` | The headline is read only by the on-screen gauge. No Brief, JSON, deck or AI composition reads it (tested). `coveragePercent` stays unrounded, the aria label keeps exact counts, and scenario arithmetic and the calculation contract are unchanged. The gauge now says the share is rounded and the counts are exact. Tests cover zero, nonzero-near-zero (`<1%`), near-complete (`>99%`), complete (`100%`) and zero-denominator (`N/A`) |
+| **D2** AI prompt wording | Approved; done | `7540fa9` | The concise evidence-audit line now names each selected local-record group by its own `source_agency` and `unit` (28 HRSA designations, 2 HRSA score points and 4 Census percentages by default), with the reading each unit allows. HPSA score wording respects the records' prohibited "calibrated access severity score". The two hard-coded "21" national counts now come from the payload. **No template version bump:** `AI_HANDOFF_TEMPLATE_VERSION` governs the stable instructions in `aiHandoffTemplates.ts` (fixture `ai-handoff-templates.v1.json`), and they are unchanged. A render of all 6 goals × concise/full against the baseline differs in this one line only |
+| **D3** uncertainty lens | Approved; done | `be71243`, `82838fc` | With the lens on, the two skewed measures lead with the 95% CI of the mean (same `EstimateFigure` as every estimate). The median and 25th–75th percentile stay beneath it, labelled "Spread of responses (descriptive, not uncertainty in the mean)", and the detail chart draws the CI. The first attempt had the right order but the wrong emphasis (the interval was smaller than the note), and was corrected in `82838fc`. Lens off, the Brief, JSON and print are unchanged. Surfaces: `/burden`, every domain page and the provenance drawer; the Burden hero cards and boardroom deck already led with the interval |
+| **D4** #104 / PR #148 | Approved as a separate workstream; done | branch `chore/release-verification-104-20261211`: `c75f6a7`, `a4f7f99` | See [D4 workstream](#d4-workstream-served-byte-parity) |
+| **D5** bundle splitting | Deferred | none | Baseline preserved. Branch vs baseline stays within run-to-run noise on every route, entry chunk +4.7 KB raw (856,202 vs 851,519 bytes served). Nodes and listeners stay flat over 15 navigation laps. No remaining material bottleneck was measured |
+| **D6** Firefox in CI | Approved; done | `31c122f` | `.github/workflows/firefox-smoke.yml`: pull requests touching the web app, bundled packages, active-artifact manifest, lockfile, `.nvmrc`, the spec or the workflow, plus `workflow_dispatch`. SHA-pinned actions, `contents: read`, standard concurrency, failures fail the job, artifacts always uploaded. `docs/testing.md` lists what Firefox covers and what stays Chrome-only or untested. actionlint 1.7.12 clean. **It has not run on GitHub**, since nothing is pushed |
+
+Test-only follow-up: `0804134` fixed an ambiguous locator in the new D3 browser check (strict-mode violation; no
+assertion weakened).
+
+### Characterization differences (complete inventory)
+
+There are 3,650 characterized behaviour cases. All are byte-identical to the baseline goldens except these five,
+which were hand-edited and recorded in `tests/characterization/golden/PROVENANCE.md`. No golden file was regenerated.
+The package API snapshot (8 packages) and the 387 endpoint cases are unchanged.
+
+| Case | Change | Cause |
+| --- | --- | --- |
+| `pilot/coverage/over-capacity` | `headline` `"0%"` → `"<1%"` | F06 / D1 (1 of 3,000 served) |
+| `handoff/concise/evidence_audit/none` | 73,098 → 73,257 bytes | D2 |
+| `handoff/concise/evidence_audit/31` | 73,149 → 73,308 bytes | D2 |
+| `handoff/concise/evidence_audit/39` | 73,177 → 73,336 bytes | D2 |
+| `handoff/concise/evidence_audit/2000` | 77,087 → 77,246 bytes | D2 |
+
+### D4 workstream: served-byte parity
+
+Branch `chore/release-verification-104-20261211` is based on `main@3061e49` and is independent of this branch.
+It adds `scripts/verify/served-parity.mjs` with tests and `docs/operations/served-parity.md`.
+
+- **Compared with existing tooling:**
+  - Artifact identity reuses `verifyReviewedArtifacts` and `verifyActiveReviewedArtifacts`.
+  - The commit stamp and repeated-build identity already exist on main.
+  - What was missing, and what PR #148 never performed, is a **served-byte** comparison.
+  - The new tool reports commit, build (recorded only), artifact and served identity separately. Anything it cannot
+    establish is UNKNOWN; overall PASS requires commit, artifact and served PASS.
+  - It sends GET requests only, uses no credentials and follows no redirects.
+- **Tests:** 40/40 tooling tests (6 new: synthetic builds and an in-process server covering tampering, 404, 401,
+  cross-origin redirect, unreachable host, wrong/absent/foreign commit, and CLI refusals). Lint, docs and artifact
+  checks pass.
+- **Public read-only observation** of `https://diagnostic-odyssey-psi.vercel.app` at 2026-12-11T11:36:26Z against a
+  Git-checkout build of `main@3061e49`:
+  - Result: **overall PASS**. The commit matched, artifacts (23 files) verified, and **63/63 files were served
+    byte-identical**.
+  - The first run reported commit identity UNKNOWN because the PR #148 provenance pattern does not recognise
+    the Vite 8 minifier's template literals. It was fixed and is now covered by a test.
+  - This is an observation, not release approval.
+
+### PR #179 regression and integration rehearsal
+
+Fresh, independent runs of `planning-request-handoff` (Chromium, one compute node):
+
+| Tree | Result |
+| --- | --- |
+| main `3061e49` | 6/6 |
+| PR #179 head `406564d` | 2/6 (the same four `details.workspace-disclosure` timeouts) |
+| `406564d` + test-helper commit `25d4765` | 6/6 |
+
+**Rehearsal setup:** local branch `rehearsal/pr179-on-stabilization-20261211` (worktree `work/wt/rehearsal179`).
+`406564d` was merged onto `31c122f` with no conflicts, and `0804134` was cherry-picked. The #179 feature code exists
+only on that branch.
+
+**Rehearsal results:**
+- typecheck, lint, unit tests, characterization, artifacts, docs and build all pass;
+- planning-request-handoff 6/6, guided-workspace 36/36 (including #179's own two checks);
+- gate0-accessibility 17/17, visual-quality 20/20, workspace-continuity 2/2, boardroom 6/6, acceptance pass.
+
+Two files changed on both sides and were checked semantically:
+- `planningBriefComposition.ts`: the shared composer and #179's national-finding warning compose.
+- `BurdenMeasureList.tsx`: the D3 lens code and #179's Burden link sit in separate blocks.
+
+Passing tests are not product approval for #179.
+
+### Final qualification of the closeout
+
+The results for the exact final HEAD are given in the closeout handoff. They come from a full run after this report
+was committed: clean install, every engineering, Python and R gate, characterization, artifacts, build
+reproducibility, offline, actionlint, 11 Chromium suites, security headers, export parity, Firefox and
+performance. Runs on the code-complete commits before it:
+
+- `31c122f`: 14/14 gates; 11 Chromium suites pass apart from the new lens check's locator bug (fixed in
+  `0804134`); security headers 18/18; export parity across 6 stages; Firefox 5/5.
+- `82838fc`: lint, unit tests and build pass; guided-workspace 34/34, visual-quality 20/20, gate0-accessibility 17/17.
+
+### Tests that need GitHub CI or protected environments
+
+| Test | Why it was not run here |
+| --- | --- |
+| All GitHub Actions workflows, including the new `firefox-smoke.yml` | Nothing pushed |
+| `planning-intelligence-integration.mjs`, `future-ai-experience.mjs` | Need the build-flag matrix (concept/insights on/off builds) that their workflows produce |
+| `ai-handoff.mjs`, `acquisition-hints.mjs` | Need their fixture Vite servers and fixture builds (`ai-handoff-core.yml`, `acquisition-browser-qa.yml`) |
+| `workstream-h-qa.mjs` + PDF verifiers | Four-mode physical PDF matrix built in CI; PyMuPDF/pdfplumber environment |
+| `security-headers.mjs` against an actual immutable Vercel Preview | Preview deployment protection (SSO); only the simulated local proxy mode was run |
+| `scripts/verify/vercel-function-build.sh`, Stage 2 `/api/ai-guidance` operator checks | Vercel CLI/project and operator secrets; out of scope |
+| WebKit | Host lacks system libraries; no root |
