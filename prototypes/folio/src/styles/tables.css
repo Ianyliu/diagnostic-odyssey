@@ -1,0 +1,277 @@
+/* Typeset tables: horizontal hairlines only, tabular numerals, sans for the small print. */
+
+.ftable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1rem;
+  line-height: 1.35;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.ftable caption {
+  padding-bottom: 0.45rem;
+  font-size: 1.1875rem;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: left;
+  caption-side: top;
+}
+
+.ftable thead th {
+  padding: 0.45rem 0.9rem 0.45rem 0;
+  border-bottom: 1px solid var(--ink);
+  font: 600 0.75rem/1.3 var(--sans);
+  color: var(--ink-soft);
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.ftable tbody th,
+.ftable tbody td {
+  padding: 0.56rem 0.9rem 0.56rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.ftable thead th:last-child,
+.ftable tbody td:last-child {
+  padding-right: 0;
+}
+
+.ftable .frow-value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.frow-number {
+  font-weight: 620;
+}
+
+.frow-range {
+  font: 400 0.8125rem/1.35 var(--sans);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.frow-drawn {
+  width: 9.5rem;
+  min-width: 7rem;
+  vertical-align: middle !important;
+}
+
+.frow-note {
+  min-width: 10rem;
+  font: 400 0.78rem/1.4 var(--sans);
+  color: var(--ink-soft);
+}
+
+.frow-cite {
+  width: 2.3rem;
+}
+
+.ftable-group th {
+  padding-top: 1.7rem !important;
+  border-bottom: 1px solid var(--ink-soft) !important;
+  font-size: 1.0625rem;
+  font-style: italic;
+}
+
+.is-nested th[scope="row"] {
+  padding-left: 1.5rem !important;
+}
+
+.of-which {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.row-button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.row-button:hover,
+.row-button[aria-expanded="true"] {
+  text-decoration-color: var(--ink);
+}
+
+.ftable-detail td {
+  padding: 0.6rem 0 1.6rem 1.5rem !important;
+}
+
+.frow-missing .frow-note {
+  font-size: 0.8125rem;
+}
+
+.ftable-lead {
+  max-width: 61rem;
+  margin-top: 1.2rem;
+}
+
+/* Tables of arithmetic: values in pen colour, the reader's draft in weight */
+.ftable-test {
+  margin: 1rem 0 2.2rem;
+  font-size: 0.9375rem;
+}
+
+.ftable-test caption {
+  font-size: 1.0625rem;
+}
+
+.ftable-test td span,
+.draft-calc span {
+  color: var(--pen);
+}
+
+.test-input,
+.draft-pen span {
+  font-style: italic;
+  color: var(--pen);
+}
+
+.ftable-test .is-draft th,
+.ftable-test .is-draft td {
+  font-weight: 650;
+  border-bottom-color: var(--ink-soft);
+}
+
+.test-draft {
+  font: 400 0.75rem/1 var(--sans);
+  color: var(--ink-soft);
+}
+
+.ftable .is-over span {
+  color: var(--over);
+}
+
+.ftable .is-same span {
+  color: var(--blank);
+}
+
+.draft-scroll {
+  max-width: 61rem;
+  overflow-x: auto;
+}
+
+.ftable-drafts {
+  min-width: 34rem;
+  font-size: 0.9375rem;
+}
+
+.ftable-drafts thead th {
+  text-align: right;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
+.ftable-drafts thead td {
+  border-bottom: 1px solid var(--ink);
+}
+
+.draft-yours {
+  display: block;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.draft-result th {
+  color: var(--ink);
+}
+
+.draft-actions td {
+  border-bottom: 0 !important;
+  text-align: right;
+}
+
+/* Narrow screens: each row becomes a small stacked entry instead of a squeezed line */
+@media (max-width: 699px) {
+  .ftable:not(.ftable-test, .ftable-drafts) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ftable:not(.ftable-test, .ftable-drafts),
+  .ftable:not(.ftable-test, .ftable-drafts) tbody {
+    display: block;
+  }
+
+  .ftable:not(.ftable-test, .ftable-drafts) tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.9rem;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .ftable:not(.ftable-test, .ftable-drafts) th,
+  .ftable:not(.ftable-test, .ftable-drafts) td {
+    display: block;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+
+  .ftable-local tr.frow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ftable tr.ftable-group,
+  .ftable tr.ftable-detail {
+    display: block;
+    border-bottom: 1px solid var(--ink-soft);
+  }
+
+  .ftable tr.ftable-group {
+    padding-top: 1.4rem;
+  }
+
+  .ftable tr.ftable-detail {
+    padding: 0.4rem 0 1.2rem 0.9rem;
+  }
+
+  .ftable td.frow-range,
+  .ftable td.frow-drawn,
+  .ftable td.frow-note {
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .ftable td.frow-drawn:empty,
+  .ftable td.frow-range:empty {
+    display: none;
+  }
+
+  .ftable-local td.frow-range,
+  .ftable-local td.frow-note {
+    grid-column: 2 / -1;
+  }
+
+  .is-nested th[scope="row"] {
+    padding-left: 1rem !important;
+  }
+
+  .ftable-test {
+    font-size: 0.8125rem;
+  }
+
+  .ftable-test tbody th,
+  .ftable-test tbody td,
+  .ftable-test thead th {
+    padding-right: 0.45rem;
+  }
+}

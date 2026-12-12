@@ -1,0 +1,522 @@
+/* The document: cover, chapters, passages with margin notes, plates and the gap. */
+
+.chapter {
+  padding-top: 6rem;
+  scroll-margin-top: var(--bar);
+}
+
+.chapter-last {
+  padding-bottom: 2rem;
+}
+
+.chapter-title {
+  margin-bottom: 2.4rem;
+  font-size: clamp(2.1rem, 3.3vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.012em;
+}
+
+.chapter-number {
+  margin-right: 0.55em;
+  color: var(--blank);
+}
+
+/* Sideheads: italic, text size. The chapter title is the only large heading in a chapter. */
+.passage-title {
+  margin: 2.6rem 0 0.5rem;
+  font-size: 1.3125rem;
+  font-style: italic;
+  line-height: 1.3;
+  scroll-margin-top: calc(var(--bar) + 1rem);
+}
+
+/* A passage and its notes */
+.block {
+  margin-bottom: 0.3rem;
+}
+
+.block-margin {
+  font: 400 0.8125rem/1.45 var(--sans);
+  color: var(--ink-soft);
+}
+
+@media (min-width: 900px) {
+  .block {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) minmax(11rem, var(--margin));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+
+  .block-wide {
+    display: block;
+  }
+
+  .block-margin {
+    padding-top: 0.45rem;
+  }
+}
+
+@media (max-width: 899px) {
+  .block-margin {
+    margin: -0.2rem 0 1.7rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--rule);
+  }
+}
+
+.notes {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.note-text {
+  margin: 0 0 0.7rem;
+}
+
+.note-text:last-child {
+  margin-bottom: 0;
+}
+
+/* Cover */
+.cover {
+  padding-top: clamp(2.75rem, 8vh, 5.5rem);
+}
+
+.cover-title {
+  max-width: 14.6em;
+  margin-bottom: 1.5rem;
+  font-size: clamp(2.3rem, 4.6vw, 4.1rem);
+  font-weight: 380;
+  line-height: 1.06;
+  letter-spacing: -0.016em;
+}
+
+.standfirst {
+  max-width: 35rem;
+  margin-bottom: clamp(2.25rem, 5vh, 3.5rem);
+  font-size: 1.5rem;
+  line-height: 1.38;
+  color: var(--ink-soft);
+}
+
+.abstract {
+  font-size: 1.5rem;
+  line-height: 1.5;
+}
+
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+}
+
+.edition {
+  max-width: var(--measure);
+  margin: 3.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.key-title {
+  margin: 0 0 0.7rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.key dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 1rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.key dt {
+  font: 400 1.0625rem/1.2 var(--serif);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.key dd {
+  margin: 0;
+}
+
+.key-printed {
+  font-weight: 620;
+}
+
+.key-hollow {
+  font-weight: 600;
+  color: transparent;
+  -webkit-text-stroke: 0.9px var(--blank);
+}
+
+.key-pen {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--pen);
+  border-bottom: 1.5px dotted var(--pen);
+}
+
+.key-equals {
+  font-weight: 600;
+  color: var(--pen);
+}
+
+@media (max-width: 699px) {
+  .standfirst,
+  .abstract {
+    font-size: 1.25rem;
+  }
+}
+
+/* The sentence that closes the national half */
+.stop {
+  max-width: 33rem;
+  margin: 0 0 1.8rem;
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  line-height: 1.28;
+  letter-spacing: -0.006em;
+}
+
+/* Plates open in place across the full width of the page */
+.plate {
+  margin-top: 2.75rem;
+  border-block: 1px solid var(--rule);
+}
+
+.plate + .plate {
+  margin-top: -1px;
+}
+
+.plate.is-open {
+  background: var(--band);
+}
+
+.plate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 2rem;
+  padding-block: 1.05rem;
+}
+
+.plate-title {
+  margin: 0;
+  font-size: 1.1875rem;
+}
+
+.plate-number {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.plate-body {
+  padding-block: 0.5rem 3rem;
+}
+
+.plate-lede {
+  max-width: var(--measure);
+  margin: 0 0 1.2rem;
+  font: 400 0.875rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.plate-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.5rem;
+  align-items: baseline;
+  margin: 0 0 0.8rem;
+  font: 400 0.875rem/1.5 var(--sans);
+}
+
+.plate-count {
+  color: var(--ink-soft);
+}
+
+/* The gap: a band left mostly empty on purpose */
+.gap {
+  margin-top: 6rem;
+  padding-block: clamp(6.5rem, 21vh, 12.5rem);
+  background: var(--band);
+  scroll-margin-top: var(--bar);
+}
+
+.gap-statement {
+  max-width: 15em;
+  margin-bottom: 1.5rem;
+  font-size: clamp(2.1rem, 4.2vw, 3.5rem);
+  font-weight: 380;
+  line-height: 1.08;
+  letter-spacing: -0.016em;
+}
+
+.gap-lede {
+  max-width: 33rem;
+  margin-bottom: clamp(3rem, 9vh, 5.5rem);
+  color: var(--ink-soft);
+}
+
+.gap-crossings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 2.25rem var(--gutter);
+  max-width: 61rem;
+}
+
+.crossing {
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--blank);
+}
+
+.crossing-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.crossing-state {
+  margin: 0;
+  font: 400 0.875rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.gap-scope {
+  max-width: var(--measure);
+  margin: 3rem 0 0;
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+/* County plate */
+.county {
+  display: grid;
+  gap: 2rem var(--gutter);
+}
+
+@media (min-width: 900px) {
+  .county {
+    grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.county-caveat,
+.county-definition {
+  margin: 0 0 0.6rem;
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.county-controls {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.4rem 0;
+}
+
+.county-controls select {
+  width: 100%;
+}
+
+.county-figure {
+  margin: 0 0 0.5rem;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+.county-name {
+  font-style: italic;
+}
+
+.county-empty {
+  color: var(--ink-soft);
+}
+
+.county-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font: 400 0.75rem/1.4 var(--sans);
+  color: var(--ink-soft);
+}
+
+.county-swatch {
+  width: 28px;
+  height: 14px;
+  margin-right: 0.4rem;
+  vertical-align: -2px;
+}
+
+.county-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 36rem;
+}
+
+.county-shape {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.county-shape.is-chosen {
+  stroke: var(--ink);
+  stroke-width: 3.5;
+}
+
+.county-hatch {
+  stroke: var(--blank);
+  stroke-width: 1.5;
+}
+
+/* Chapter 4 lists */
+.askable,
+.gaps,
+.saved-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.askable li {
+  padding: 0.95rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.askable li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.ask-question {
+  margin: 0 0 0.3rem;
+}
+
+.ask-from {
+  margin: 0;
+  font: 400 0.8125rem/1.6 var(--sans);
+  color: var(--ink-soft);
+}
+
+.ask-state {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.askable + .fine-print {
+  margin-top: 1rem;
+}
+
+.gaps li {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr;
+  column-gap: 0.9rem;
+  padding: 1.05rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.gaps li > .blank {
+  grid-row: 1 / span 3;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.gap-title {
+  margin: 0 0 0.2rem;
+  font-weight: 520;
+}
+
+.gap-text {
+  margin: 0 0 0.3rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.gap-closure {
+  margin: 0;
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+/* A drafted request, set as a letter */
+.letter {
+  margin: 0.8rem 0 2rem;
+  padding: 1.1rem 0 0.9rem;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
+}
+
+.letter.is-stale {
+  border-top-style: dashed;
+}
+
+.letter-to {
+  margin: 0 0 0.7rem;
+  font: 400 0.875rem/1.45 var(--sans);
+}
+
+.letter-key {
+  margin: 1.05rem 0 0.15rem;
+  font: 700 0.75rem/1.3 var(--sans);
+  color: var(--ink-soft);
+}
+
+span.letter-key {
+  margin-right: 0.5rem;
+}
+
+.letter-question {
+  font-size: 1.5rem;
+  font-weight: 420;
+  line-height: 1.25;
+}
+
+.letter-body,
+.letter-fields {
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.letter-fields {
+  padding-left: 1.15rem;
+}
+
+.letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.6rem;
+  align-items: center;
+  margin: 1.2rem 0 0;
+  font: 500 0.875rem/1.3 var(--sans);
+}
+
+.check {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.letter-status {
+  padding-top: 1.4rem;
+}

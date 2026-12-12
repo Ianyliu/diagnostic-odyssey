@@ -1,0 +1,217 @@
+/* The six marks. Class is carried by form first, colour second. */
+
+.fig-value {
+  font-family: var(--serif);
+  font-variant-numeric: lining-nums;
+  white-space: nowrap;
+}
+
+/* Printed: reviewed evidence. Upright, weighty, ink. */
+.fig-reviewed-national .fig-value,
+.fig-reviewed-local .fig-value {
+  font-weight: 620;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.fig-reviewed-national .fig-value:hover,
+.fig-reviewed-local .fig-value:hover,
+.fig.is-pinned .fig-value {
+  text-decoration-color: var(--ink);
+}
+
+/* The range and the qualification travel with the number, lighter and smaller. */
+.fig-tail {
+  font: 400 0.66em/1.3 var(--sans);
+  color: var(--ink-soft);
+}
+
+/* Stamped: reviewed figures about the place. */
+.fig-stamp {
+  display: inline-block;
+  margin-right: 0.36em;
+  padding: 0.24em 0.34em 0.2em;
+  border: 1.5px solid currentColor;
+  font: 700 0.56em/1 var(--sans);
+  letter-spacing: 0.05em;
+  vertical-align: 0.24em;
+  color: var(--ink);
+}
+
+/* Hollow: published, not reviewed. */
+.fig-candidate-unreviewed .fig-value {
+  font-weight: 600;
+  color: transparent;
+  -webkit-text-stroke: 0.9px var(--blank);
+}
+
+@supports not (-webkit-text-stroke: 1px black) {
+  .fig-candidate-unreviewed .fig-value,
+  .key-hollow {
+    color: var(--blank);
+  }
+}
+
+/* Pen: an assumption. Italic on a dotted writing line. */
+.fig-assumption .fig-value {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--pen);
+  border-bottom: 1.5px dotted var(--pen);
+}
+
+/* Equals: arithmetic on the assumptions. Pen colour, upright, never editable. */
+.fig-scenario-result .fig-value,
+.fig-equals {
+  font-weight: 600;
+  color: var(--pen);
+}
+
+.fig-equals {
+  margin-right: 0.24em;
+}
+
+/* Blank: nobody has measured it. */
+.blank,
+.blank-mark {
+  color: var(--blank);
+  white-space: nowrap;
+}
+
+.blank-space {
+  display: inline-block;
+  width: 2.7em;
+  margin-inline: 0.14em;
+  border-bottom: 1px dotted var(--blank);
+}
+
+.blank-words {
+  font: 400 0.66em/1.3 var(--sans);
+  color: var(--ink-soft);
+  white-space: normal;
+}
+
+/* In small sans text (margin, captions) a figure keeps its serif and gains a little size. */
+.block-margin .fig-value,
+.ask-from .fig-value,
+.strip-caption .fig-value {
+  font-size: 1.14em;
+}
+
+.block-margin .fig-tail,
+.ask-from .fig-tail,
+.strip-caption .fig-tail {
+  font-size: 0.92em;
+}
+
+/* Drawn range */
+.range {
+  display: block;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+}
+
+.range-track {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.range-span {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.range-end {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.range-point {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* The record of a figure, in the margin or under a table row */
+.record {
+  padding-top: 0.75rem;
+  border-top: 2px solid var(--ink);
+  font: 400 0.8125rem/1.45 var(--sans);
+  color: var(--ink-soft);
+}
+
+.record p {
+  margin: 0;
+}
+
+.record-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.record-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+  margin: 0.4rem 0 0.3rem !important;
+}
+
+.record-number {
+  font: 620 1.5rem/1.15 var(--serif);
+  color: var(--ink);
+}
+
+.record-candidate-unreviewed .record-number {
+  color: transparent;
+  -webkit-text-stroke: 0.9px var(--blank);
+}
+
+.record-qualifier {
+  margin-top: 0.4rem !important;
+  color: var(--ink);
+}
+
+.record-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0.85rem 0 0;
+}
+
+.record-facts dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.record-facts dd {
+  margin: 0;
+}
+
+.record-heading {
+  margin: 0.9rem 0 0.25rem !important;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.record ul {
+  margin: 0;
+  padding-left: 1.05rem;
+}
+
+.record li {
+  margin-bottom: 0.15rem;
+}
+
+.record-source {
+  margin: 0.9rem 0 0.5rem !important;
+  overflow-wrap: anywhere;
+}
+
+.ftable-detail .record {
+  max-width: 44rem;
+}

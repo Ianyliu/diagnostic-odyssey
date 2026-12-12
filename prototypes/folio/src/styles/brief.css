@@ -1,0 +1,223 @@
+/* The issued brief: one sheet, typeset to be printed. */
+
+.brief {
+  padding: 3rem 0 6rem;
+  background: var(--band);
+}
+
+.brief-page {
+  width: min(100% - 2.5rem, 54rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 6vw, 4.75rem);
+  background: var(--paper);
+}
+
+.brief-kind {
+  margin: 0 0 0.6rem;
+  font: 500 0.875rem/1.3 var(--sans);
+  color: var(--ink-soft);
+}
+
+.brief-title {
+  max-width: 13em;
+  margin-bottom: 1.7rem;
+  font-size: clamp(2.1rem, 4.2vw, 3.2rem);
+  font-weight: 380;
+  line-height: 1.07;
+  letter-spacing: -0.014em;
+}
+
+.brief-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1.2rem;
+  margin: 0 0 1.7rem;
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.brief-meta dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.brief-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.brief-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.brief-section {
+  margin-top: 3.4rem;
+}
+
+.brief-section h2 {
+  margin-bottom: 1.1rem;
+  padding-top: 0.9rem;
+  border-top: 2px solid var(--ink);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.008em;
+}
+
+.brief-section h3 {
+  margin: 1.8rem 0 0.5rem;
+  font-size: 1.1875rem;
+  font-style: italic;
+}
+
+.brief-headlines {
+  display: grid;
+  gap: 1.15rem;
+  margin: 0 0 1.4rem;
+}
+
+.brief-headlines dt {
+  font-size: 1.5rem;
+  line-height: 1.32;
+}
+
+.brief-headlines dd {
+  margin: 0.1rem 0 0;
+  font: 400 0.8125rem/1.45 var(--sans);
+  color: var(--ink-soft);
+}
+
+.brief-boundary {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.brief-warnings {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.brief-warnings li {
+  margin-bottom: 0.5rem;
+}
+
+.brief-table {
+  margin-bottom: 1.8rem;
+}
+
+.brief-table tbody th {
+  width: 42%;
+}
+
+.brief-pen span {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--pen);
+}
+
+.brief-calc {
+  font-weight: 600;
+  color: var(--pen);
+}
+
+.brief-requests {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+
+.brief-requests li {
+  margin-bottom: 1.5rem;
+}
+
+.brief-requests p {
+  margin: 0 0 0.3rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.brief-requests .brief-request-question {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.brief-appendix h2 {
+  font-size: 1.375rem;
+}
+
+.brief-foot {
+  margin-top: 3.2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font: 400 0.8125rem/1.5 var(--sans);
+  color: var(--ink-soft);
+}
+
+.brief-foot p {
+  margin: 0;
+}
+
+@media (max-width: 699px) {
+  .brief {
+    padding: 1.75rem 0 4rem;
+    background: var(--paper);
+  }
+
+  .brief-page {
+    padding: 0;
+  }
+
+  .brief-table tbody th {
+    width: auto;
+  }
+}
+
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    --paper: #ffffff;
+    --band: #ffffff;
+    --ink: #000000;
+    --ink-soft: #333333;
+    --rule: #bbbbbb;
+    --pen: #1f3fd6;
+    --over: #a11d3d;
+    --blank: #555555;
+  }
+
+  body {
+    font-size: 10.5pt;
+  }
+
+  .bar,
+  .rail,
+  .skip,
+  .colophon,
+  .brief-actions,
+  .cover-actions {
+    display: none !important;
+  }
+
+  .brief {
+    padding: 0;
+    background: none;
+  }
+
+  .brief-page {
+    width: auto;
+    padding: 0;
+  }
+
+  .brief-section h2 {
+    break-after: avoid;
+  }
+
+  .ftable tr,
+  .brief-headlines div,
+  .gaps li {
+    break-inside: avoid;
+  }
+}

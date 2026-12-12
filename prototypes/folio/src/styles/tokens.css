@@ -1,0 +1,36 @@
+/* Folio tokens. Colour means class: ink is printed evidence, pen is yours, blank is unmeasured. Nothing else is coloured. */
+:root {
+  --paper: #ffffff;
+  --band: #f2f4f7;
+  --ink: #15171c;
+  --ink-soft: #555b66;
+  --rule: #d8dce3;
+  --pen: #1f3fd6;
+  --pen-wash: #e4e9ff;
+  --over: #c2264b;
+  --blank: #6b7280;
+
+  --serif: "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, sans-serif;
+
+  --measure: 40rem;
+  --margin: 18rem;
+  --rail: 11rem;
+  --gutter: 3rem;
+  --page: 75rem;
+  --bar: 3.5rem;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #101216;
+  --band: #171a20;
+  --ink: #eceef2;
+  --ink-soft: #a4aab6;
+  --rule: #2a2e37;
+  --pen: #9db0ff;
+  --pen-wash: #1c2548;
+  --over: #ff8fa6;
+  --blank: #8a909c;
+  color-scheme: dark;
+}
