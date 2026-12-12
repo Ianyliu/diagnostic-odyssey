@@ -1,0 +1,112 @@
+/* Tokens. Three paper stocks carry the three registers; colour means evidence class and nothing else. */
+:root {
+  color-scheme: light;
+  --sheet: #fcfcfd;
+  --print: #ffffff;
+  --graph: #f1f5fa;
+  --grid: #d6e0ec;
+  --grid-5: #bccbdc;
+  --blank: #ecedef;
+  --dot: #9ea4ae;
+  --ink: #101216;
+  --ink-soft: #4c515b;
+  --rule: #d5d9e0;
+  --pencil: #5a31d6;
+  --over: #c2264b;
+  --sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sheet: #0e1014;
+  --print: #14171c;
+  --graph: #111827;
+  --grid: #1e2a40;
+  --grid-5: #2b3d5c;
+  --blank: #191b20;
+  --dot: #4b515c;
+  --ink: #eef0f3;
+  --ink-soft: #a6acb8;
+  --rule: #2a2e37;
+  --pencil: #b7a2ff;
+  --over: #ff8ca6;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 400 0.9375rem/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p, ul, dl, dd, figure { margin: 0; }
+ul { padding: 0; list-style: none; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+table { border-collapse: collapse; }
+
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.defs { position: absolute; width: 0; height: 0; }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Buttons and links are ink. Pencil is reserved for assumptions. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { background: var(--ink); color: var(--print); }
+.button-ink { background: var(--ink); color: var(--print); }
+.button-ink:hover { background: transparent; color: var(--ink); }
+.button-quiet { border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+.button-quiet:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link:hover { text-decoration-thickness: 2px; }
+.link-ask { text-decoration-style: dotted; text-decoration-thickness: 1.5px; }
+
+.cite { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8125rem; cursor: pointer; }
+.cite input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); }
+
+.current-tag { font-weight: 500; color: var(--ink-soft); }
+
+@media (pointer: coarse) {
+  .button { min-height: 44px; }
+  .link, .cite { min-height: 40px; display: inline-flex; align-items: center; }
+}

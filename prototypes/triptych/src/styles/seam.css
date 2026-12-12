@@ -1,0 +1,52 @@
+/* Not known: blank stock, dotted outlines, the least ink on the sheet. */
+.seam-note { margin: 6px 0 4px; color: var(--ink-soft); font-size: 0.8125rem; }
+.seam-part h4 { margin: 14px 0 6px; font-size: 0.8125rem; font-weight: 700; }
+.seam-gaps { margin-top: 24px; padding-top: 14px; border-top: 4px double var(--ink); }
+
+.ask-list { display: grid; gap: 8px; }
+.ask { padding: 9px 11px 10px; border: 1.5px dotted var(--dot); }
+.ask-title { font-weight: 700; }
+.ask-question { color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.35; }
+.ask-state { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; color: var(--ink-soft); font-size: 0.8125rem; }
+.ask.is-lit { border: 1.5px solid var(--over); background: color-mix(in srgb, var(--over) 8%, var(--blank)); }
+.ask-lit { margin-top: 6px; color: var(--over); font-size: 0.875rem; font-weight: 650; line-height: 1.3; }
+
+/* A slip: one drafted request on print stock, addressed to whoever could answer. */
+.slip {
+  margin-top: 8px;
+  padding: 9px 11px 10px;
+  border-top: 1.5px dashed var(--dot);
+  border-left: 3px solid var(--ink);
+  background: var(--print);
+  font-size: 0.8125rem;
+}
+.slip-to { color: var(--ink-soft); line-height: 1.35; }
+.slip-key { font-weight: 700; color: var(--ink); }
+.slip-question { margin-top: 4px; font-size: 0.875rem; font-weight: 600; line-height: 1.35; }
+.slip-body { display: grid; gap: 8px; margin-top: 10px; }
+.slip-body dt { font-weight: 700; }
+.slip-body li { padding-left: 12px; text-indent: -12px; }
+.slip-body li::before { content: "– "; }
+.slip-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 8px; color: var(--ink-soft); }
+.slip.is-stale { border-left-color: var(--over); }
+.slip.is-stale .slip-status > span { color: var(--over); font-weight: 600; }
+
+@keyframes slip-from-right { from { opacity: 0; transform: translateX(32px); } }
+@keyframes slip-from-left { from { opacity: 0; transform: translateX(-32px); } }
+.slip.from-right { animation: slip-from-right 300ms ease-out; }
+.slip.from-left { animation: slip-from-left 300ms ease-out; }
+
+.gap-list { margin-top: 8px; }
+.gap { padding: 10px 0 11px; border-bottom: 1.5px dotted var(--dot); }
+.gap-title { margin-top: 5px; font-weight: 650; line-height: 1.3; }
+.gap-statement { margin-top: 2px; font-size: 0.8125rem; }
+.gap-closure { margin-top: 2px; color: var(--ink-soft); font-size: 0.8125rem; }
+
+@container (min-width: 560px) {
+  .ask-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .slip-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slip.from-right, .slip.from-left { animation: none; }
+}

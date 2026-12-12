@@ -1,0 +1,183 @@
+/* The sheet: a top bar, a title block at rest, and three registers on three paper stocks. */
+.sheet { display: flex; flex-direction: column; min-height: 100dvh; }
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-bottom: 2px solid var(--ink);
+  background: var(--sheet);
+}
+.bar-mark { font-size: 1rem; font-weight: 800; letter-spacing: -0.015em; text-decoration: none; white-space: nowrap; }
+.bar-edition { position: relative; font-size: 0.875rem; }
+.bar-edition summary { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; list-style: none; }
+.bar-edition summary::-webkit-details-marker { display: none; }
+.bar-edition-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  gap: 8px;
+  width: min(22rem, 80vw);
+  padding: 14px 16px;
+  border: 1.5px solid var(--ink);
+  background: var(--print);
+  font-size: 0.8125rem;
+}
+.bar-draft { color: var(--pencil); font-size: 0.875rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-space { flex: 1; }
+
+.titleblock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px;
+  align-items: end;
+  padding: 20px 22px 18px;
+  border-bottom: 1px solid var(--ink);
+}
+.titleblock h1 {
+  max-width: 66rem;
+  font-size: clamp(1.3rem, 2.05vw, 1.85rem);
+  font-weight: 750;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.titleblock-notes { display: grid; gap: 2px; font-size: 0.8125rem; color: var(--ink-soft); }
+.titleblock-notes div { display: grid; grid-template-columns: 4.5rem auto; }
+.titleblock-notes dt { font-weight: 650; color: var(--ink); }
+
+/* Stocks */
+.stock-print { background: var(--print); }
+.stock-blank { background: var(--blank); }
+.stock-graph, .part-assumed {
+  background-color: var(--graph);
+  background-image:
+    linear-gradient(var(--grid-5) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-5) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  background-attachment: local;
+}
+
+/* Registers */
+.registers { display: grid; grid-template-columns: minmax(0, 1fr); }
+.register { min-width: 0; container-type: inline-size; scrollbar-width: thin; scrollbar-color: var(--dot) transparent; }
+.reg-head { padding: 20px 22px 14px; }
+.reg-title { font-size: 2.25rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+.reg-title a { text-decoration: none; }
+.reg-title a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.reg-meaning { max-width: 34rem; margin-top: 8px; color: var(--ink-soft); }
+.reg-railnote { display: none; }
+.reg-back { display: inline-block; margin-top: 10px; font-size: 0.875rem; font-weight: 600; }
+.reg-body { padding: 0 22px 32px; }
+
+.band-more { margin-top: 12px; font-size: 0.875rem; }
+
+.switcher { display: none; }
+
+@media (min-width: 760px) {
+  .sheet.is-fixed { height: 100dvh; overflow: hidden; }
+  .registers {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 34fr 21fr 45fr;
+    transition: grid-template-columns 240ms ease;
+  }
+  .register { min-height: 0; overflow-y: auto; }
+  /* The seam: a dashed channel between measurement and plan. */
+  .reg-not-known { border-inline: 1.5px dashed var(--dot); }
+}
+
+@media (min-width: 1200px) {
+  .registers { grid-template-columns: 36fr 20fr 44fr; }
+  .focus-measured .registers { grid-template-columns: 58fr 17fr 25fr; }
+  .focus-not-known .registers { grid-template-columns: 24fr 52fr 24fr; }
+  .focus-assumed .registers { grid-template-columns: 24fr 16fr 60fr; }
+}
+
+/* Tablet: the register in focus, the seam, and the third as a narrow rail. */
+@media (min-width: 760px) and (max-width: 1199.98px) {
+  .focus-measured .registers { grid-template-columns: minmax(0, 1fr) 13.5rem 3.25rem; }
+  .focus-assumed .registers { grid-template-columns: 3.25rem 13.5rem minmax(0, 1fr); }
+  .focus-not-known .registers { grid-template-columns: 3.25rem minmax(0, 1fr) 3.25rem; }
+
+  .focus-measured .reg-assumed,
+  .focus-assumed .reg-measured,
+  .focus-not-known .reg-measured,
+  .focus-not-known .reg-assumed { overflow: hidden; }
+
+  .focus-measured .reg-assumed .reg-body,
+  .focus-assumed .reg-measured .reg-body,
+  .focus-not-known .reg-measured .reg-body,
+  .focus-not-known .reg-assumed .reg-body,
+  .focus-measured .reg-assumed .reg-meaning,
+  .focus-assumed .reg-measured .reg-meaning,
+  .focus-not-known .reg-measured .reg-meaning,
+  .focus-not-known .reg-assumed .reg-meaning { display: none; }
+
+  .focus-measured .reg-assumed .reg-head,
+  .focus-assumed .reg-measured .reg-head,
+  .focus-not-known .reg-measured .reg-head,
+  .focus-not-known .reg-assumed .reg-head {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 18px 10px;
+    writing-mode: vertical-rl;
+    white-space: nowrap;
+  }
+  .focus-measured .reg-assumed .reg-title,
+  .focus-assumed .reg-measured .reg-title,
+  .focus-not-known .reg-measured .reg-title,
+  .focus-not-known .reg-assumed .reg-title { font-size: 1.375rem; }
+
+  .focus-measured .reg-assumed .reg-railnote,
+  .focus-assumed .reg-measured .reg-railnote,
+  .focus-not-known .reg-measured .reg-railnote,
+  .focus-not-known .reg-assumed .reg-railnote { display: block; font-size: 0.8125rem; color: var(--ink-soft); }
+}
+
+/* Mobile: one register at a time behind a three-part switcher; the sheet at rest stacks all three. */
+@media (max-width: 759.98px) {
+  .sheet.is-fixed { padding-bottom: 60px; }
+  .bar { gap: 12px; padding: 0 16px; }
+  .bar-draft, .bar-edition { display: none; }
+  .titleblock { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 16px 16px; }
+  .titleblock-notes div:last-child { display: none; }
+  .reg-head { padding: 20px 16px 12px; }
+  .reg-body { padding: 0 16px 28px; }
+  .reg-title { font-size: 2rem; }
+  .register + .register { border-top: 2px solid var(--ink); }
+  .sheet:not(.focus-none) .is-compressed { display: none; }
+  .switcher {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 2px solid var(--ink);
+    background: var(--sheet);
+  }
+  .switcher a {
+    display: grid;
+    place-items: center;
+    min-height: 56px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .switcher a + a { border-left: 1px solid var(--rule); }
+  .switcher a.active { background: var(--ink); color: var(--print); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registers { transition: none; }
+}
+
+@media print {
+  .bar, .switcher { display: none; }
+}

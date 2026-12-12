@@ -1,0 +1,45 @@
+/* Measured: national band, a double rule, the state band, and a dotted annex for what awaits review. */
+.band h3, .annex h3, .seam-part h3, .work h3 { font-size: 1.0625rem; font-weight: 750; letter-spacing: -0.01em; }
+.band-note { margin-top: 2px; padding-bottom: 7px; border-bottom: 1.5px solid var(--ink); color: var(--ink-soft); font-size: 0.8125rem; }
+.band-local { margin-top: 20px; padding-top: 14px; border-top: 4px double var(--ink); }
+
+.domain h4 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 0.8125rem; font-weight: 700; }
+
+.cite-bar { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.8125rem; }
+
+.annex { margin-top: 22px; padding: 12px 14px 14px; border: 1.5px dotted var(--dot); }
+.annex-note { margin-top: 4px; color: var(--ink-soft); font-size: 0.8125rem; }
+
+.county-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; margin: 12px 0; }
+.county-controls label { display: grid; gap: 3px; font-size: 0.75rem; font-weight: 650; }
+.county-controls select {
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--print);
+  font-weight: 500;
+}
+.county-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.county-map { display: block; width: 100%; max-height: 27rem; }
+.county-shape { stroke: var(--ink-soft); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
+.county-shape.is-bare { fill: transparent; }
+.county-shape.is-chosen { stroke: var(--ink); stroke-width: 3; }
+.hatch-county { stroke: var(--ink-soft); stroke-width: 1.6; }
+.hatch-county-dense { stroke-width: 1.4; }
+.county-legend { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--ink-soft); }
+.county-legend svg { width: 88px; height: 14px; }
+.county-legend-note, .county-source, .county-empty { margin-top: 4px; font-size: 0.75rem; color: var(--ink-soft); }
+.county-empty { margin: 12px 0; padding: 10px 12px; border: 1.5px dotted var(--dot); font-size: 0.8125rem; }
+
+@container (min-width: 640px) {
+  .county-layout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+}
+
+@media (pointer: coarse) {
+  .county-controls select { min-height: 44px; }
+}
+
+/* The county readout is a narrow column whatever the register's width: stack the hollow figure. */
+.county-readout .fig { grid-template-columns: minmax(0, 1fr); grid-template-areas: "num" "range" "words"; row-gap: 4px; margin-top: 12px; border-top: 1.5px dotted var(--dot); }
+.county-readout .fig .num { font-size: 2.5rem; }

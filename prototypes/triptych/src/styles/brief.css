@@ -1,0 +1,42 @@
+/* The brief: the sheet folded onto one portrait page, the three registers stacked in the same order. */
+.brief { padding: 20px 22px 64px; }
+.brief-actions { display: flex; flex-wrap: wrap; gap: 10px; max-width: 58rem; margin: 0 auto 16px; }
+.page { max-width: 58rem; margin: 0 auto; border: 1.5px solid var(--ink); background: var(--print); container-type: inline-size; }
+.page-head { padding: 30px 34px 20px; border-bottom: 2px solid var(--ink); }
+.page-head h1 { max-width: 40rem; font-size: clamp(1.6rem, 3.4vw, 2.25rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.03em; text-wrap: balance; }
+.page-head p { margin-top: 10px; color: var(--ink-soft); font-size: 0.8125rem; overflow-wrap: anywhere; }
+
+.page-part { padding: 22px 34px 28px; }
+.page-part + .page-part { border-top: 1.5px solid var(--ink); }
+.page-part h2 { font-size: 1.875rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
+.page-part h3 { margin: 20px 0 2px; font-size: 1rem; font-weight: 750; }
+.part-meaning { max-width: 40rem; margin-top: 8px; color: var(--ink-soft); }
+.part-empty { padding: 10px 0; color: var(--ink-soft); font-size: 0.875rem; }
+.part-not-known { background: var(--blank); }
+.part-not-known .slip { margin-top: 10px; }
+.part-boundaries h2 { font-size: 1.25rem; letter-spacing: -0.02em; }
+.brief-headlines { margin-top: 10px; border-top: 1.5px solid var(--ink); }
+.brief-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; }
+.boundaries { margin-top: 8px; }
+.boundaries li { padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: 0.875rem; }
+.sources li { padding: 4px 0; color: var(--ink-soft); font-size: 0.8125rem; }
+
+@container (min-width: 700px) {
+  .brief-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 759.98px) {
+  .brief { padding: 14px 0 48px; }
+  .brief-actions { padding: 0 16px; }
+  .page { border-inline: 0; }
+  .page-head, .page-part { padding-inline: 16px; }
+}
+
+@media print {
+  .brief { padding: 0; }
+  .brief-actions { display: none; }
+  .page { max-width: none; border: 0; }
+  .part-assumed, .part-not-known { background: none; }
+  .page-part { break-inside: auto; }
+  .fig, .slip, .gap { break-inside: avoid; }
+}
