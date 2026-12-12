@@ -1,4 +1,6 @@
 {
+  "buildCommand": "node ../../prototypes/working-plan/scripts/build-for-vercel.mjs dist-working-plan",
+  "outputDirectory": "dist-working-plan",
   "headers": [
     {
       "source": "/(.*)",
@@ -24,6 +26,13 @@
           "value": "camera=(), microphone=(), geolocation=(), payment=()"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/api/:path*",
+      "destination": "/",
+      "permanent": false
     }
   ],
   "rewrites": [
