@@ -1,4 +1,13 @@
 {
+  "buildCommand": "bash ../../prototypes/tools/preview-build.sh folio",
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/api/:path*",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
