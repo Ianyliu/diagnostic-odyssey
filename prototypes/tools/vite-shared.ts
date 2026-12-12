@@ -14,16 +14,23 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Plugin, UserConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { verifyActiveReviewedArtifacts } from "../../scripts/verify/active-reviewed-artifacts.mjs";
+import { SELECTION_SITES, verifyActiveReviewedArtifacts } from "../../scripts/verify/active-reviewed-artifacts.mjs";
 
 const repository = realpathSync(fileURLToPath(new URL("../..", import.meta.url)));
+
+/**
+ * Every selection site a prototype can bundle. The application's serverless functions under
+ * apps/web/api are not part of a prototype build, and a Preview branch does not carry them, so their
+ * site is left to the application's own gate.
+ */
+const prototypeSites = SELECTION_SITES.filter(site => !site.file.startsWith("apps/web/api/"));
 
 /** The same fail-closed gate the application build uses: evidence imports must match the active manifest. */
 function activeReviewedArtifactGate(): Plugin {
   return {
     name: "active-reviewed-artifact-gate",
     buildStart() {
-      const result = verifyActiveReviewedArtifacts({ root: repository });
+      const result = verifyActiveReviewedArtifacts({ root: repository, sites: prototypeSites });
       if (!result.ok) this.error(`Active reviewed-artifact manifest check failed:\n${result.failures.join("\n")}`);
     }
   };
