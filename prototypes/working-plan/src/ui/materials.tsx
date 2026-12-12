@@ -21,14 +21,18 @@ function useChangePulse<T extends HTMLElement>(value: string) {
 
 /* ------------------------------------------------------------------ dialog shell ----------- */
 
-export function CardDialog({ open, onClose, labelledBy, children, className = "card-dialog" }: { open: boolean; onClose: () => void; labelledBy: string; children: ReactNode; className?: string }) {
+/**
+ * `request` changes on every open request, so a request that arrives in the same batch as a native
+ * close (Escape, then a key) still re-runs the effect and reopens the dialog.
+ */
+export function CardDialog({ open, request = 0, onClose, labelledBy, children, className = "card-dialog" }: { open: boolean; request?: number; onClose: () => void; labelledBy: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
-  }, [open]);
+  }, [open, request]);
   return (
     <dialog
       ref={ref}
@@ -45,10 +49,10 @@ export function CardDialog({ open, onClose, labelledBy, children, className = "c
 
 /* ------------------------------------------------------------------ black print: evidence -- */
 
-export function EvidenceCard({ figure, open, onClose, resisted }: { figure: NationalFigure; open: boolean; onClose: () => void; resisted: boolean }) {
+export function EvidenceCard({ figure, open, request, onClose, resisted }: { figure: NationalFigure; open: boolean; request: number; onClose: () => void; resisted: boolean }) {
   const titleId = useId();
   return (
-    <CardDialog open={open} onClose={onClose} labelledBy={titleId}>
+    <CardDialog open={open} request={request} onClose={onClose} labelledBy={titleId}>
       <div className="ev-card">
         <p className="kicker">Reviewed national estimate · MEPS 2024 · {figure.domainLabel}</p>
         <h2 id={titleId} className="serif">{figure.plain}</h2>
@@ -72,7 +76,10 @@ const EDIT_KEYS = /^(?:[0-9.+-]|Backspace|Delete|ArrowUp|ArrowDown)$/;
 
 /** Reviewed evidence. It opens its source, and any attempt to drag or type into it is refused. */
 export function Ink({ figure, note, showUnit = false }: { figure: NationalFigure; note?: number; showUnit?: boolean }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  // Monotonic: every open request is a new value, even if a close was batched with it.
+  const [request, setRequest] = useState(0);
+  const setOpen = (next: boolean) => { setOpenState(next); if (next) setRequest(current => current + 1); };
   const [resisted, setResisted] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
   const press = useRef<{ x: number; moved: boolean } | null>(null);
@@ -118,7 +125,7 @@ export function Ink({ figure, note, showUnit = false }: { figure: NationalFigure
         {showUnit ? <span className="unit"> {figure.unitPhrase}</span> : null}
         {note ? <sup aria-hidden="true">{note}</sup> : null}
       </button>
-      <EvidenceCard figure={figure} open={open} onClose={() => { setOpen(false); setResisted(false); }} resisted={resisted} />
+      <EvidenceCard figure={figure} open={open} request={request} onClose={() => { setOpen(false); setResisted(false); }} resisted={resisted} />
     </>
   );
 }
