@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "paths": {
+      "@kit": ["./kit/index.ts"]
+    }
+  },
+  "include": ["kit", "tools", "folio", "triptych"]
+}
