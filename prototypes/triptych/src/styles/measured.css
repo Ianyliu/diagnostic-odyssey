@@ -1,7 +1,7 @@
 /* Measured: national band, a double rule, the state band, and a dotted annex for what awaits review. */
 .band h3, .annex h3, .seam-part h3, .work h3 { font-size: 1.0625rem; font-weight: 750; letter-spacing: -0.01em; }
 .band-note { margin-top: 2px; padding-bottom: 7px; border-bottom: 1.5px solid var(--ink); color: var(--ink-soft); font-size: 0.8125rem; }
-.band-local { margin-top: 20px; padding-top: 14px; border-top: 4px double var(--ink); }
+.band-local { margin-top: 14px; padding-top: 10px; border-top: 4px double var(--ink); }
 
 .domain h4 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 0.8125rem; font-weight: 700; }
 
@@ -42,4 +42,5 @@
 
 /* The county readout is a narrow column whatever the register's width: stack the hollow figure. */
 .county-readout .fig { grid-template-columns: minmax(0, 1fr); grid-template-areas: "num" "range" "words"; row-gap: 4px; margin-top: 12px; border-top: 1.5px dotted var(--dot); }
+.county-readout .fig-range { display: block; }
 .county-readout .fig .num { font-size: 2.5rem; }

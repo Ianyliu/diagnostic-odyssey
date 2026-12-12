@@ -61,17 +61,20 @@ interface PlanDiagramProps {
   readonly scenario: Scenario;
   readonly result: ScenarioResult;
   readonly onInput: (field: PilotNumericField, value: number) => void;
+  /** The planning input whose writing line has keyboard focus, so its handle can show it. */
+  readonly active: PilotNumericField | null;
 }
 
 /**
  * The plan drawn to scale, each strip followed by what follows from it.
  *
- * People strip: the eligible outline, intended reach in pencil hatching, served as a solid band, the
- * capacity line, and anything over capacity hatched in its own colour. Its three handles are
- * pointer-only; each is mirrored by the slider on its writing line, which is the keyboard path.
- * Money and time strips sit beneath on their own axes: different units never share one.
+ * People strip: the eligible outline; served as a solid block that stops at the capacity line or at
+ * intended reach, whichever comes first; and anything intended beyond capacity hatched in its own
+ * colour. Its three handles are pointer-only; each is mirrored by the slider on its writing line,
+ * which is the keyboard path. Money and time strips sit beneath on their own axes: different units
+ * never share one.
  */
-export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
+export function PlanDiagram({ scenario, result, onInput, active }: PlanDiagramProps) {
   const [ref, measured] = useWidth<HTMLDivElement>(620);
   const width = Math.max(260, measured);
   const wide = width >= 520;
@@ -131,8 +134,9 @@ export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
     frozen.current = null;
     setDragging(null);
   };
+  const fieldOf: Record<Handle, PilotNumericField> = { capacity: "capacity", reach: "reach", eligible: "eligible_population" };
   const grip = (handle: Handle) => ({
-    className: `handle handle-${handle}${dragging === handle ? " is-dragging" : ""}`,
+    className: `handle handle-${handle}${dragging === handle ? " is-dragging" : ""}${active === fieldOf[handle] ? " is-active" : ""}`,
     onPointerDown: start(handle),
     onPointerMove: move,
     onPointerUp: end,
@@ -141,7 +145,7 @@ export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
   });
 
   const peopleTicks = ticks(peopleMax, 5);
-  const capacityLabelEnd = capacityX > width - 170;
+  const capacityLabelEnd = capacityX > width - 190;
   const eligibleInside = eligibleX - x0 > 180;
   const reachAnchor = intendedX > width - 110 ? "end" : intendedX < x0 + 60 ? "start" : "middle";
 
@@ -172,17 +176,16 @@ export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
       <svg ref={svg} className="plan-people" width={width} height={axisY + 22} viewBox={`0 0 ${width} ${axisY + 22}`} role="img"
         aria-label={`Plan to scale: ${eligible.valueText} eligible, ${formatResult("intended_reach", result)} intended, ${formatResult("reached_participants", result)} served, capacity ${capacity.valueText}, ${formatResult("capacity_gap", result)} over capacity.`}>
         <rect className="plan-eligible" x={x0} y={top} width={Math.max(0, eligibleX - x0)} height={bottom - top} />
-        <rect className="plan-intended" x={x0} y={top} width={Math.max(0, intendedX - x0)} height={bottom - top} fill="url(#tri-hatch-pencil)" />
+        <rect className="plan-served" x={x0} y={top} width={Math.max(0, servedX - x0)} height={bottom - top} />
         {over && <rect className="plan-over" x={capacityX} y={top} width={Math.max(0, overWidth)} height={bottom - top} fill="url(#tri-hatch-over)" />}
         {over && <rect className="plan-over-edge" x={capacityX} y={top} width={Math.max(0, overWidth)} height={bottom - top} />}
-        <rect className="plan-served" x={x0} y={top + 38} width={Math.max(0, servedX - x0)} height={52} />
         {servedX - x0 > 124 && (
-          <text className="plan-on-solid" x={x0 + 12} y={top + 69}>
+          <text className="plan-on-solid" x={x0 + 12} y={top + 28}>
             <tspan {...resultMark("reached_participants", result.reached_participants)}>{formatResult("reached_participants", result)}</tspan> served
           </text>
         )}
         {over && (
-          <text className="plan-label plan-label-over" y={top + 24}
+          <text className="plan-label plan-label-over" y={top + 28}
             x={overWidth > 168 ? capacityX + 12 : intendedX < width - 190 ? intendedX + 12 : capacityX - 14}
             textAnchor={overWidth > 168 || intendedX < width - 190 ? "start" : "end"}>
             <tspan {...resultMark("capacity_gap", result.capacity_gap)}>{formatResult("capacity_gap", result)}</tspan> over capacity
@@ -203,12 +206,14 @@ export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
           reach <tspan {...valueMark(reach)}>{reach.valueText}</tspan>
         </text>
         <g {...grip("capacity")}>
-          <rect className="handle-hit" x={capacityX - 20} y={10} width={40} height={bottom} />
-          <line className="plan-capacity-halo" x1={capacityX} x2={capacityX} y1={34} y2={bottom + 8} />
-          <line className="plan-capacity" x1={capacityX} x2={capacityX} y1={30} y2={bottom + 8} />
-          <path className="handle-flag" d={`M${capacityX - 10} 20 h20 l-10 16 Z`} />
+          <rect className="handle-hit" x={capacityX - 24} y={4} width={48} height={bottom + 6} />
+          <line className="plan-capacity-halo" x1={capacityX} x2={capacityX} y1={36} y2={bottom + 10} />
+          <line className="plan-capacity" x1={capacityX} x2={capacityX} y1={30} y2={bottom + 10} />
+          <rect className="handle-tab" x={capacityX - 12} y={10} width={24} height={26} rx={3} />
+          <path className="handle-ridges" d={`M${capacityX - 4} 17 v12 M${capacityX} 17 v12 M${capacityX + 4} 17 v12`} />
+          <path className="handle-arrows" d={`M${capacityX - 17} 18 l-6 5 l6 5 Z M${capacityX + 17} 18 l6 5 l-6 5 Z`} />
         </g>
-        <text className="plan-label plan-label-capacity" x={capacityLabelEnd ? capacityX - 16 : capacityX + 16} y={33} textAnchor={capacityLabelEnd ? "end" : "start"} {...figureMark(capacity)}>
+        <text className="plan-label plan-label-capacity" x={capacityLabelEnd ? capacityX - 30 : capacityX + 30} y={28} textAnchor={capacityLabelEnd ? "end" : "start"} {...figureMark(capacity)}>
           capacity <tspan {...valueMark(capacity)}>{capacity.valueText}</tspan>
         </text>
         <line className="axis" x1={x0} x2={x1} y1={axisY} y2={axisY} />
@@ -216,16 +221,17 @@ export function PlanDiagram({ scenario, result, onInput }: PlanDiagramProps) {
         {peopleTicks.map((tick, index) => (
           <g key={tick}>
             <line className="axis" x1={X(tick)} x2={X(tick)} y1={axisY} y2={axisY + 5} />
-            <text className="axis-text" x={X(tick)} y={axisY + 18} textAnchor={index === 0 ? "start" : index === peopleTicks.length - 1 ? "end" : "middle"}>{whole.format(tick)}</text>
+            {(width >= 440 || index === 0 || index === peopleTicks.length - 1) && (
+              <text className="axis-text" x={X(tick)} y={axisY + 18} textAnchor={index === 0 ? "start" : index === peopleTicks.length - 1 ? "end" : "middle"}>{whole.format(tick)}</text>
+            )}
           </g>
         ))}
       </svg>
       <div className="plan-legend">
         <ul className="plan-key" aria-hidden="true">
           <li><svg viewBox="0 0 22 12"><rect className="plan-eligible" x="1" y="1" width="20" height="10" /></svg>eligible</li>
-          <li><svg viewBox="0 0 22 12"><rect className="plan-intended" x="1" y="1" width="20" height="10" fill="url(#tri-hatch-pencil)" /></svg>intended reach</li>
           <li><svg viewBox="0 0 22 12"><rect className="plan-served" x="1" y="1" width="20" height="10" /></svg>served</li>
-          <li><svg viewBox="0 0 22 12"><rect className="plan-over-edge" x="1" y="1" width="20" height="10" /><rect x="1" y="1" width="20" height="10" fill="url(#tri-hatch-over)" /></svg>over capacity</li>
+          <li><svg viewBox="0 0 22 12"><rect className="plan-over-edge" x="1" y="1" width="20" height="10" /><rect x="1" y="1" width="20" height="10" fill="url(#tri-hatch-over)" /></svg>intended but over capacity</li>
         </ul>
         <p className="plan-hint">Drag the capacity line. The reach and eligible edges move too.</p>
       </div>
@@ -306,9 +312,9 @@ export function MiniStrip({ eligible, intended, served, capacity, axisMax, label
   return (
     <svg className="mini" viewBox={`0 0 ${width} 22`} role="img" aria-label={label}>
       <rect className="plan-eligible" x={2} y={3} width={Math.max(0, X(eligible) - 2)} height={16} />
-      <rect className="plan-intended" x={2} y={3} width={Math.max(0, X(intended) - 2)} height={16} fill="url(#tri-hatch-pencil)" />
+      <rect className="plan-served" x={2} y={3} width={Math.max(0, X(served) - 2)} height={16} />
       {intended > capacity && <rect className="plan-over" x={X(capacity)} y={3} width={Math.max(0, X(intended) - X(capacity))} height={16} fill="url(#tri-hatch-over)" />}
-      <rect className="plan-served" x={2} y={7} width={Math.max(0, X(served) - 2)} height={8} />
+      {intended > capacity && <rect className="plan-over-edge" x={X(capacity)} y={3} width={Math.max(0, X(intended) - X(capacity))} height={16} />}
       <line className="plan-capacity" x1={X(capacity)} x2={X(capacity)} y1={0} y2={22} />
     </svg>
   );

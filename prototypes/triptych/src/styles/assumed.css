@@ -58,11 +58,15 @@
 
 .handle { cursor: ew-resize; touch-action: none; }
 .handle-hit { fill: transparent; }
-.handle-flag { fill: var(--pencil); stroke: var(--graph); stroke-width: 1.5; }
+.handle-flag, .handle-tab, .handle-arrows { fill: var(--pencil); stroke: var(--graph); stroke-width: 1.5; }
+.handle-arrows { stroke: none; }
+.handle-ridges { fill: none; stroke: var(--graph); stroke-width: 1.5; stroke-linecap: round; }
 .handle-knob { fill: var(--graph); stroke: var(--pencil); stroke-width: 2; }
-.handle:hover .handle-flag, .handle.is-dragging .handle-flag { fill: var(--ink); }
-.handle:hover .handle-knob, .handle.is-dragging .handle-knob { stroke: var(--ink); }
-.handle:hover .plan-capacity, .handle.is-dragging .plan-capacity { stroke: var(--ink); }
+.handle:hover .handle-flag, .handle.is-dragging .handle-flag, .handle.is-active .handle-flag,
+.handle:hover .handle-tab, .handle.is-dragging .handle-tab, .handle.is-active .handle-tab,
+.handle:hover .handle-arrows, .handle.is-dragging .handle-arrows, .handle.is-active .handle-arrows { fill: var(--ink); }
+.handle:hover .handle-knob, .handle.is-dragging .handle-knob, .handle.is-active .handle-knob { stroke: var(--ink); stroke-width: 3; }
+.handle:hover .plan-capacity, .handle.is-dragging .plan-capacity, .handle.is-active .plan-capacity { stroke: var(--ink); stroke-width: 4; }
 .plan.is-dragging { cursor: ew-resize; user-select: none; }
 
 .plan-legend { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; margin-top: 4px; }
@@ -73,7 +77,7 @@
 
 /* What follows from each strip, as "=" lines. */
 .plan-follows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; margin-top: 8px; border-top: 1.5px solid var(--pencil); }
-.follows .fig { height: 100%; grid-template-columns: 7.5rem minmax(0, 1fr); }
+.follows .fig { height: 100%; grid-template-columns: 9.75rem minmax(0, 1fr); }
 .follows .fig .num, .follows .fig-equals { font-size: 1.3125rem; line-height: 1.15; }
 .follows .fig-formula { display: none; }
 .follows.is-over .num, .follows.is-over .fig-equals { color: var(--over); }
@@ -159,7 +163,16 @@
 .strips td.is-over { color: var(--over); }
 .strips tr.is-current th[scope="row"] { font-weight: 800; }
 .strips thead th:nth-child(n + 3) { text-align: right; }
-.pinned thead th:nth-child(n + 2) { text-align: right; font-weight: 600; }
+.strips td .link { white-space: nowrap; }
+
+/* Kept drafts side by side: one line per assumption, one column per draft. */
+.ledger { width: 100%; max-width: 44rem; margin-top: 10px; font-size: 0.8125rem; }
+.ledger th, .ledger td { padding: 6px 0 6px 16px; border-bottom: 1px solid color-mix(in srgb, var(--pencil) 28%, transparent); vertical-align: baseline; }
+.ledger th { text-align: left; font-weight: 500; padding-left: 0; }
+.ledger thead th { border-bottom: 1.5px solid var(--ink); color: var(--pencil); font-weight: 700; text-align: right; }
+.ledger td { text-align: right; font-weight: 600; white-space: nowrap; }
+.ledger td.is-over { color: var(--over); }
+.ledger tr.ledger-break th, .ledger tr.ledger-break td { border-top: 1.5px solid var(--ink); }
 .mini { display: block; width: 200px; max-width: 100%; height: 22px; }
 
 .keep-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; font-size: 0.875rem; }
@@ -189,6 +202,9 @@
 @container (min-width: 564px) {
   .plan-minor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .plan-strip .follows .fig { grid-template-columns: minmax(0, 1fr); grid-template-areas: "num" "words"; }
+}
+
+@container (min-width: 720px) {
   .wlines-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

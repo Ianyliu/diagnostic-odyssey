@@ -109,19 +109,18 @@ export function Seam({ working }: { working: boolean }) {
 
   const entry = (question: Question) => (
     <li key={question.key} className={`ask${question.lit ? " is-lit" : ""}${question.request ? " is-asked" : ""}`}>
-      <p className="ask-title">{question.title}</p>
-      <p className="ask-question">{question.question}</p>
-      {question.lit && <p className="ask-lit">Your plan turns on this number. Nobody has measured it here.</p>}
-      {question.request
-        ? <Slip request={question.request} full={working} />
-        : (
-          <p className="ask-state">
-            <span>Not asked.</span>
-            <button type="button" className={question.lit ? "button button-ink" : "link link-ask"} onClick={() => ask(question)}>
-              {question.lit ? "Draft the request" : "Ask"}
-            </button>
-          </p>
+      <div className="ask-row">
+        <p className="ask-title">{question.title}</p>
+        {!question.request && !question.lit && (
+          <button type="button" className="link link-ask" aria-label={`Ask about ${question.title.toLowerCase()}`} onClick={() => ask(question)}>Ask</button>
         )}
+      </div>
+      {(working || question.lit) && <p className="ask-question">{question.question}</p>}
+      {question.lit && <p className="ask-lit">Your plan turns on this number. Nobody has measured it here.</p>}
+      {question.lit && !question.request && (
+        <p className="ask-state"><button type="button" className="button button-ink" onClick={() => ask(question)}>Draft the request</button></p>
+      )}
+      {question.request && <Slip request={question.request} full={working} />}
     </li>
   );
 
@@ -141,10 +140,12 @@ export function Seam({ working }: { working: boolean }) {
         <ul className="gap-list">
           {gaps.map(gap => (
             <li key={gap.id} className="gap" data-do-class="missing" data-do-id={gap.id}>
-              <Bracket wide />
-              <p className="gap-title">{gap.title}</p>
-              {working && <p className="gap-statement">{gap.statement}</p>}
-              <p className="gap-closure" data-do-part="qualifier">{gap.closureText}</p>
+              <Bracket />
+              <div className="gap-words">
+                <p className="gap-title">{gap.title}</p>
+                {working && <p className="gap-statement">{gap.statement}</p>}
+                <p className="gap-closure" data-do-part="qualifier">{gap.closureText}</p>
+              </div>
             </li>
           ))}
         </ul>

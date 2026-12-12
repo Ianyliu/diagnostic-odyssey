@@ -130,10 +130,12 @@ export function Brief() {
           <ul className="gap-list">
             {gaps.map(gap => (
               <li key={gap.id} className="gap" data-do-class="missing" data-do-id={gap.id}>
-                <Bracket wide />
-                <p className="gap-title">{gap.title}</p>
-                <p className="gap-statement">{gap.statement}</p>
-                <p className="gap-closure" data-do-part="qualifier">{gap.closureText}</p>
+                <Bracket />
+                <div className="gap-words">
+                  <p className="gap-title">{gap.title}</p>
+                  <p className="gap-statement">{gap.statement}</p>
+                  <p className="gap-closure" data-do-part="qualifier">{gap.closureText}</p>
+                </div>
               </li>
             ))}
           </ul>

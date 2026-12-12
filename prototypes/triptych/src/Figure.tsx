@@ -27,8 +27,8 @@ export function RangeMark({ figure, scale }: { figure: FigureModel; scale: Scale
 }
 
 /** An empty bracket: something nobody has measured. It is never a number. */
-export function Bracket({ wide = false }: { wide?: boolean }) {
-  const width = wide ? 96 : 56;
+export function Bracket() {
+  const width = 56;
   return (
     <svg className="bracket" viewBox={`0 0 ${width} 24`} aria-hidden="true">
       <path d={`M8 2 H2 V22 H8 M${width - 8} 2 H${width - 2} V22 H${width - 8}`} />

@@ -2,7 +2,7 @@
 .fig {
   display: grid;
   grid-template-columns: 6.75rem minmax(0, 1fr);
-  grid-template-areas: "num words" "range words" "range actions";
+  grid-template-areas: "num words" "range range" ". actions";
   column-gap: 16px;
   row-gap: 2px;
   align-items: start;
@@ -10,13 +10,14 @@
   border-bottom: 1px solid var(--rule);
 }
 .fig-num { grid-area: num; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
-.fig-range { grid-area: range; min-width: 0; }
+.fig-range { grid-area: range; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; }
+.fig-range .range { flex: 0 0 7.5rem; }
 .fig-words { grid-area: words; display: grid; gap: 1px; min-width: 0; }
 .fig-actions { grid-area: actions; min-width: 0; font-size: 0.8125rem; }
 .fig-norange { grid-template-areas: "num words" ". actions"; }
 
 .fig .num { font-size: 1.0625rem; font-weight: 500; line-height: 1.25; }
-.fig-unit { display: block; font-family: var(--sans); font-size: 0.6875rem; font-weight: 500; color: var(--ink-soft); line-height: 1.25; }
+.fig-unit { display: block; font-family: var(--sans); font-size: 0.6875rem; font-weight: 500; color: var(--ink-soft); line-height: 1.25; overflow-wrap: anywhere; }
 .fig-label { font-size: 0.875rem; line-height: 1.35; }
 .fig-qual { font-size: 0.8125rem; color: var(--ink-soft); line-height: 1.35; }
 .fig-formula { font-size: 0.8125rem; color: var(--ink-soft); line-height: 1.35; }
@@ -27,8 +28,8 @@
 .range-span { stroke: var(--ink); stroke-width: 2; }
 .range-tick { stroke: var(--ink); stroke-width: 1.5; }
 .range-dot { fill: var(--ink); }
-.range-text { display: block; font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-soft); line-height: 1.3; }
-.range-label { font-family: var(--sans); }
+.range-text { display: block; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.range-label { color: var(--ink-soft); font-family: var(--sans); font-size: 0.6875rem; }
 
 /* Reviewed local: led by a place stamp. */
 .fig-stamp {
@@ -48,15 +49,16 @@
 .fig-headline {
   grid-template-columns: minmax(8.25rem, max-content) minmax(0, 1fr);
   grid-template-areas: "num range" "words words";
-  row-gap: 6px;
-  padding: 12px 0 13px;
+  row-gap: 4px;
+  padding: 8px 0 8px;
 }
-.fig-headline .num { font-size: 2.125rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
+.fig-headline .num { font-size: 2rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; }
 .fig-headline .fig-unit { margin-top: 3px; letter-spacing: 0; }
-.fig-headline .fig-range { align-self: center; }
-.fig-headline .range { max-width: 11rem; height: 1.25rem; }
-.fig-headline .range-text { font-size: 0.75rem; }
-.fig-headline .fig-label { font-size: 0.9375rem; }
+.fig-headline .fig-range { display: block; align-self: center; }
+.fig-headline .range { max-width: 11rem; height: 1.125rem; }
+.fig-headline .range-text { font-size: 0.9375rem; font-weight: 500; }
+.fig-headline .range-label { font-size: 0.75rem; }
+.fig-headline .fig-label { font-size: 0.875rem; }
 
 /* Unreviewed candidate: hollow. */
 .fig-candidate-unreviewed { border-bottom-style: dotted; border-bottom-color: var(--dot); }
@@ -81,13 +83,21 @@
 
 .row-actions { display: flex; flex-wrap: wrap; gap: 2px 16px; }
 
+/* A very narrow register: the headline number, then its range, then its words. */
+@container (max-width: 419.98px) {
+  .fig-headline { grid-template-columns: minmax(0, 1fr); grid-template-areas: "num" "range" "words"; }
+  .fig-headline .fig-range { display: flex; }
+}
+
 /* Room to lay number, range, words and actions on one line. */
 @container (min-width: 640px) {
-  .fig { grid-template-columns: 7.25rem 11.75rem minmax(0, 1fr) auto; grid-template-areas: "num range words actions"; }
+  .fig { grid-template-columns: 7.25rem 12.5rem minmax(0, 1fr) auto; grid-template-areas: "num range words actions"; }
   .fig-norange { grid-template-columns: 7.25rem minmax(0, 1fr) auto; grid-template-areas: "num words actions"; }
+  .fig-range { display: block; }
   .fig-actions { justify-self: end; max-width: 13rem; text-align: right; }
   .row-actions { justify-content: flex-end; }
-  .fig-headline { grid-template-columns: 10.5rem 12rem minmax(0, 1fr); grid-template-areas: "num range words"; }
+  .fig-headline { grid-template-columns: 10.5rem 13rem minmax(0, 1fr); grid-template-areas: "num range words"; }
+  .fig-headline .fig-label { font-size: 0.9375rem; }
   .fig-assumption, .fig-scenario-result, .fig-missing { grid-template-columns: 9rem minmax(0, 1fr); grid-template-areas: "num words"; }
 }
 

@@ -43,9 +43,11 @@
   font-size: clamp(1.3rem, 2.05vw, 1.85rem);
   font-weight: 750;
   line-height: 1.16;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
+/* Large type is set with fractional glyph positions, so punctuation keeps its place against the word before it. */
+.titleblock h1, .reg-title, .page-head h1, .page-part h2 { text-rendering: geometricPrecision; font-kerning: normal; }
 .titleblock-notes { display: grid; gap: 2px; font-size: 0.8125rem; color: var(--ink-soft); }
 .titleblock-notes div { display: grid; grid-template-columns: 4.5rem auto; }
 .titleblock-notes dt { font-weight: 650; color: var(--ink); }
@@ -76,7 +78,7 @@
 .reg-back { display: inline-block; margin-top: 10px; font-size: 0.875rem; font-weight: 600; }
 .reg-body { padding: 0 22px 32px; }
 
-.band-more { margin-top: 12px; font-size: 0.875rem; }
+.band-more { margin-top: 8px; font-size: 0.875rem; }
 
 .switcher { display: none; }
 
@@ -91,6 +93,12 @@
   .register { min-height: 0; overflow-y: auto; }
   /* The seam: a dashed channel between measurement and plan. */
   .reg-not-known { border-inline: 1.5px dashed var(--dot); }
+}
+
+@media (min-width: 760px) and (max-width: 1199.98px) {
+  .reg-head { padding: 18px 18px 12px; }
+  .reg-body { padding: 0 18px 28px; }
+  .reg-title { font-size: 1.875rem; }
 }
 
 @media (min-width: 1200px) {

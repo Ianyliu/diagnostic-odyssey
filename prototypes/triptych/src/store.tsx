@@ -25,6 +25,9 @@ interface Store {
   /** Apply one planning input if the result is a valid scenario; otherwise keep the plan and report why. */
   readonly setInput: (field: PilotNumericField, value: number) => void;
   readonly inputIssues: Readonly<Partial<Record<PilotNumericField, string>>>;
+  /** The planning input whose writing line has keyboard focus; the diagram shows it on the matching handle. */
+  readonly activeField: PilotNumericField | null;
+  readonly setActiveField: (field: PilotNumericField | null) => void;
   readonly arrivals: Readonly<Record<string, SlipSide>>;
   readonly noteArrival: (requestId: string, side: SlipSide) => void;
 }
@@ -37,6 +40,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<WorkspaceState>(() => createWorkspace(evidence));
   const [inputIssues, setInputIssues] = useState<Partial<Record<PilotNumericField, string>>>({});
   const [arrivals, setArrivals] = useState<Record<string, SlipSide>>({});
+  const [activeField, setActiveField] = useState<PilotNumericField | null>(null);
   const lastResult = useRef<ScenarioResult | null>(null);
 
   const evaluation = evaluate(state.scenario);
@@ -74,8 +78,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const store = useMemo<Store>(
-    () => ({ evidence, county, state, result, update, setInput, inputIssues, arrivals, noteArrival }),
-    [state, result, update, setInput, inputIssues, arrivals, noteArrival]
+    () => ({ evidence, county, state, result, update, setInput, inputIssues, activeField, setActiveField, arrivals, noteArrival }),
+    [state, result, update, setInput, inputIssues, activeField, arrivals, noteArrival]
   );
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }

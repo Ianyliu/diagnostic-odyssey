@@ -58,7 +58,7 @@ const isSensitivityField = (field: PilotNumericField): field is SensitivityField
 
 /** One planning input: a pencil figure on a writing line, its slider, and a way to ask about it. */
 function WritingLine({ field }: { field: PilotNumericField }) {
-  const { state, setInput, inputIssues, update, noteArrival } = useStore();
+  const { state, setInput, inputIssues, update, noteArrival, setActiveField } = useStore();
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const scenario = state.scenario;
@@ -91,12 +91,14 @@ function WritingLine({ field }: { field: PilotNumericField }) {
       </span>
       <span className="wline-entry">
         <input id={id} className="wline-field num" type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
-          value={draft ?? figure.valueText} onChange={event => onText(event.target.value)} onBlur={() => setDraft(null)}
+          value={draft ?? figure.valueText} onChange={event => onText(event.target.value)}
+          onFocus={() => setActiveField(field)} onBlur={() => { setDraft(null); setActiveField(null); }}
           aria-invalid={issue ? true : undefined} {...inputMark(field, scale)} />
         <span className="wline-unit">{UNIT_WORDS[field]}</span>
       </span>
       <input className="wline-slider" type="range" aria-label={`${figure.label}, slider`}
         min={bounds.min * scale} max={max * scale} step={bounds.step * scale} value={Number((scenario[field] * scale).toFixed(6))}
+        onFocus={() => setActiveField(field)} onBlur={() => setActiveField(null)}
         onChange={event => { setDraft(null); setInput(field, Number(event.target.value) / scale); }} />
       {issue && <p className="wline-issue" role="alert">Not applied: {issue}.</p>}
     </div>
@@ -261,16 +263,30 @@ function KeepDraft() {
       {comparison && !comparison.ok && <p className="keep-message">{comparison.reason}</p>}
       {comparison && comparison.ok && (
         <div className="table-wrap">
-          <table className="strips pinned">
+          <table className="ledger pinned">
             <thead>
-              <tr><th scope="col">Kept draft</th>{INPUT_FIELDS.map(field => <th scope="col" key={field}>{figureFromAssumption(field, state.scenario).label}</th>)}{TABLE_KEYS.map(key => <th scope="col" key={key}>{TABLE_HEADS[key]}</th>)}</tr>
+              <tr>
+                <th scope="col"><span className="visually-hidden">Line</span></th>
+                {comparison.columns.map(column => <th scope="col" key={column.versionId}>{column.label.replace(" · ", ", ")}</th>)}
+              </tr>
             </thead>
             <tbody>
-              {comparison.columns.map(column => (
-                <tr key={column.versionId}>
-                  <th scope="row">{column.label.replace(" · ", ", ")}</th>
-                  {INPUT_FIELDS.map(field => <td key={field} data-label={figureFromAssumption(field, state.scenario).label} className="num pencil">{formatAssumption(field, column.scenario)}</td>)}
-                  <ResultCells prefix={`kept:${column.versionId}`} result={column.result} />
+              {INPUT_FIELDS.map(field => (
+                <tr key={field}>
+                  <th scope="row">{figureFromAssumption(field, state.scenario).label}</th>
+                  {comparison.columns.map(column => <td key={column.versionId} className="num pencil">{formatAssumption(field, column.scenario)}</td>)}
+                </tr>
+              ))}
+              {TABLE_KEYS.map((key, index) => (
+                <tr key={key} className={index === 0 ? "ledger-break" : undefined}>
+                  <th scope="row">= {TABLE_HEADS[key]}</th>
+                  {comparison.columns.map(column => (
+                    <td key={column.versionId} className={key === "capacity_gap" && column.result && column.result.capacity_gap > 0 ? "num is-over" : "num pencil"}>
+                      {column.result
+                        ? <span data-do-class="scenario-result" data-do-id={`kept:${column.versionId}:${key}`} data-do-part="value" data-do-raw={String(column.result[key])}>{formatResult(key, column.result)}</span>
+                        : "not calculated"}
+                    </td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -283,7 +299,7 @@ function KeepDraft() {
 }
 
 export function Assumed({ working }: { working: boolean }) {
-  const { state, result, update, setInput } = useStore();
+  const { state, result, update, setInput, activeField } = useStore();
   const scenario = state.scenario;
   const active = matchingPreset(scenario);
   return (
@@ -299,7 +315,7 @@ export function Assumed({ working }: { working: boolean }) {
           </button>
         ))}
       </div>
-      <PlanDiagram scenario={scenario} result={result} onInput={setInput} />
+      <PlanDiagram scenario={scenario} result={result} onInput={setInput} active={activeField} />
       <section className="wlines" aria-labelledby="wlines-title">
         <h3 id="wlines-title">The eight assumptions</h3>
         <div className="wlines-grid">
