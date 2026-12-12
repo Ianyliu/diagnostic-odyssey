@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
@@ -30,8 +31,9 @@ const ALLOWED_ROOTS = [
   path.join(repo, "artifacts/reviewed/meps-2024-long-covid-candidate-20260926T011343Z"),
   path.join(repo, "artifacts/reviewed/local-context-wv-hrsa-acs-candidate-20260924T052332Z"),
   path.join(repo, "artifacts/active-reviewed-artifacts.json"),
-  path.join(repo, "node_modules"),
-  path.join(repo, "apps/web/node_modules")
+  // The repository's own dependency installs, also by their resolved location (a symlinked or linked install).
+  ...[path.join(repo, "node_modules"), path.join(repo, "apps/web/node_modules")]
+    .flatMap(dir => existsSync(dir) ? [...new Set([dir, realpathSync(dir)])] : [dir])
 ];
 
 const isAllowed = (file: string) =>
