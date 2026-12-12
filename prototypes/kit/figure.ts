@@ -60,8 +60,33 @@ export interface FigureUncertainty {
   readonly label: string;
   /** The published range or margin as text, for example "$72.0B–$122.5B" or "±0.2 percentage points". */
   readonly text: string;
+  /** The same range worded for a sentence, for example "$72.0 billion to $122.5 billion". */
+  readonly proseText: string;
   readonly low: number | null;
   readonly high: number | null;
+}
+
+/**
+ * Reword a formatted value for running text. Only the unit wording changes ("B" to "billion",
+ * "hours/person/year" to "hours a year per person"); the digits are the formatter's own.
+ */
+export function toProse(valueText: string): string {
+  return valueText
+    .replace(/^(\$?[\d.,]+)B$/, "$1 billion")
+    .replace(/^(\$?[\d.,]+)M$/, "$1 million")
+    .replace(/^(\$?[\d.,]+)K$/, "$1 thousand")
+    .replace(" hours/person/year", " hours a year per person")
+    .replace(" visits/person/year", " visits a year per person")
+    .replace(" discharges/person/year", " discharges a year per person")
+    .replace(" score (0-24)", " on the 0 to 24 scale")
+    .replace(" score (0-6)", " on the 0 to 6 scale");
+}
+
+/** Reword a formatted range ("low–high unit") for running text ("low to high unit"). */
+export function toProseRange(rangeText: string): string {
+  const parts = rangeText.split("–");
+  if (parts.length !== 2) return toProse(rangeText);
+  return `${toProse(parts[0]!)} to ${toProse(parts[1]!)}`;
 }
 
 export interface FigureModel {
@@ -70,6 +95,8 @@ export interface FigureModel {
   readonly label: string;
   /** Formatted by the application's formatter; display this string, do not re-format `raw`. */
   readonly valueText: string;
+  /** `valueText` worded for a sentence (same digits). A figure may show either string, nothing else. */
+  readonly proseText: string;
   readonly raw: number | string | null;
   readonly unit: string;
   readonly uncertainty: FigureUncertainty | null;
@@ -115,10 +142,11 @@ export function figureFromEstimate(estimate: Estimate, evidenceYear: number): Fi
     figureClass: released ? "reviewed-national" : "missing",
     label: estimate.label,
     valueText: formatEstimateValue(estimate),
+    proseText: toProse(formatEstimateValue(estimate)),
     raw: released ? estimate.value : null,
     unit: estimate.unit,
     uncertainty: released && range !== null
-      ? { label: formatIntervalLabel(estimate.interval_type), text: range, low: estimate.interval_low, high: estimate.interval_high }
+      ? { label: formatIntervalLabel(estimate.interval_type), text: range, proseText: toProseRange(range), low: estimate.interval_low, high: estimate.interval_high }
       : null,
     population: estimate.universe,
     period: String(evidenceYear),
@@ -153,17 +181,21 @@ function localQualifiers(record: LocalContextRecord): string[] {
 export function figureFromLocalRecord(record: LocalContextRecord, artifactVersion: string): FigureModel {
   const released = record.release_status === "reviewed_released" && (record.state === "loaded" || record.state === "partial") && record.value !== null;
   const hasMargin = record.margin_of_error !== null && typeof record.value === "number";
+  const localValue = released ? formatLocalContextValue({ value: record.value, unit: record.unit, margin_of_error: null }) : "Not available";
+  const marginText = hasMargin ? `±${(record.margin_of_error as number).toFixed(1)} percentage points` : "";
   return {
     id: record.indicator_id,
     figureClass: released ? "reviewed-local" : "missing",
     label: record.label,
-    valueText: released ? formatLocalContextValue({ value: record.value, unit: record.unit, margin_of_error: null }) : "Not available",
+    valueText: localValue,
+    proseText: localValue,
     raw: released ? record.value : null,
     unit: record.unit,
     uncertainty: released && hasMargin
       ? {
           label: `${Math.round((record.confidence_level ?? 0) * 100)}% margin of error`,
-          text: `±${(record.margin_of_error as number).toFixed(1)} percentage points`,
+          text: marginText,
+          proseText: `plus or minus ${(record.margin_of_error as number).toFixed(1)} percentage points`,
           low: (record.value as number) - (record.margin_of_error as number),
           high: (record.value as number) + (record.margin_of_error as number)
         }
@@ -198,10 +230,11 @@ export function figureFromCountyValue(
     figureClass: value === null ? "missing" : "candidate-unreviewed",
     label: `${indicator.label}, ${countyName} County`,
     valueText: value === null ? "Not published" : `${value.toFixed(1)}%`,
+    proseText: value === null ? "not published" : `${value.toFixed(1)}%`,
     raw: value,
     unit: "percent",
     uncertainty: value !== null && low !== null && high !== null
-      ? { label: indicator.interval_label, text: `${low.toFixed(1)}%–${high.toFixed(1)}%`, low, high }
+      ? { label: indicator.interval_label, text: `${low.toFixed(1)}%–${high.toFixed(1)}%`, proseText: `${low.toFixed(1)}% to ${high.toFixed(1)}%`, low, high }
       : null,
     population: indicator.definition,
     period: indicator.source_release_vintage,
@@ -248,6 +281,7 @@ export function figureFromAssumption(field: PilotNumericField, scenario: Scenari
     figureClass: "assumption",
     label: definition?.label ?? field,
     valueText: formatAssumption(field, scenario),
+    proseText: formatAssumption(field, scenario),
     raw: scenario[field],
     unit: ASSUMPTION_COPY[field].unitWord,
     uncertainty: null,
@@ -304,6 +338,7 @@ export function figureFromResult(key: ResultKey, scenario: Scenario, result: Sce
     figureClass: "scenario-result",
     label: copy.label,
     valueText: formatResult(key, result),
+    proseText: formatResult(key, result),
     raw: result[key],
     unit: copy.money ? "USD" : key.endsWith("person_months") ? "person-months" : "people",
     uncertainty: null,

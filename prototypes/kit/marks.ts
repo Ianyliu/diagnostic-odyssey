@@ -32,9 +32,18 @@ export function qualifierMark(): MarkAttributes {
   return { "data-do-part": "qualifier" };
 }
 
-/** On a native form control that edits a planning input (every drag handle is mirrored by one). */
-export function inputMark(field: PilotNumericField): MarkAttributes {
-  return { "data-do-input": field };
+/**
+ * On a native form control that edits a planning input (every drag handle is mirrored by one).
+ * `scale` is what the control's value is multiplied by relative to the scenario field: 100 when a
+ * reach control works in percent, 1 otherwise. The parity check uses it to drive the control.
+ */
+export function inputMark(field: PilotNumericField, scale = 1): MarkAttributes {
+  return { "data-do-input": field, "data-do-scale": String(scale) };
+}
+
+/** On the control that downloads the brief's JSON companion. */
+export function exportJsonMark(): MarkAttributes {
+  return { "data-do-action": "export-json" };
 }
 
 /** On the element showing an engine output outside a full figure, for example inside a sentence. */

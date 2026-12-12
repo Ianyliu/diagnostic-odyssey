@@ -44,10 +44,14 @@ const output = {
   generatedAt,
   requiredLabels: { planningDefaults: PLANNING_DEFAULTS_LABEL, warnings: ALWAYS_PRESENT_WARNINGS },
   national: listNationalFigures(evidence.bundle).map(({ figure }) => ({
-    id: figure.id, valueText: figure.valueText, raw: figure.raw, uncertaintyText: figure.uncertainty?.text ?? null, citable: figure.citable
+    id: figure.id, valueText: figure.valueText, proseText: figure.proseText, raw: figure.raw,
+    uncertaintyText: figure.uncertainty?.text ?? null, uncertaintyProse: figure.uncertainty?.proseText ?? null,
+    qualifiers: figure.qualifiers, citable: figure.citable
   })),
   local: listLocalFigures(evidence.local).map(({ figure }) => ({
-    id: figure.id, valueText: figure.valueText, raw: figure.raw, uncertaintyText: figure.uncertainty?.text ?? null
+    id: figure.id, valueText: figure.valueText, proseText: figure.proseText, raw: figure.raw,
+    uncertaintyText: figure.uncertainty?.text ?? null, uncertaintyProse: figure.uncertainty?.proseText ?? null,
+    qualifiers: figure.qualifiers
   })),
   cases: cases.map(entry => {
     const evaluation = evaluate(entry.scenario);
@@ -64,6 +68,12 @@ const output = {
   }),
   defaultBriefJson: briefJson(composeBrief(createWorkspace(evidence), evidence, generatedAt))
 };
+
+const digits = (text: string) => (text.match(/[\d.,]+/g) ?? []).join(" ");
+for (const entry of output.national) {
+  if (digits(entry.valueText) !== digits(entry.proseText)) throw new Error(`prose wording changed the digits of ${entry.id}`);
+  if (entry.uncertaintyText !== null && digits(entry.uncertaintyText) !== digits(entry.uncertaintyProse ?? "")) throw new Error(`prose wording changed the interval of ${entry.id}`);
+}
 
 const target = process.argv[2];
 if (!target) throw new Error("usage: expected.ts <output.json>");
