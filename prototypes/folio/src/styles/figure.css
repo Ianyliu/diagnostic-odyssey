@@ -154,6 +154,21 @@
   border-top: 2px solid var(--ink);
   font: 400 0.8125rem/1.45 var(--sans);
   color: var(--ink-soft);
+  scroll-margin-block: 1rem;
+}
+
+/* Beside the text, an open record stays within the screen: it sticks under the bar and scrolls inside itself if it must. */
+@media (min-width: 900px) {
+  .block-margin:has(> .record) {
+    align-self: stretch;
+  }
+
+  .block-margin > .record {
+    position: sticky;
+    top: calc(var(--bar) + 1rem);
+    max-height: calc(100vh - var(--bar) - 2rem);
+    overflow-y: auto;
+  }
 }
 
 .record p {
@@ -192,7 +207,7 @@
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.3rem 0.8rem;
-  margin: 0.85rem 0 0;
+  margin: 0.95rem 0 0;
 }
 
 .record-facts dt {

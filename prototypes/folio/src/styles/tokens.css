@@ -8,7 +8,8 @@
   --pen: #1f3fd6;
   --pen-wash: #e4e9ff;
   --over: #c2264b;
-  --blank: #6b7280;
+  /* Blank grey also sets text on the band, so it is chosen to clear 4.5:1 there as well as on paper. */
+  --blank: #5f6672;
 
   --serif: "Newsreader Variable", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Plus Jakarta Sans Variable", "Segoe UI", system-ui, sans-serif;

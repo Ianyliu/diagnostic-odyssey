@@ -9,7 +9,7 @@
  *   "=" + pen          arithmetic on the assumptions
  *   empty bracket      not measured
  */
-import type { KeyboardEvent, ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { figureMark, negationScope, qualifierMark, uncertaintyMark, valueMark, type FigureModel } from "@kit";
 import { useWorkspace } from "./workspace.tsx";
 
@@ -132,11 +132,24 @@ export function Figure({ figure, noun, form = "prose", bare = false, again = fal
   );
 }
 
-/** The full record of a figure, shown in the margin when the figure is chosen. */
+/**
+ * The full record of a figure, shown in the margin when the figure is chosen. What the figure does
+ * not mean comes first after the number, because that is the reason to open the record; when it
+ * opens, the whole record is brought into view without moving the paragraph out of it.
+ */
 export function FigureRecord({ figure, onClose }: { figure: FigureModel; onClose?: () => void }) {
   const range = uncertaintyWords(figure, "table");
+  const record = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = record.current;
+    if (!node) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const available = window.innerHeight - 72;
+    // A record taller than the screen starts at its top; otherwise the smallest scroll that shows all of it.
+    void node.scrollIntoView({ block: node.getBoundingClientRect().height > available ? "start" : "nearest", behavior: calm ? "auto" : "smooth" });
+  }, [figure.id]);
   return (
-    <aside className={`record record-${figure.figureClass}`} aria-label={`About this figure: ${figure.label}`} {...figureMark(figure)}>
+    <div ref={record} role="note" className={`record record-${figure.figureClass}`} aria-label={`About this figure: ${figure.label}`} {...figureMark(figure)}>
       <p className="record-title">{figure.label}</p>
       <p className="record-value">
         {figure.figureClass === "reviewed-local" ? <abbr className="fig-stamp" title="West Virginia">WV</abbr> : null}
@@ -145,6 +158,14 @@ export function FigureRecord({ figure, onClose }: { figure: FigureModel; onClose
       </p>
       <RangeBar figure={figure} />
       {figure.qualifiers.length > 0 ? <p className="record-qualifier" {...qualifierMark()}>{figure.qualifiers.join("; ")}</p> : null}
+      {figure.prohibited.length > 0 ? (
+        <div className="record-not" {...negationScope()}>
+          <p className="record-heading">It does not mean</p>
+          <ul>
+            {figure.prohibited.map(reading => <li key={reading}>{reading}</li>)}
+          </ul>
+        </div>
+      ) : null}
       <dl className="record-facts">
         <dt>Describes</dt>
         <dd>{figure.population}</dd>
@@ -159,14 +180,6 @@ export function FigureRecord({ figure, onClose }: { figure: FigureModel; onClose
         <dt>Read it as</dt>
         <dd>{figure.allowed}</dd>
       </dl>
-      {figure.prohibited.length > 0 ? (
-        <div className="record-not" {...negationScope()}>
-          <p className="record-heading">It does not mean</p>
-          <ul>
-            {figure.prohibited.map(reading => <li key={reading}>{reading}</li>)}
-          </ul>
-        </div>
-      ) : null}
       {figure.limitations.length > 0 ? (
         <div className="record-limits" {...negationScope()}>
           <p className="record-heading">Limits the source states</p>
@@ -177,7 +190,7 @@ export function FigureRecord({ figure, onClose }: { figure: FigureModel; onClose
       ) : null}
       <p className="record-source">Source {figure.sourceRef}. Artifact {figure.artifactVersion}.</p>
       {onClose ? <button type="button" className="link-button" onClick={onClose}>Close this note</button> : null}
-    </aside>
+    </div>
   );
 }
 
