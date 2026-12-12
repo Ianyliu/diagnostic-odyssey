@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [],
+    "typeRoots": ["../../node_modules/@types"],
+    "paths": {
+      "@diagnostic-odyssey/contracts": ["../../packages/contracts/src/index.ts"],
+      "@diagnostic-odyssey/scenario-engine": ["../../packages/scenario-engine/src/index.ts"],
+      "@diagnostic-odyssey/acquisition-hints": ["../../packages/acquisition-hints/src/index.ts"],
+      "@diagnostic-odyssey/brief-core": ["../../packages/brief-core/src/index.ts"],
+      "@diagnostic-odyssey/condition-adapters": ["../../packages/condition-adapters/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

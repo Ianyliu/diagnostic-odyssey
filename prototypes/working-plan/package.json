@@ -1,0 +1,15 @@
+{
+  "name": "working-plan-prototype",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Independent concept prototype for Diagnostic Odyssey. Uses the repository's own React, Vite and TypeScript installs; adds no dependencies.",
+  "scripts": {
+    "dev": "node scripts/run-tool.mjs vite",
+    "build": "node scripts/run-tool.mjs vite build",
+    "build:offline": "node scripts/run-tool.mjs vite build && node scripts/build-offline.mjs",
+    "preview": "node scripts/run-tool.mjs vite preview",
+    "typecheck": "node scripts/run-tool.mjs tsc -p tsconfig.json && node scripts/run-tool.mjs tsc -p tsconfig.test.json",
+    "test": "node --experimental-strip-types --import ./test/support/resolve-workspace.mjs --test test/*.test.ts"
+  }
+}

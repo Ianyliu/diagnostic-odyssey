@@ -1,0 +1,149 @@
+/*
+ * Working Plan — one material system.
+ *   Black print  = reviewed evidence (national in serif; West Virginia ground in mono inside a double rule).
+ *   Your colour  = the only hue: assumptions you set (underlined) and results worked out from them (boxed "=").
+ *   Blank        = not known (dashed, empty). An asked blank keeps its dashes, outlined in your colour.
+ *   Proof grey   = unreviewed candidate (specified, not used for any figure in this prototype).
+ * Colour is never the only cue: face, underline, box, dash and words always travel with it.
+ */
+@font-face {
+  font-family: "WP Serif";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("../fonts/source-serif-4-latin-opsz-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "WP Serif";
+  font-style: italic;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("../fonts/source-serif-4-latin-wght-italic.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "WP Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "WP Sans";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-next-latin-wght-italic.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: "WP Mono";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  color-scheme: light;
+  --paper: #f2efe8;
+  --sheet: #fbfaf6;
+  --sheet-2: #f6f3ec;
+  --ink: #141519;
+  --ink-2: #3b3e45;
+  --ink-3: #62656c;
+  --ink-wash: rgba(20, 21, 25, 0.055);
+  --rule: #dcd6ca;
+  --rule-strong: #b8b1a3;
+  --rule-faint: rgba(20, 21, 25, 0.075);
+  --you: #e2531f;
+  --you-ink: #ac3a10;
+  --you-wash: rgba(226, 83, 31, 0.11);
+  --you-wash-strong: rgba(226, 83, 31, 0.2);
+  --blank: #8b8d92;
+  --proof: #8a8a86;
+  --shadow: 0 1px 0 rgba(20, 21, 25, 0.04), 0 18px 40px -24px rgba(40, 30, 10, 0.28);
+  --shadow-lift: 0 1px 0 rgba(20, 21, 25, 0.05), 0 28px 60px -28px rgba(40, 30, 10, 0.38);
+
+  --serif: "WP Serif", "Source Serif 4", Georgia, "Times New Roman", serif;
+  --sans: "WP Sans", "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "WP Mono", "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.1rem;
+  --step-4: 3rem;
+  --step-5: 4.25rem;
+
+  --gutter: clamp(16px, 4vw, 40px);
+  --measure: 40rem;
+  --radius: 6px;
+  --radius-lg: 14px;
+  --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --top-h: 64px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1012;
+    --sheet: #17181b;
+    --sheet-2: #1d1e22;
+    --ink: #f1ede4;
+    --ink-2: #cdc8bd;
+    --ink-3: #a29d93;
+    --ink-wash: rgba(241, 237, 228, 0.07);
+    --rule: #2e2f34;
+    --rule-strong: #4a4b51;
+    --rule-faint: rgba(241, 237, 228, 0.07);
+    --you: #ff7a45;
+    --you-ink: #ff9466;
+    --you-wash: rgba(255, 122, 69, 0.14);
+    --you-wash-strong: rgba(255, 122, 69, 0.24);
+    --blank: #85878d;
+    --proof: #8c8b86;
+    --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 20px 44px -26px rgba(0, 0, 0, 0.8);
+    --shadow-lift: 0 1px 0 rgba(0, 0, 0, 0.45), 0 30px 64px -28px rgba(0, 0, 0, 0.9);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1012;
+  --sheet: #17181b;
+  --sheet-2: #1d1e22;
+  --ink: #f1ede4;
+  --ink-2: #cdc8bd;
+  --ink-3: #a29d93;
+  --ink-wash: rgba(241, 237, 228, 0.07);
+  --rule: #2e2f34;
+  --rule-strong: #4a4b51;
+  --rule-faint: rgba(241, 237, 228, 0.07);
+  --you: #ff7a45;
+  --you-ink: #ff9466;
+  --you-wash: rgba(255, 122, 69, 0.14);
+  --you-wash-strong: rgba(255, 122, 69, 0.24);
+  --blank: #85878d;
+  --proof: #8c8b86;
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 20px 44px -26px rgba(0, 0, 0, 0.8);
+  --shadow-lift: 0 1px 0 rgba(0, 0, 0, 0.45), 0 30px 64px -28px rgba(0, 0, 0, 0.9);
+}
+
+@media print {
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --paper: #ffffff;
+    --sheet: #ffffff;
+    --sheet-2: #ffffff;
+    --ink: #000000;
+    --ink-2: #222222;
+    --ink-3: #444444;
+    --rule: #bbbbbb;
+    --rule-strong: #888888;
+    --you: #c2410c;
+    --you-ink: #9a3412;
+    --you-wash: transparent;
+    --blank: #666666;
+    --shadow: none;
+    --shadow-lift: none;
+  }
+}
