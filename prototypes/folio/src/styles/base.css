@@ -7,7 +7,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--bar) + 1.5rem);
+  scroll-padding-top: var(--bar);
 }
 
 body {
@@ -278,6 +278,17 @@ input[type="checkbox"] {
 
 .contents-menu {
   position: relative;
+}
+
+.contents-here {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+@media (max-width: 639px) {
+  .contents-here {
+    display: none;
+  }
 }
 
 .contents-sheet {

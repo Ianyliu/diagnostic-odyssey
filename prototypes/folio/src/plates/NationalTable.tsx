@@ -64,7 +64,7 @@ export function NationalTable() {
             <th scope="col">Measure</th>
             <th scope="col" className="frow-value">Estimate</th>
             <th scope="col">Range</th>
-            <th scope="col"><span className="visually-hidden">Range drawn</span></th>
+            <th scope="col" className="frow-drawn"><span className="visually-hidden">Range drawn</span></th>
             <th scope="col">Read it as</th>
           </tr>
         </thead>

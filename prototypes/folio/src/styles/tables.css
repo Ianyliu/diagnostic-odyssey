@@ -32,7 +32,13 @@
   border-bottom: 1px solid var(--rule);
   font-weight: 400;
   text-align: left;
-  vertical-align: baseline;
+  vertical-align: top;
+}
+
+/* Small sans cells are nudged down so their first line sits on the serif baseline beside them. */
+.ftable tbody td.frow-range,
+.ftable tbody td.frow-note {
+  padding-top: 0.76rem;
 }
 
 .ftable thead th:last-child,
@@ -49,19 +55,24 @@
   font-weight: 620;
 }
 
+.ftable tbody th[scope="row"] {
+  width: 31%;
+}
+
 .frow-range {
+  width: 11.5rem;
   font: 400 0.8125rem/1.35 var(--sans);
   color: var(--ink-soft);
-  white-space: nowrap;
 }
 
 .frow-drawn {
-  width: 9.5rem;
-  min-width: 7rem;
-  vertical-align: middle !important;
+  width: 8.5rem;
+  min-width: 7.5rem;
+  padding-top: 0.86rem !important;
 }
 
 .frow-note {
+  width: 24%;
   min-width: 10rem;
   font: 400 0.78rem/1.4 var(--sans);
   color: var(--ink-soft);
@@ -165,8 +176,39 @@
 }
 
 .ftable-drafts {
-  min-width: 34rem;
+  min-width: 32rem;
   font-size: 0.9375rem;
+}
+
+.ftable-drafts tbody th[scope="row"],
+.ftable-drafts thead td {
+  position: sticky;
+  left: 0;
+  background: var(--paper);
+}
+
+.draft-hint {
+  display: none;
+  margin: 0.5rem 0 0;
+  font: 400 0.75rem/1.4 var(--sans);
+  color: var(--ink-soft);
+}
+
+@media (max-width: 699px) {
+  .draft-hint {
+    display: block;
+    position: sticky;
+    left: 0;
+  }
+
+  .ftable-drafts {
+    font-size: 0.8125rem;
+  }
+
+  .ftable-drafts tbody th[scope="row"] {
+    width: 9.5rem;
+    min-width: 9.5rem;
+  }
 }
 
 .ftable-drafts thead th {
@@ -195,7 +237,7 @@
 }
 
 /* Narrow screens: each row becomes a small stacked entry instead of a squeezed line */
-@media (max-width: 699px) {
+@media (max-width: 899px) {
   .ftable:not(.ftable-test, .ftable-drafts) thead {
     position: absolute;
     width: 1px;
@@ -242,6 +284,10 @@
     padding: 0.4rem 0 1.2rem 0.9rem;
   }
 
+  .ftable tbody th[scope="row"] {
+    width: auto;
+  }
+
   .ftable td.frow-range,
   .ftable td.frow-drawn,
   .ftable td.frow-note {
@@ -265,13 +311,40 @@
     padding-left: 1rem !important;
   }
 
+  .ftable caption {
+    display: block;
+    width: 100%;
+  }
+}
+
+/* Between tablet and desktop the drawn range gives its room to the words. */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .frow-drawn {
+    display: none;
+  }
+
+  .frow-range {
+    width: 9.5rem;
+  }
+}
+
+@media (max-width: 699px) {
   .ftable-test {
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
   }
 
   .ftable-test tbody th,
   .ftable-test tbody td,
   .ftable-test thead th {
-    padding-right: 0.45rem;
+    width: auto;
+    padding-right: 0.4rem;
+  }
+
+  .ftable-test thead th {
+    font-size: 0.6875rem;
+  }
+
+  .test-draft {
+    display: block;
   }
 }

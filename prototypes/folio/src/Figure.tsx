@@ -15,6 +15,28 @@ import { useWorkspace } from "./workspace.tsx";
 
 type Form = "prose" | "table";
 
+/**
+ * The shortest faithful wording of each qualification for running text: [first mention, when the same
+ * passage has just said it]. Tables and the margin record always print the kit's full wording.
+ */
+const INLINE: Readonly<Record<string, readonly [string, string]>> = {
+  "all causes, not the cost of Long COVID": ["all causes, not the cost of Long COVID", "all causes"],
+  "already inside total spending; do not add": ["already inside the total, do not add", "inside the total, do not add"],
+  "all causes, not visits caused by Long COVID": ["all causes, not visits caused by Long COVID", "all causes"],
+  "annualized hours; time, not dollars": ["time, not dollars", "time, not dollars"],
+  "among respondents who answered yes or no": ["of those who answered yes or no", "of those who answered"],
+  "a screening measure, not a diagnosis": ["a screen, not a diagnosis", "a screen"],
+  "survey-weighted national estimate, not a local count": ["a national estimate, not a local count", "national, not local"],
+  "share of the state's population, not of people with Long COVID": ["of the state's population", "of the state's population"],
+  "access context, not Long COVID prevalence or cost": ["access context, not Long COVID", "access context"],
+  "a requirement, not a saving or return": ["a requirement, not a saving", "a requirement, not a saving"]
+};
+
+function qualifierWords(figure: FigureModel, form: Form, again: boolean): string {
+  if (form === "table") return figure.qualifiers.join("; ");
+  return figure.qualifiers.map(text => INLINE[text]?.[again ? 1 : 0] ?? text).join("; ");
+}
+
 /** The range or margin in words, always containing the kit's own text. */
 export function uncertaintyWords(figure: FigureModel, form: Form): string | null {
   const uncertainty = figure.uncertainty;
@@ -38,9 +60,9 @@ export function RangeBar({ figure, min = 0, max }: { figure: FigureModel; min?: 
     <svg className="range" viewBox="0 0 240 16" role="img" aria-label={`${uncertainty.label}: ${uncertainty.text}`}>
       <line className="range-track" x1="4" y1="8" x2="236" y2="8" />
       <line className="range-span" x1={low} y1="8" x2={high} y2="8" />
-      <line className="range-end" x1={low} y1="3" x2={low} y2="13" />
-      <line className="range-end" x1={high} y1="3" x2={high} y2="13" />
-      <circle className="range-point" cx={x(figure.raw)} cy="8" r="3.4" />
+      <line className="range-end" x1={low} y1="2" x2={low} y2="14" />
+      <line className="range-end" x1={high} y1="2" x2={high} y2="14" />
+      <circle className="range-point" cx={x(figure.raw)} cy="8" r="4.6" />
     </svg>
   );
 }
@@ -63,10 +85,12 @@ interface FigureProps {
   readonly form?: Form;
   /** Drop the parenthesis. Honoured only for assumptions and results, whose form already says what they are. */
   readonly bare?: boolean;
+  /** The same passage has just stated this qualification in full, so the short form is enough here. */
+  readonly again?: boolean;
 }
 
 /** A figure set in running text or a list. */
-export function Figure({ figure, noun, form = "prose", bare = false }: FigureProps) {
+export function Figure({ figure, noun, form = "prose", bare = false, again = false }: FigureProps) {
   const { pinned, pin } = useWorkspace();
   if (figure.figureClass === "missing") return <Blank id={figure.id}>{figure.qualifiers[0]}</Blank>;
 
@@ -100,7 +124,7 @@ export function Figure({ figure, noun, form = "prose", bare = false }: FigurePro
           {" ("}
           {range !== null ? <span {...uncertaintyMark()}>{range}</span> : null}
           {range !== null && figure.qualifiers.length > 0 ? "; " : null}
-          {figure.qualifiers.length > 0 ? <span {...qualifierMark()}>{figure.qualifiers.join("; ")}</span> : null}
+          {figure.qualifiers.length > 0 ? <span {...qualifierMark()}>{qualifierWords(figure, form, again)}</span> : null}
           {")"}
         </span>
       ) : null}

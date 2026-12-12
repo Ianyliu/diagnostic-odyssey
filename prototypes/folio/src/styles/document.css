@@ -1,8 +1,7 @@
 /* The document: cover, chapters, passages with margin notes, plates and the gap. */
 
 .chapter {
-  padding-top: 6rem;
-  scroll-margin-top: var(--bar);
+  padding-top: 5.5rem;
 }
 
 .chapter-last {
@@ -21,13 +20,26 @@
   color: var(--blank);
 }
 
+/* On wide screens the chapter numeral hangs in the gutter, so titles align with the text they head. */
+@media (min-width: 1100px) {
+  .chapter-title {
+    position: relative;
+  }
+
+  .chapter-number {
+    position: absolute;
+    right: 100%;
+    margin-right: 0.42em;
+  }
+}
+
 /* Sideheads: italic, text size. The chapter title is the only large heading in a chapter. */
 .passage-title {
   margin: 2.6rem 0 0.5rem;
   font-size: 1.3125rem;
   font-style: italic;
   line-height: 1.3;
-  scroll-margin-top: calc(var(--bar) + 1rem);
+  scroll-margin-top: 1.25rem;
 }
 
 /* A passage and its notes */
@@ -63,6 +75,10 @@
     padding-left: 0.9rem;
     border-left: 2px solid var(--rule);
   }
+
+  .cover-abstract .block-margin {
+    margin-top: 2.25rem;
+  }
 }
 
 .notes {
@@ -88,21 +104,21 @@
 
 /* Cover */
 .cover {
-  padding-top: clamp(2.75rem, 8vh, 5.5rem);
+  padding-top: clamp(2.25rem, 6.5vh, 4.25rem);
 }
 
 .cover-title {
-  max-width: 14.6em;
-  margin-bottom: 1.5rem;
-  font-size: clamp(2.3rem, 4.6vw, 4.1rem);
+  max-width: 17em;
+  margin-bottom: 1.3rem;
+  font-size: clamp(2.2rem, 4.2vw, 3.75rem);
   font-weight: 380;
-  line-height: 1.06;
+  line-height: 1.07;
   letter-spacing: -0.016em;
 }
 
 .standfirst {
-  max-width: 35rem;
-  margin-bottom: clamp(2.25rem, 5vh, 3.5rem);
+  max-width: 40rem;
+  margin-bottom: clamp(2rem, 4.5vh, 3rem);
   font-size: 1.5rem;
   line-height: 1.38;
   color: var(--ink-soft);
@@ -253,7 +269,6 @@
   margin-top: 6rem;
   padding-block: clamp(6.5rem, 21vh, 12.5rem);
   background: var(--band);
-  scroll-margin-top: var(--bar);
 }
 
 .gap-statement {
@@ -293,6 +308,14 @@
   margin: 0;
   font: 400 0.875rem/1.5 var(--sans);
   color: var(--ink-soft);
+}
+
+.crossing-state .blank-mark {
+  font: 400 1.3125rem/1 var(--serif);
+}
+
+.crossing-state .blank-words {
+  font-size: 1em;
 }
 
 .gap-scope {
@@ -421,22 +444,32 @@
   font-weight: 600;
 }
 
+.ask-from .fig-value,
+.block-margin .fig-value,
+.strip-caption .fig-reviewed-national .fig-value {
+  color: var(--ink);
+}
+
+.block-margin .fig-assumption .fig-value {
+  color: var(--pen);
+}
+
 .askable + .fine-print {
   margin-top: 1rem;
 }
 
 .gaps li {
   display: grid;
-  grid-template-columns: 4.4rem 1fr;
-  column-gap: 0.9rem;
+  grid-template-columns: 4.9rem 1fr;
+  column-gap: 1.1rem;
   padding: 1.05rem 0;
   border-top: 1px solid var(--rule);
 }
 
 .gaps li > .blank {
   grid-row: 1 / span 3;
-  font-size: 1.5rem;
-  line-height: 1.25;
+  font-size: 1.3125rem;
+  line-height: 1.5;
 }
 
 .gap-title {

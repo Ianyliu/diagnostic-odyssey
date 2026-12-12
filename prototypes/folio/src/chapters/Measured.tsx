@@ -34,8 +34,8 @@ export function Measured() {
         <h3 className="passage-title">Money</h3>
         <Block margin={<FigureNotes figures={[figure(ID.total), figure(ID.perPerson), figure(ID.outOfPocket)]} />}>
           <p>
-            In {year} this group&rsquo;s health care cost <National id={ID.total} />. That comes to <National id={ID.perPerson} noun="a person" />, of
-            which <National id={ID.outOfPocket} /> was paid out of pocket.
+            In {year} this group&rsquo;s health care cost <National id={ID.total} />. That comes to <National id={ID.perPerson} noun="a person" again />, of
+            which <National id={ID.outOfPocket} again /> was paid out of pocket.
           </p>
           <p>
             The survey has no comparison group, so none of this says what Long COVID itself adds. It describes what people who have it spent on all
@@ -46,7 +46,7 @@ export function Measured() {
         <h3 className="passage-title">Time</h3>
         <Block margin={<FigureNotes figures={[figure(ID.bills), figure(ID.paperwork), figure(ID.priorApproval)]} />}>
           <p>
-            People in this group spent <National id={ID.bills} /> managing medical bills and insurance, and <National id={ID.paperwork} /> on
+            People in this group spent <National id={ID.bills} /> managing medical bills and insurance, and <National id={ID.paperwork} again /> on
             paperwork, finding clinicians and getting approvals. Of those who answered the question, <National id={ID.priorApproval} /> had a prior
             approval denied or delayed by their insurer.
           </p>
@@ -56,7 +56,7 @@ export function Measured() {
         <Block margin={<FigureNotes figures={[figure(ID.distress), figure(ID.depressionScreen)]} />}>
           <p>
             On the K6 scale, <National id={ID.distress} /> met the threshold for serious psychological distress. On the PHQ-2,{" "}
-            <National id={ID.depressionScreen} /> screened positive for depressive symptoms. Both are screens. Neither is a diagnosis.
+            <National id={ID.depressionScreen} again /> screened positive for depressive symptoms. Both are screens. Neither is a diagnosis.
           </p>
         </Block>
       </div>

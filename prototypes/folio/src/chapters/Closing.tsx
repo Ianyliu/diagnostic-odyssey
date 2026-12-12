@@ -20,7 +20,8 @@ export function Closing() {
           <p>
             As it stands, this brief rests on {plural(printed, "printed national figure", "printed national figures")},{" "}
             {plural(stamped, `stamped indicator for ${place}`, `stamped indicators for ${place}`)}, {plural(INPUT_FIELDS.length, "assumption", "assumptions")} in pen
-            and the arithmetic that follows from them. It carries {plural(asked, "request", "requests")} to local data owners and names{" "}
+            and the arithmetic that follows from them. It carries {asked === 0 ? "no requests" : plural(asked, "request", "requests")} to local data
+            owners and names{" "}
             {plural(missing, "thing", "things")} nobody has measured.
           </p>
           <p>

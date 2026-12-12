@@ -13,7 +13,7 @@ export function PlanStrip({ scenario, result }: { scenario: Scenario; result: Sc
   const capacityX = x(capacity);
   return (
     <figure className="strip">
-      <svg viewBox="0 0 640 78" className="strip-drawing" role="img" aria-labelledby="strip-caption" preserveAspectRatio="xMidYMid meet">
+      <svg viewBox="0 0 640 60" className="strip-drawing" role="img" aria-labelledby="strip-caption" preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="folio-pen-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="7" className="strip-hatch" />
@@ -22,16 +22,15 @@ export function PlanStrip({ scenario, result }: { scenario: Scenario; result: Sc
             <line x1="0" y1="0" x2="0" y2="6" className="strip-hatch-over" />
           </pattern>
         </defs>
-        <rect x="6" y="26" width={x(scenario.eligible_population) - 6} height="34" className="strip-eligible" />
-        <rect x="6" y="26" width={x(result.intended_reach) - 6} height="34" fill="url(#folio-pen-hatch)" className="strip-intended" />
-        <rect x="6" y="26" width={x(result.reached_participants) - 6} height="34" className="strip-served" />
+        <rect x="6" y="12" width={x(scenario.eligible_population) - 6} height="34" className="strip-eligible" />
+        <rect x="6" y="12" width={x(result.intended_reach) - 6} height="34" fill="url(#folio-pen-hatch)" className="strip-intended" />
+        <rect x="6" y="12" width={x(result.reached_participants) - 6} height="34" className="strip-served" />
         {result.capacity_gap > 0 ? (
-          <rect x={capacityX} y="26" width={Math.max(0, x(result.intended_reach) - capacityX)} height="34" fill="url(#folio-over-hatch)" className="strip-over" />
+          <rect x={capacityX} y="12" width={Math.max(0, x(result.intended_reach) - capacityX)} height="34" fill="url(#folio-over-hatch)" className="strip-over" />
         ) : null}
-        <line x1={capacityX} y1="12" x2={capacityX} y2="68" className="strip-capacity" />
-        <text x={capacityX} y="8" className="strip-label" textAnchor={capacityX > 560 ? "end" : capacityX < 80 ? "start" : "middle"}>room for this many</text>
-        <line x1="6" y1="68" x2="634" y2="68" className="strip-axis" />
-        <line x1="6" y1="64" x2="6" y2="72" className="strip-axis" />
+        <line x1={capacityX} y1="2" x2={capacityX} y2="54" className="strip-capacity" />
+        <line x1="6" y1="54" x2="634" y2="54" className="strip-axis" />
+        <line x1="6" y1="50" x2="6" y2="58" className="strip-axis" />
       </svg>
       <figcaption id="strip-caption" className="strip-caption">
         Drawn to scale, in people. Outline: <Figure figure={figureFromAssumption("eligible_population", scenario)} bare /> who could be eligible.

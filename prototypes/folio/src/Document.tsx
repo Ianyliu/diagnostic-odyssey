@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
-import { CHAPTERS, type ChapterId } from "./parts.tsx";
+import { CHAPTERS, useActiveChapter, type ChapterId } from "./parts.tsx";
 import { useWorkspace } from "./workspace.tsx";
 import { Cover } from "./chapters/Cover.tsx";
 import { Measured } from "./chapters/Measured.tsx";
@@ -33,15 +33,15 @@ function Rail({ active }: { active: ChapterId }) {
 
 export function Document() {
   const { chapter } = useParams();
-  const [active, setActive] = useState<ChapterId>("cover");
+  const { active, setActive } = useActiveChapter();
   const first = useRef(true);
 
   useEffect(() => {
     const target = chapter ? document.getElementById(`ch-${chapter}`) : null;
     const calm = first.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     first.current = false;
-    if (target) target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-    else window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    if (target) void target.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    else void window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
   }, [chapter]);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function Document() {
     );
     sections.forEach(section => observer.observe(section));
     return () => observer.disconnect();
-  }, []);
+  }, [setActive]);
 
   return (
     <>

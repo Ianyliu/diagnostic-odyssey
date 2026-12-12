@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import type { FigureModel } from "@kit";
 import { Blank, Figure, FigureRecord, RangeBar } from "./Figure.tsx";
 import { useWorkspace } from "./workspace.tsx";
@@ -14,6 +14,20 @@ export const CHAPTERS = [
 ] as const;
 
 export type ChapterId = (typeof CHAPTERS)[number]["id"];
+
+/** Which chapter the reader is in, shared between the document and the top bar. */
+const ActiveChapterContext = createContext<{ active: ChapterId; setActive: (id: ChapterId) => void } | null>(null);
+
+export function ActiveChapterProvider({ children }: { children: ReactNode }) {
+  const [active, setActive] = useState<ChapterId>("cover");
+  return <ActiveChapterContext.Provider value={{ active, setActive }}>{children}</ActiveChapterContext.Provider>;
+}
+
+export function useActiveChapter() {
+  const value = useContext(ActiveChapterContext);
+  if (!value) throw new Error("useActiveChapter must be used inside ActiveChapterProvider");
+  return value;
+}
 
 /** A passage of text with its notes beside it. On narrow screens the notes fold underneath. */
 export function Block({ children, margin, wide = false, className = "" }: { children: ReactNode; margin?: ReactNode; wide?: boolean; className?: string }) {
@@ -54,11 +68,11 @@ export function ChapterHeading({ id, children }: { id: ChapterId; children: Reac
 }
 
 /** A reviewed national figure by id, or an empty bracket if the release does not carry it. */
-export function National({ id, noun }: { id: string; noun?: ReactNode }) {
+export function National({ id, noun, again = false }: { id: string; noun?: ReactNode; again?: boolean }) {
   const { nationalById } = useWorkspace();
   const entry = nationalById.get(id);
   if (!entry) return <Blank id={id}>not in this release</Blank>;
-  return noun === undefined ? <Figure figure={entry.figure} /> : <Figure figure={entry.figure} noun={noun} />;
+  return noun === undefined ? <Figure figure={entry.figure} again={again} /> : <Figure figure={entry.figure} noun={noun} again={again} />;
 }
 
 /** A numbered plate: a table or map that opens in place for readers who want all of it. */

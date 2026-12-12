@@ -109,8 +109,25 @@
   margin-bottom: 1.8rem;
 }
 
-.brief-table tbody th {
-  width: 42%;
+.ftable.brief-table tbody th[scope="row"] {
+  width: 44%;
+}
+
+.brief-table .frow-note {
+  width: 34%;
+}
+
+.brief-qualifier,
+.brief-formula {
+  display: block;
+}
+
+.brief-qualifier {
+  color: var(--ink);
+}
+
+.brief-qualifier::first-letter {
+  text-transform: uppercase;
 }
 
 .brief-pen span {
@@ -148,6 +165,23 @@
   font-size: 1.375rem;
 }
 
+.brief-appendix .ftable {
+  font-size: 0.9375rem;
+}
+
+.brief-appendix .ftable tbody th[scope="row"] {
+  width: 35%;
+}
+
+.brief-appendix .frow-range {
+  width: 9.25rem;
+}
+
+.brief-appendix .frow-note {
+  width: 21%;
+  min-width: 8rem;
+}
+
 .brief-foot {
   margin-top: 3.2rem;
   padding-top: 1rem;
@@ -169,8 +203,14 @@
   .brief-page {
     padding: 0;
   }
+}
 
-  .brief-table tbody th {
+@media (max-width: 899px) {
+  .ftable.brief-table tbody th[scope="row"],
+  .brief-appendix .ftable tbody th[scope="row"],
+  .brief-appendix .frow-range,
+  .brief-appendix .frow-note,
+  .brief-table .frow-note {
     width: auto;
   }
 }

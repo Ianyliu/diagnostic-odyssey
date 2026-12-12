@@ -40,7 +40,10 @@ const RESULTS: readonly ResultKey[] = [
 export function Brief() {
   const { state, evidence, county, national } = useWorkspace();
   const brief = useMemo(() => composeBrief(state, evidence), [state, evidence]);
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    // A block body: newer browsers return a promise from scrollTo, and an effect must not return one.
+    window.scrollTo(0, 0);
+  }, []);
 
   const year = brief.context.evidence_year;
   const included = new Set(brief.burden_findings.map(estimate => estimate.estimate_id));
@@ -111,7 +114,7 @@ export function Brief() {
           {brief.scenario ? (
             <>
               <table className="ftable brief-table">
-                <caption>The eight planning assumptions</caption>
+                <caption>The eight planning assumptions. Each is yours; none is a finding.</caption>
                 <tbody>
                   {INPUT_FIELDS.map(field => {
                     const figure = figureFromAssumption(field, brief.scenario!.input);
@@ -119,7 +122,6 @@ export function Brief() {
                       <tr key={field} className="brow" {...figureMark(figure)}>
                         <th scope="row">{figure.label}</th>
                         <td className="frow-value brief-pen"><span {...valueMark(figure)}>{figure.valueText}</span></td>
-                        <td className="frow-note"><span {...qualifierMark()}>{figure.qualifiers.join("; ")}</span></td>
                       </tr>
                     );
                   })}
@@ -138,7 +140,8 @@ export function Brief() {
                           <span {...valueMark(figure)}>{figure.valueText}</span>
                         </td>
                         <td className="frow-note">
-                          {RESULT_COPY[key].formula}. <span {...qualifierMark()}>{figure.qualifiers.join("; ")}</span>
+                          <span className="brief-qualifier" {...qualifierMark()}>{figure.qualifiers.join("; ")}.</span>{" "}
+                          <span className="brief-formula">Worked out as {RESULT_COPY[key].formula}.</span>
                         </td>
                       </tr>
                     );

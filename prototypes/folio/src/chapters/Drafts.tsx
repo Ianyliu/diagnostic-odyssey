@@ -85,6 +85,7 @@ function DraftTable({ caption, columns }: { caption: string; columns: readonly D
           ) : null}
         </tbody>
       </table>
+      <p className="draft-hint">Scroll sideways to see every draft.</p>
     </div>
   );
 }

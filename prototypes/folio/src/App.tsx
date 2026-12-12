@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Brief } from "./Brief.tsx";
 import { Document } from "./Document.tsx";
-import { CHAPTERS } from "./parts.tsx";
+import { ActiveChapterProvider, CHAPTERS, useActiveChapter } from "./parts.tsx";
 import { applyTheme, currentTheme, type Theme } from "./theme.ts";
 
 function ThemeButton({ className = "bar-button" }: { className?: string }) {
@@ -28,7 +28,11 @@ function ContentsMenu() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => setOpen(false), [location.pathname]);
+  const { active } = useActiveChapter();
+  const here = CHAPTERS.find(chapter => chapter.id === active);
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
   useEffect(() => {
     if (!open) return;
     const close = (event: KeyboardEvent) => {
@@ -41,6 +45,7 @@ function ContentsMenu() {
     <div className="contents-menu" ref={menu}>
       <button type="button" className="bar-button" aria-expanded={open} aria-controls="contents-list" onClick={() => setOpen(value => !value)}>
         Contents
+        {here && here.id !== "cover" ? <span className="contents-here">: {here.title}</span> : null}
       </button>
       {open ? (
         <nav id="contents-list" className="contents-sheet" aria-label="Contents">
@@ -81,7 +86,7 @@ function Bar() {
 
 export function App() {
   return (
-    <>
+    <ActiveChapterProvider>
       <button type="button" className="skip" onClick={() => document.getElementById("main")?.focus()}>Skip to the text</button>
       <Bar />
       <Routes>
@@ -90,6 +95,6 @@ export function App() {
         <Route path="/brief" element={<Brief />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </>
+    </ActiveChapterProvider>
   );
 }

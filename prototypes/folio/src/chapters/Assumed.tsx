@@ -92,14 +92,14 @@ export function Assumed() {
               <ul className="results" aria-label="What follows from these assumptions">
                 <li>
                   <span className="equals" aria-hidden="true">=</span>
-                  It would intend to reach <Calc k="intended_reach" result={result} /> people and serve <Calc k="reached_participants" result={result} />.{" "}
+                  It would intend to reach <Calc k="intended_reach" result={result} /> people and serve <Calc k="reached_participants" result={result} />
                   {result.capacity_gap === 0 ? (
                     <>
-                      <span className="calc-word" {...resultMark("capacity_gap", 0)}>Nobody</span> is left over capacity.
+                      . <span className="calc-word" {...resultMark("capacity_gap", 0)}>Nobody</span> is left over capacity.
                     </>
                   ) : (
                     <>
-                      <Calc k="capacity_gap" result={result} over /> people are over capacity.
+                      , leaving <Calc k="capacity_gap" result={result} over /> people over capacity.
                     </>
                   )}
                 </li>

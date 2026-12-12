@@ -20,9 +20,9 @@
 
 /* An assumption in pen: a native field set inside the sentence */
 .pen {
-  min-width: 1.3em;
-  margin: 0 0.03em;
-  padding: 0 0.1em;
+  min-width: 0.8em;
+  margin: 0;
+  padding: 0 0.05em;
   background: transparent;
   border: 0;
   border-bottom: 2px dotted var(--pen);
@@ -80,6 +80,19 @@
   left: 0;
   font-weight: 600;
   color: var(--pen);
+}
+
+/* On wide screens the equals signs hang in the gutter and the sentences keep the text edge. */
+@media (min-width: 1100px) {
+  .results li {
+    padding-left: 0;
+  }
+
+  .equals {
+    left: auto;
+    right: 100%;
+    margin-right: 0.55em;
+  }
 }
 
 .calc,
@@ -162,11 +175,6 @@
 .strip-axis {
   stroke: var(--ink-soft);
   stroke-width: 1;
-}
-
-.strip-label {
-  font: 400 11px var(--sans);
-  fill: var(--ink-soft);
 }
 
 .strip-caption {
