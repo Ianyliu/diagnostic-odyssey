@@ -3,7 +3,7 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/api/:path*",
+      "source": "/api(.*)",
       "destination": "/",
       "permanent": false
     }
