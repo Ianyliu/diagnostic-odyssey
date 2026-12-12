@@ -130,6 +130,17 @@
   margin-top: 1.2rem;
 }
 
+/* Tables without a drawn range give that room to the reading note. */
+.ftable-lead .frow-note,
+.ftable-local .frow-note {
+  width: 40%;
+}
+
+.ftable-lead .frow-range,
+.ftable-local .frow-range {
+  width: 10.5rem;
+}
+
 /* Tables of arithmetic: values in pen colour, the reader's draft in weight */
 .ftable-test {
   margin: 1rem 0 2.2rem;
@@ -311,7 +322,7 @@
     padding-left: 1rem !important;
   }
 
-  .ftable caption {
+  .ftable:not(.ftable-test, .ftable-drafts) caption {
     display: block;
     width: 100%;
   }
