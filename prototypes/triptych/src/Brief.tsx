@@ -81,7 +81,7 @@ export function Brief() {
           <h3>All national findings in this brief</h3>
           {domains.map(domainId => (
             <div className="domain" key={domainId}>
-              <h4>{DOMAIN_PLAIN_NAMES[domainId] ?? domainId}</h4>
+              <h4 className="sub-title">{DOMAIN_PLAIN_NAMES[domainId] ?? domainId}</h4>
               {findings.filter(finding => (domainOf.get(finding.figure.id) ?? "other") === domainId).map(finding => (
                 <Figure key={finding.figure.id} figure={finding.figure} scale={scales.get(finding.figure.unit) ?? null} nested={finding.figure.nestedIn !== null} />
               ))}

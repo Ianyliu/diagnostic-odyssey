@@ -18,6 +18,9 @@
 
 /* The plan drawn to scale. */
 .plan { margin: 0; }
+/* The people strip and what follows from it: one block, full width of the register, that can stay in view. */
+.plan-pin { margin-inline: calc(-1 * var(--reg-pad)); padding: 2px var(--reg-pad) 0; border-bottom: 1.5px solid var(--ink); }
+.plan-pin .follows .fig { border-bottom: 0; }
 .plan svg { display: block; max-width: 100%; }
 .plan-people { overflow: visible; }
 .plan-eligible { fill: none; stroke: var(--pencil); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -84,12 +87,11 @@
 .follows-split { padding-top: 5px; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.4; }
 .follows-split .num { color: var(--pencil); font-weight: 600; }
 
-.plan-minor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 32px; margin-top: 16px; }
+.plan-minor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 32px; margin-top: 14px; }
 .plan-strip .follows .fig { height: auto; }
 
 /* Eight writing lines: label, a pencil value, and a slider that is the line itself. */
 .wlines { margin-top: 20px; padding-top: 12px; border-top: 1.5px solid var(--ink); }
-.wlines h3 { font-size: 1.0625rem; font-weight: 750; letter-spacing: -0.01em; }
 .wlines-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 36px; margin-top: 2px; }
 .wline {
   display: grid;
@@ -210,6 +212,16 @@
 
 @container (min-width: 800px) {
   .follows .fig-formula { display: block; }
+}
+
+/* While the assumptions are edited the strip and its results stay at the head of the register, and
+   anything scrolled into view (a focused field, a section) stops below them. */
+@media (min-width: 760px) and (min-height: 700px) {
+  .plan-pin { position: sticky; top: 0; z-index: 5; }
+  .reg-assumed { scroll-padding-top: 27rem; }
+}
+@media (min-width: 760px) and (max-width: 1199.98px) and (min-height: 700px) {
+  .sheet:not(.focus-assumed) .reg-assumed { scroll-padding-top: 31.5rem; }
 }
 
 @media (pointer: coarse) {

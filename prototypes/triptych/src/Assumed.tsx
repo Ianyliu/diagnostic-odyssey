@@ -131,7 +131,7 @@ function TestOne({ scenario }: { scenario: Scenario }) {
   const axisMax = axisStop(Math.max(scenario.eligible_population, ...capacities, 1) * 1.04, PEOPLE_STOPS);
   return (
     <section className="work" aria-labelledby="work-test">
-      <h3 id="work-test">Test one assumption</h3>
+      <h2 className="part-title" id="work-test">Test one assumption</h2>
       <p className="work-note">{SENSITIVITY_NOTE}</p>
       <div className="choice" role="group" aria-label="Assumption to test">
         {SENSITIVITY_FIELDS.map(option => (
@@ -178,7 +178,7 @@ function OtherDrafts({ scenario }: { scenario: Scenario }) {
   const axisMax = axisStop(Math.max(...rows.map(row => Math.max(row.scenario.eligible_population, row.scenario.capacity)), 1) * 1.04, PEOPLE_STOPS);
   return (
     <section className="work" aria-labelledby="work-drafts">
-      <h3 id="work-drafts">Other drafts</h3>
+      <h2 className="part-title" id="work-drafts">Other drafts</h2>
       <p className="work-note">Side by side on one scale, in no order of merit.</p>
       <div className="table-wrap">
         <table className="strips">
@@ -238,7 +238,7 @@ function KeepDraft() {
 
   return (
     <section className="work" aria-labelledby="work-keep">
-      <h3 id="work-keep">Keep this draft</h3>
+      <h2 className="part-title" id="work-keep">Keep this draft</h2>
       <p className="work-note">Kept drafts last for this session only. Each is a fixed copy of the eight assumptions.</p>
       <p className="keep-form">
         <label htmlFor={nameId}>Name</label>
@@ -302,6 +302,7 @@ export function Assumed({ working }: { working: boolean }) {
   const { state, result, update, setInput, activeField } = useStore();
   const scenario = state.scenario;
   const active = matchingPreset(scenario);
+  const Part = working ? "h2" : "h3";
   return (
     <>
       <p className="defaults-label">{PLANNING_DEFAULTS_LABEL}</p>
@@ -317,7 +318,7 @@ export function Assumed({ working }: { working: boolean }) {
       </div>
       <PlanDiagram scenario={scenario} result={result} onInput={setInput} active={activeField} />
       <section className="wlines" aria-labelledby="wlines-title">
-        <h3 id="wlines-title">The eight assumptions</h3>
+        <Part className="part-title" id="wlines-title">The eight assumptions</Part>
         <div className="wlines-grid">
           {INPUT_FIELDS.map(field => <WritingLine key={field} field={field} />)}
         </div>

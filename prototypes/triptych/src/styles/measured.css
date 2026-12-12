@@ -1,9 +1,9 @@
 /* Measured: national band, a double rule, the state band, and a dotted annex for what awaits review. */
-.band h3, .annex h3, .seam-part h3, .work h3 { font-size: 1.0625rem; font-weight: 750; letter-spacing: -0.01em; }
+.part-title { font-size: 1.0625rem; font-weight: 750; line-height: 1.3; letter-spacing: -0.01em; }
 .band-note { margin-top: 2px; padding-bottom: 7px; border-bottom: 1.5px solid var(--ink); color: var(--ink-soft); font-size: 0.8125rem; }
 .band-local { margin-top: 14px; padding-top: 10px; border-top: 4px double var(--ink); }
 
-.domain h4 { margin-top: 18px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.domain .sub-title { margin-top: 18px; padding-bottom: 4px; border-bottom: 1.5px solid var(--ink); font-size: 0.8125rem; font-weight: 700; }
 
 .cite-bar { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.8125rem; }
 

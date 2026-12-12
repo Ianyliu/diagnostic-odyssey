@@ -92,6 +92,7 @@ function Sheet({ focus }: { focus: Focus }) {
   return (
     <div className={`sheet is-fixed focus-${focus}`}>
       <Bar />
+      <main className="sheet-main">
       {focus === "none" && (
         <div className="titleblock">
           <h1>Plan a Long COVID program for {place} without blurring what is measured, what is assumed and what nobody knows.</h1>
@@ -102,7 +103,7 @@ function Sheet({ focus }: { focus: Focus }) {
           </dl>
         </div>
       )}
-      <main className="registers">
+      <div className="registers">
         <Register id="measured" title="Measured" focus={focus} stock="stock-print"
           meaning="What reviewed surveys and public records say. Every figure carries its range."
           railNote={`${measuredCount} national figures, ${evidence.local.indicators.length} for ${place}`}>
@@ -118,6 +119,7 @@ function Sheet({ focus }: { focus: Focus }) {
           railNote={`= ${formatResult("reached_participants", result)} served`}>
           <Assumed working={focus === "assumed"} />
         </Register>
+      </div>
       </main>
       <nav className="switcher" aria-label="Registers">
         <NavLink to="/measured">Measured</NavLink>

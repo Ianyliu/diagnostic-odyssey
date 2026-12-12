@@ -172,7 +172,8 @@ export function PlanDiagram({ scenario, result, onInput, active }: PlanDiagramPr
   );
 
   return (
-    <figure className={`plan${dragging ? " is-dragging" : ""}`} ref={ref}>
+    <>
+    <div className={`plan plan-pin${dragging ? " is-dragging" : ""}`} ref={ref}>
       <svg ref={svg} className="plan-people" width={width} height={axisY + 22} viewBox={`0 0 ${width} ${axisY + 22}`} role="img"
         aria-label={`Plan to scale: ${eligible.valueText} eligible, ${formatResult("intended_reach", result)} intended, ${formatResult("reached_participants", result)} served, capacity ${capacity.valueText}, ${formatResult("capacity_gap", result)} over capacity.`}>
         <rect className="plan-eligible" x={x0} y={top} width={Math.max(0, eligibleX - x0)} height={bottom - top} />
@@ -240,8 +241,9 @@ export function PlanDiagram({ scenario, result, onInput, active }: PlanDiagramPr
         {follows("reached_participants")}
         {follows("capacity_gap")}
       </div>
+    </div>
 
-      <div className="plan-minor">
+      <div className="plan plan-minor">
         <div className="plan-strip">
           <svg className="plan-money" width={minor} height={58} viewBox={`0 0 ${minor} 58`} role="img"
             aria-label={`Resource requirement to scale: ${formatResult("fixed_program_cost", result)} fixed and ${formatResult("variable_program_cost", result)} that grows with participants.`}>
@@ -292,7 +294,7 @@ export function PlanDiagram({ scenario, result, onInput, active }: PlanDiagramPr
           </div>
         </div>
       </div>
-    </figure>
+    </>
   );
 }
 

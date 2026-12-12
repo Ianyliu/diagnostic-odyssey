@@ -68,15 +68,15 @@
 
 /* Registers */
 .registers { display: grid; grid-template-columns: minmax(0, 1fr); }
-.register { min-width: 0; container-type: inline-size; scrollbar-width: thin; scrollbar-color: var(--dot) transparent; }
-.reg-head { padding: 20px 22px 14px; }
+.register { --reg-pad: 22px; min-width: 0; container-type: inline-size; scrollbar-width: thin; scrollbar-color: var(--dot) transparent; }
+.reg-head { padding: 20px var(--reg-pad) 14px; }
 .reg-title { font-size: 2.25rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; }
 .reg-title a { text-decoration: none; }
 .reg-title a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .reg-meaning { max-width: 34rem; margin-top: 8px; color: var(--ink-soft); }
 .reg-railnote { display: none; }
 .reg-back { display: inline-block; margin-top: 10px; font-size: 0.875rem; font-weight: 600; }
-.reg-body { padding: 0 22px 32px; }
+.reg-body { padding: 0 var(--reg-pad) 32px; }
 
 .band-more { margin-top: 8px; font-size: 0.875rem; }
 
@@ -84,6 +84,18 @@
 
 @media (min-width: 760px) {
   .sheet.is-fixed { height: 100dvh; overflow: hidden; }
+  .sheet-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+  /* The paper stays still while a register's contents move over it, so a pinned block sits on the same grid. */
+  .stock-graph.register, .plan-pin {
+    background-color: var(--graph);
+    background-image:
+      linear-gradient(var(--grid-5) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-5) 1px, transparent 1px),
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+    background-attachment: fixed;
+  }
   .registers {
     flex: 1;
     min-height: 0;
@@ -96,8 +108,9 @@
 }
 
 @media (min-width: 760px) and (max-width: 1199.98px) {
-  .reg-head { padding: 18px 18px 12px; }
-  .reg-body { padding: 0 18px 28px; }
+  .register { --reg-pad: 18px; }
+  .reg-head { padding-top: 18px; padding-bottom: 12px; }
+  .reg-body { padding-bottom: 28px; }
   .reg-title { font-size: 1.875rem; }
 }
 
@@ -157,8 +170,9 @@
   .bar-draft, .bar-edition { display: none; }
   .titleblock { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 16px 16px; }
   .titleblock-notes div:last-child { display: none; }
-  .reg-head { padding: 20px 16px 12px; }
-  .reg-body { padding: 0 16px 28px; }
+  .register { --reg-pad: 16px; }
+  .reg-head { padding-bottom: 12px; }
+  .reg-body { padding-bottom: 28px; }
   .reg-title { font-size: 2rem; }
   .register + .register { border-top: 2px solid var(--ink); }
   .sheet:not(.focus-none) .is-compressed { display: none; }

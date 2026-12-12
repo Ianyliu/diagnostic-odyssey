@@ -1,6 +1,6 @@
 /* Not known: blank stock, dotted outlines, the least ink on the sheet. */
 .seam-note { margin: 4px 0 2px; color: var(--ink-soft); font-size: 0.8125rem; line-height: 1.4; }
-.seam-part h4 { margin: 8px 0 4px; font-size: 0.8125rem; font-weight: 700; }
+.seam-part .sub-title { margin: 8px 0 4px; font-size: 0.8125rem; font-weight: 700; }
 .seam-gaps { margin-top: 12px; padding-top: 8px; border-top: 4px double var(--ink); }
 
 .ask-list { display: grid; gap: 4px; }

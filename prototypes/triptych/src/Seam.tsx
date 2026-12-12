@@ -99,6 +99,9 @@ export function Seam({ working }: { working: boolean }) {
     draft: () => requestFromNationalFinding(evidence, start.estimate.estimate_id)
   }));
   const gaps = listEvidenceGaps(evidence, county);
+  // Headings step down one level at a time from the register title: h1 in focus, h2 otherwise.
+  const Part = working ? "h2" : "h3";
+  const Sub = working ? "h3" : "h4";
 
   const ask = (question: Question) => {
     const request = question.draft();
@@ -127,16 +130,16 @@ export function Seam({ working }: { working: boolean }) {
   return (
     <>
       <section className="seam-part" aria-labelledby="seam-ask">
-        <h3 id="seam-ask">Ask locally</h3>
+        <Part className="part-title" id="seam-ask">Ask locally</Part>
         <p className="seam-note">{REQUEST_SCOPE_NOTE}</p>
-        <h4>About the plan's assumptions</h4>
+        <Sub className="sub-title">About the plan's assumptions</Sub>
         <ul className="ask-list">{fromPlan.map(entry)}</ul>
-        <h4>About a national finding</h4>
+        <Sub className="sub-title">About a national finding</Sub>
         <ul className="ask-list">{fromEvidence.map(entry)}</ul>
         {!working && state.analystRequests.length > 0 && <p className="band-more"><Link className="link" to="/not-known">Open the drafted requests in full</Link></p>}
       </section>
       <section className="seam-part seam-gaps" aria-labelledby="seam-gaps">
-        <h3 id="seam-gaps">No request can answer</h3>
+        <Part className="part-title" id="seam-gaps">No request can answer</Part>
         <ul className="gap-list">
           {gaps.map(gap => (
             <li key={gap.id} className="gap" data-do-class="missing" data-do-id={gap.id}>

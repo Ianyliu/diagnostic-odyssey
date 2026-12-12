@@ -74,6 +74,9 @@ export function Measured({ working }: { working: boolean }) {
   const context = evidence.bundle.context;
   const place = evidence.local.geography.geography_name;
   const cited = new Set(state.localSelection.indicatorIds);
+  // Headings step down one level at a time from the register title: h1 in focus, h2 otherwise.
+  const Part = working ? "h2" : "h3";
+  const Sub = working ? "h3" : "h4";
 
   const ask = (estimateId: string) => {
     const request = requestFromNationalFinding(evidence, estimateId);
@@ -124,7 +127,7 @@ export function Measured({ working }: { working: boolean }) {
   return (
     <>
       <section className="band band-national" aria-labelledby="band-national">
-        <h3 id="band-national">United States, {context.evidence_year}</h3>
+        <Part className="part-title" id="band-national">United States, {context.evidence_year}</Part>
         <p className="band-note">
           AHRQ Medical Expenditure Panel Survey. Adults {context.age_range.replace("-", " to ")} who reported current Long COVID symptoms at their interview.
         </p>
@@ -141,7 +144,7 @@ export function Measured({ working }: { working: boolean }) {
           const parents = entries.filter(entry => entry.figure.nestedIn === null);
           return (
             <div className="domain" key={domainId}>
-              <h4>{DOMAIN_PLAIN_NAMES[domainId] ?? entries[0]?.domainLabel}</h4>
+              <Sub className="sub-title">{DOMAIN_PLAIN_NAMES[domainId] ?? entries[0]?.domainLabel}</Sub>
               {parents.map(parent => (
                 <div key={parent.figure.id}>
                   {nationalRow(parent, false)}
@@ -153,7 +156,7 @@ export function Measured({ working }: { working: boolean }) {
         })}
         {working && workGap && (
           <div className="domain">
-            <h4>{workGap.title}</h4>
+            <Sub className="sub-title">{workGap.title}</Sub>
             <div className="fig fig-missing fig-ledger" data-do-class="missing" data-do-id={workGap.id}>
               <div className="fig-num"><Bracket /></div>
               <div className="fig-words">
@@ -166,7 +169,7 @@ export function Measured({ working }: { working: boolean }) {
       </section>
 
       <section className="band band-local" aria-labelledby="band-local">
-        <h3 id="band-local">{place}</h3>
+        <Part className="part-title" id="band-local">{place}</Part>
         <p className="band-note">Access to care, from HRSA and the Census. None of it measures Long COVID, and no national figure can be scaled down to the state.</p>
         {!working && (
           <>
@@ -183,7 +186,7 @@ export function Measured({ working }: { working: boolean }) {
             </p>
             {groups.map(group => (
               <div className="domain" key={group}>
-                <h4>{LOCAL_GROUP_NAMES[group]}</h4>
+                <Sub className="sub-title">{LOCAL_GROUP_NAMES[group]}</Sub>
                 {local.filter(entry => entry.group === group).map(localRow)}
               </div>
             ))}
@@ -192,7 +195,7 @@ export function Measured({ working }: { working: boolean }) {
       </section>
 
       <section className="annex" aria-labelledby="band-annex">
-        <h3 id="band-annex">Awaiting review</h3>
+        <Part className="part-title" id="band-annex">Awaiting review</Part>
         {working
           ? <CountyAnnex />
           : (
