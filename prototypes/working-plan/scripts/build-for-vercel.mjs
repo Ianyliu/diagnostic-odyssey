@@ -4,15 +4,17 @@
 // The existing project's Root Directory is apps/web, so this runs with cwd = apps/web, after the
 // project's normal dependency install. It builds the prototype with the repository's own Vite
 // into apps/web/<outDir> and verifies the output still runs under the unchanged security headers.
-// It refuses Production builds, so this branch can only ever produce a Preview.
+// It builds only when VERCEL_ENV=preview (see preview-guard.mjs), so this branch can only ever produce a Preview.
 //
 // Usage (cwd = apps/web): node ../../prototypes/working-plan/scripts/build-for-vercel.mjs [outDir]
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { previewBuildDecision } from "./preview-guard.mjs";
 
-if (process.env.VERCEL_ENV === "production") {
-  console.error("Refusing to build: the Working Plan prototype is a Preview-only concept, never a production deployment.");
+const decision = previewBuildDecision(process.env);
+if (!decision.allowed) {
+  console.error(`Refusing to build: the Working Plan prototype is a Preview-only concept, never a production deployment. ${decision.reason}`);
   process.exit(1);
 }
 const proto = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

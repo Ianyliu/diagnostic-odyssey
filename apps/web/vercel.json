@@ -30,7 +30,12 @@
   ],
   "redirects": [
     {
-      "source": "/api/:path*",
+      "source": "/api",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/api/(.*)",
       "destination": "/",
       "permanent": false
     }

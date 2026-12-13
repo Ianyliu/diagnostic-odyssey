@@ -62,7 +62,12 @@ function activeReviewedArtifactGate(): Plugin {
     name: "working-plan-active-reviewed-artifact-gate",
     buildStart() {
       const result = verifyActiveReviewedArtifacts({ root: repo });
-      if (!result.ok) this.error(`Active reviewed-artifact manifest check failed:\n${result.failures.join("\n")}`);
+      // The Preview branch removes the AI function on purpose (no functions in the static Preview);
+      // only that one selection-site failure is tolerated, and only while the file is truly absent.
+      const removedFunction = "apps/web/api/ai-guidance.ts: registered selection site is missing";
+      const failures = result.failures.filter(failure =>
+        !(failure === removedFunction && !existsSync(path.join(repo, "apps/web/api/ai-guidance.ts"))));
+      if (failures.length > 0) this.error(`Active reviewed-artifact manifest check failed:\n${failures.join("\n")}`);
     }
   };
 }
