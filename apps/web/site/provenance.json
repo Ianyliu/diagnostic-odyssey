@@ -1,0 +1,18 @@
+{
+  "name": "Pencil in a year of Long COVID (static Preview)",
+  "repository": "Ianyliu/diagnostic-odyssey",
+  "sourceConceptCommit": "02ea307aa2f4188e09e5a4093f98e92d29c6f98b",
+  "sourceConceptTree": "cda15635db9cc42bcb01d41a8dc5e9c5b7d705ed",
+  "sourceConceptPath": "concepts/pencil-year",
+  "originalConceptCommit": "78b853426c51b6ef7ec7b988a7fa481249fa4785",
+  "originalConceptTree": "76f32f4a84c0a2e596473d5ac5b24f62dde7b682",
+  "omittedFromSource": [
+    "README.md",
+    "tools/extract-evidence.mjs"
+  ],
+  "addedForPublication": [
+    "provenance.json"
+  ],
+  "evidence": "evidence.js is generated from the reviewed artifact meps-2024-long-covid-candidate-20260926T011343Z and is byte-identical to the original concept's.",
+  "fonts": "Archivo, Newsreader and Kalam, SIL Open Font License 1.1; licence texts are in fonts/."
+}

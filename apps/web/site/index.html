@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnostic Odyssey: pencil in a year of Long COVID</title>
+<meta name="description" content="Make six guesses, in pencil, about U.S. adults with Long COVID as a group in 2024. A reviewed national survey inks in the ones it can check. A product concept.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Shared drawing materials: graphite texture for pencil, hatches for pencil and for the survey's confidence interval. -->
+<svg class="materials" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="graphite" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.3" xChannelSelector="R" yChannelSelector="G" result="wobble"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.5 1.45" result="tooth"/>
+      <feComposite in="wobble" in2="tooth" operator="in"/>
+    </filter>
+    <pattern id="range-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="4" fill="#DDE3FB" fill-opacity="0.55"/>
+      <rect width="1.6" height="4" fill="#6F7FE6"/>
+    </pattern>
+  </defs>
+</svg>
+
+<header class="bar">
+  <a class="mark" href="#top" aria-label="Diagnostic Odyssey, start">
+    <svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true">
+      <circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M5.5 17.5c2.5-7 6-10.500 9-10.500s4.500 2.200 3.600 5.400c-.9 3.100-3.900 5-7 4.300" fill="none" stroke="#F6C945" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span>Diagnostic Odyssey</span>
+  </a>
+  <p class="edition">Edition 01: Long COVID, United States, 2024</p>
+  <nav class="bar-links" aria-label="On this page">
+    <a href="#read">How to read the sheet</a>
+    <a href="#source">Where the ink comes from</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="stage" id="stage" aria-label="Six guesses about Long COVID in 2024">
+    <div class="intro">
+      <h1 id="headline">Pencil in a year of Long COVID.</h1>
+      <p class="lede" id="lede">Make six guesses about U.S. adults with Long COVID as a group, not about any one person. A reviewed national survey inks in the ones it can check.</p>
+    </div>
+    <div class="ask" id="ask" aria-live="polite"></div>
+    <div class="sheet-wrap">
+      <article class="sheet" id="sheet" data-mode="play" aria-label="The year sheet"></article>
+    </div>
+    <div class="answer" id="answer"></div>
+  </section>
+
+  <section class="band essay" aria-labelledby="why-title">
+    <div class="band-inner two-col">
+      <h2 id="why-title">A plan is a picture of someone else's year.</h2>
+      <div class="prose">
+        <p>Before a clinic is funded or a navigator is hired, someone in the room is carrying a picture: how often these patients are seen, how much of their time the system takes, what it costs them. When the picture is never written down, it is never checked.</p>
+        <p>Diagnostic Odyssey asks for the picture first, in pencil. Then it prints over it whatever a reviewed source can support, with the confidence interval that source gives, and leaves the rest alone.</p>
+        <p>What is still in pencil at the end is not a failure. It is the list of things a plan is assuming, and the first things worth measuring.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band key" id="read" aria-labelledby="read-title">
+    <div class="band-inner">
+      <h2 id="read-title">Three kinds of mark, and they never mix.</h2>
+      <div class="marks">
+        <figure class="mark-kind">
+          <div class="mark-art" id="art-pencil"></div>
+          <figcaption>
+            <h3>Pencil is yours</h3>
+            <p>A guess, drawn loose. It stays on the sheet until something measured replaces it, and it is never dressed up as more than a guess.</p>
+          </figcaption>
+        </figure>
+        <figure class="mark-kind">
+          <div class="mark-art" id="art-ink"></div>
+          <figcaption>
+            <h3>Ink is estimated</h3>
+            <p>The dark mark is the survey's estimate. Hatching spans its 95% confidence interval, and solid marks fill the count up to the interval's lower limit. The interval is uncertainty about a mean or a proportion, not the spread between people.</p>
+          </figcaption>
+        </figure>
+        <figure class="mark-kind">
+          <div class="mark-art" id="art-blank"></div>
+          <figcaption>
+            <h3>Blank is nobody's yet</h3>
+            <p>No reviewed estimate in this edition. Nothing is printed, and nothing is borrowed from another place or another population to fill the space.</p>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band source" id="source" aria-labelledby="source-title">
+    <div class="band-inner two-col">
+      <div>
+        <h2 id="source-title">Where the ink comes from.</h2>
+        <p class="source-lede">Every printed figure on this page is copied by script from Edition 01's reviewed evidence file: <span data-fill="count"></span> national estimates from the 2024 Medical Expenditure Panel Survey, run by the U.S. Agency for Healthcare Research and Quality. This page uses <span data-fill="used"></span> of them.</p>
+        <p class="source-file"><span data-fill="artifact"></span><br><span data-fill="dataset"></span></p>
+      </div>
+      <dl class="facts">
+        <div>
+          <dt>Who is counted</dt>
+          <dd>Adults aged 18 to 64 who reported Long COVID and had symptoms when interviewed in 2024. The survey puts that at about <span data-fill="population"></span> people (95% confidence interval <span data-fill="population-range"></span>).</dd>
+        </div>
+        <div>
+          <dt>How many answered</dt>
+          <dd><span data-fill="n-core"></span> respondents for visits and spending. Between <span data-fill="n-later-low"></span> and <span data-fill="n-later-high"></span> for the later questionnaire on time and approvals.</dd>
+        </div>
+        <div>
+          <dt>What a year covers</dt>
+          <dd>Visits and spending are for any reason during calendar year 2024: not only care for Long COVID, and not twelve months lived with it. The hours and the approvals question come from a later questionnaire, and the survey agency scales the hours to a year.</dd>
+        </div>
+        <div>
+          <dt>What the figures are</dt>
+          <dd>Means, one proportion and one population count. Each interval is a 95% confidence interval for that estimate, not the spread between people. No one lives the mean year, and no figure says Long COVID caused it.</dd>
+        </div>
+        <div>
+          <dt>What is illustrative</dt>
+          <dd>The calendar and grids are ways to draw a count. They show no actual patient and no order of care. The counts and intervals are the survey's.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="band next" aria-labelledby="next-title">
+    <div class="band-inner two-col">
+      <h2 id="next-title">From a sheet to a plan.</h2>
+      <div>
+        <p class="next-lede">This concept stops at the sheet. Each kind of mark already has somewhere to go in the working product.</p>
+        <ul class="routes">
+          <li><strong>Ink</strong> opens the evidence file: all <span data-fill="count"></span> reviewed estimates with their methods, limits and review record.</li>
+          <li><strong>Pencil</strong> carries into scenario planning, where an assumption keeps its label however far the arithmetic goes.</li>
+          <li><strong>Blank</strong> becomes a data request: the question to put to your own records before anything is funded.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>A product concept, December 2026. It holds no patient records and makes no AI calls. It is not medical advice.</p>
+  <p>Typefaces: Archivo, Newsreader and Kalam, under the SIL Open Font License.</p>
+</footer>
+
+<script src="evidence.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
