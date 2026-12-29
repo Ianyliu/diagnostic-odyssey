@@ -39,14 +39,14 @@
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--do-border);
-  border-radius: var(--do-radius-pill);
+  border-radius: var(--do-radius-control);
   background: var(--do-surface);
 }
 .county-map-view button {
   min-height: 38px;
   padding: 4px 16px;
   border: 0;
-  border-radius: var(--do-radius-pill);
+  border-radius: var(--do-radius-control);
   background: transparent;
   color: var(--do-text-muted);
   font-weight: 600;

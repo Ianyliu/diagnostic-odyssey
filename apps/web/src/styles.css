@@ -291,9 +291,9 @@ main { min-height: calc(100vh - 132px); }
 .caution, .guardrail {
   padding: 14px 18px;
   border-radius: var(--do-radius-control);
-  border: 1px solid var(--do-assumption-border);
-  background: var(--do-assumption-bg);
-  color: var(--do-assumption-text);
+  border: 1px solid var(--do-gap-border);
+  background: var(--do-gap-bg);
+  color: var(--do-gap-text);
   display: grid;
   gap: 4px;
   font-size: var(--do-text-small);
