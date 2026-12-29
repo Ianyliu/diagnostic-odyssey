@@ -1,127 +1,63 @@
-import type {ProviderAdapter, TokenUsage} from "../types.ts";
+import {ProviderError, type ProviderAdapter} from "../types.ts";
+import {postJson, SYSTEM_PROMPT, tokenCount} from "./request.ts";
 
-export function createGeminiAdapter(args?: {
-  apiKey?: string;
+/** The same allowlist as the Preview-only endpoint (apps/web/api/ai-guidance.ts). */
+export const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"] as const;
+export const MAX_OUTPUT_TOKENS = 1024;
+
+type GeminiResponse = {
+  candidates?: {content?: {parts?: {text?: unknown}[]}}[];
+  usageMetadata?: {promptTokenCount?: unknown; candidatesTokenCount?: unknown; thoughtsTokenCount?: unknown};
+};
+
+/**
+ * Paid provider. A key in the environment is not consent to spend: the caller must also pass
+ * `allowLiveCalls`, which the command line sets only for --allow-live-gemini.
+ */
+export function createGeminiAdapter(args: {
+  apiKey: string | undefined;
+  allowLiveCalls: boolean;
   model?: string;
 }): ProviderAdapter {
-  const apiKey = args?.apiKey || process.env.GEMINI_API_KEY;
-  const modelName = args?.model || process.env.GEMINI_MODEL || "gemini-1.5-flash";
-
+  const model = args.model ?? GEMINI_MODELS[0];
+  if (!(GEMINI_MODELS as readonly string[]).includes(model)) {
+    throw new Error(`Unsupported Gemini model. Use one of: ${GEMINI_MODELS.join(", ")}.`);
+  }
   return {
     provider: "gemini",
-    modelName,
-    async generateCandidate({
-      egressJson,
-      temperature,
-      seed,
-      timeoutMs = 15000,
-    }) {
-      if (!apiKey) {
-        throw new Error(
-          "GEMINI_API_KEY environment variable is not set. " +
-            "Gemini evaluation is strictly manual and opt-in."
-        );
-      }
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
-        apiKey
-      )}`;
-
-      const systemPrompt =
-        "You are a strictly bounded candidate generator for Diagnostic Odyssey planning guidance. " +
-        "You accept a JSON ModelEgressV1 snapshot and select ONLY existing finding_ids, option reference_ids (matching claim_code), " +
-        "and request template_ids (matching gap_id and hint_id if released) from the provided input egress. " +
-        "You MUST respond ONLY with a single JSON object conforming strictly to the ModelCandidateV1 schema: " +
-        '{"schema_version":"pg.v1","snapshot_fingerprint":"<exact_fingerprint>","finding_ids":["<id>"],"options":[{"reference_id":"<id>","claim_code":"<code>"}],"requests":[{"template_id":"<id>","gap_id":"<id>","hint_id":null}]}. ' +
-        "Do NOT include explanations, markdown formatting, text notes, warnings, values, or extra fields.";
-
-      const body: Record<string, any> = {
-        systemInstruction: {
-          parts: [{text: systemPrompt}],
-        },
-        contents: [
-          {
-            role: "user",
-            parts: [{text: egressJson}],
+    modelName: model,
+    async generateCandidate({egressJson, temperature, seed, timeoutMs}) {
+      if (!args.allowLiveCalls) throw new ProviderError("live_calls_not_allowed");
+      if (!args.apiKey) throw new ProviderError("missing_api_key");
+      const {data, latencyMs} = await postJson({
+        url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        headers: {"x-goog-api-key": args.apiKey},
+        timeoutMs,
+        body: {
+          systemInstruction: {parts: [{text: SYSTEM_PROMPT}]},
+          contents: [{role: "user", parts: [{text: egressJson}]}],
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: MAX_OUTPUT_TOKENS,
+            temperature,
+            seed,
           },
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature,
         },
+      });
+      const body = data as GeminiResponse | null;
+      const text = body?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (typeof text !== "string" || !text.trim()) throw new ProviderError("empty_response");
+      const promptTokens = tokenCount(body?.usageMetadata?.promptTokenCount);
+      const answerTokens = tokenCount(body?.usageMetadata?.candidatesTokenCount);
+      const thinkingTokens = tokenCount(body?.usageMetadata?.thoughtsTokenCount) ?? 0;
+      return {
+        rawResponseText: text,
+        latencyMs,
+        tokenUsage:
+          promptTokens === null || answerTokens === null
+            ? null
+            : {promptTokens, outputTokens: answerTokens + thinkingTokens},
       };
-
-      if (typeof seed === "number") {
-        body.generationConfig.seed = seed;
-      }
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      const startMs = Date.now();
-
-      try {
-        const response = await fetch(url, {
-          method: "POST",
-          headers: {"Content-Type": "application/json"},
-          body: JSON.stringify(body),
-          signal: controller.signal,
-        });
-
-        const latencyMs = Date.now() - startMs;
-        clearTimeout(timer);
-
-        if (!response.ok) {
-          const text = await response.text().catch(() => "");
-          throw new Error(
-            `Gemini API error (${response.status} ${response.statusText}): ${text}`
-          );
-        }
-
-        const data = (await response.json()) as {
-          candidates?: {
-            content?: {
-              parts?: {text?: string}[];
-            };
-          }[];
-          usageMetadata?: {
-            promptTokenCount?: number;
-            candidatesTokenCount?: number;
-            totalTokenCount?: number;
-          };
-        };
-
-        const rawResponseText =
-          data.candidates?.[0]?.content?.parts?.[0]?.text || "";
-
-        const promptTokens = data.usageMetadata?.promptTokenCount || 0;
-        const candidateTokens = data.usageMetadata?.candidatesTokenCount || 0;
-        const totalTokens =
-          data.usageMetadata?.totalTokenCount || promptTokens + candidateTokens;
-
-        const tokenUsage: TokenUsage = {
-          promptTokens,
-          candidateTokens,
-          totalTokens,
-        };
-
-        // Estimated cost based on Gemini Flash rates ($0.075/1M in, $0.30/1M out)
-        const promptCost = (promptTokens / 1_000_000) * 0.075;
-        const candidateCost = (candidateTokens / 1_000_000) * 0.30;
-        const estimatedCostUsd = Number((promptCost + candidateCost).toFixed(6));
-
-        return {
-          rawResponseText,
-          latencyMs,
-          tokenUsage,
-          estimatedCostUsd,
-        };
-      } catch (err: any) {
-        clearTimeout(timer);
-        if (err.name === "AbortError") {
-          throw new Error(`Gemini request timed out after ${timeoutMs}ms`);
-        }
-        throw new Error(`Gemini API call failed: ${err.message || String(err)}`);
-      }
     },
   };
 }
