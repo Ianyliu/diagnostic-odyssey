@@ -2,14 +2,16 @@
 
 Diagnostic Odyssey uses **Strategic Atlas**, a light-first, cool-neutral editorial design system paired with a **7-role visual semantic grammar ("Grammar of Honesty")**. Color, pattern, typography, and motion always reinforce explicit written labels so readers can distinguish reviewed national evidence, statewide local access context, analyst assumptions, and open information gaps across light, dark, and print views.
 
+The rules behind the current look, and the functional changes it suggests, are in the [December 2026 design review](design-review-2026-12-29.md).
+
 ## Brand identity and assets
 
 | Asset | Purpose | Source / generator |
 | --- | --- | --- |
-| [`apps/web/public/diagnostic-odyssey-mark.svg`](../apps/web/public/diagnostic-odyssey-mark.svg) | Primary astrolabe vector mark (`#101B32` rounded square, `#B8A5FF` outer ring, `#91AAFF` dashed inner ring, `#F5F7FF` trajectory curve, `#3157D5` peak node, `#B8A5FF` waypoint) | Hand-authored SVG used in header chrome and favicon |
-| [`apps/web/public/diagnostic-odyssey-icon.png`](../apps/web/public/diagnostic-odyssey-icon.png) | Crisp `192×192` raster app / Apple touch icon | Checked-in PNG derived from the astrolabe mark |
-| [`apps/web/public/diagnostic-odyssey-horizontal.png`](../apps/web/public/diagnostic-odyssey-horizontal.png) | `760×144` horizontal lockup pairing the astrolabe mark with *Diagnostic Odyssey* and *EVIDENCE & PILOT STRATEGY WORKSPACE* | Checked-in PNG for documentation and light surfaces |
-| [`apps/web/public/og-image.png`](../apps/web/public/og-image.png) | `1200×630` deterministic, non-numeric social share preview (*"Long COVID goes beyond the bill."*) | Generated during `prebuild` by [`scripts/og/render-og-image.mjs`](../scripts/og/render-og-image.mjs) |
+| [`apps/web/public/diagnostic-odyssey-mark.svg`](../apps/web/public/diagnostic-odyssey-mark.svg) | Primary mark: one route that is solid where it is known, dashed where it is assumed and open where it is not yet known, on a `#101B32` rounded square | Hand-authored SVG used in header chrome and favicon |
+| [`apps/web/public/diagnostic-odyssey-icon.png`](../apps/web/public/diagnostic-odyssey-icon.png) | `192×192` raster app / Apple touch icon | Rendered from the mark by [`scripts/brand/render.mjs`](../scripts/brand/render.mjs) |
+| [`apps/web/public/diagnostic-odyssey-horizontal.png`](../apps/web/public/diagnostic-odyssey-horizontal.png) | `760×144` horizontal lockup with the line *What’s known, what’s assumed, what’s missing.* | Rendered from [`scripts/brand/lockup.html`](../scripts/brand/lockup.html) |
+| [`apps/web/public/og-image.png`](../apps/web/public/og-image.png) | `1200×630` non-numeric share image (*"Long COVID goes beyond the bill."*) | Rendered from [`scripts/brand/share-image.html`](../scripts/brand/share-image.html) and committed, so a build needs no browser |
 
 **Palette boundary:** Warm earth tones, terracotta, brown, mustard/gold, sage, teal, and dark green are explicitly excluded from the brand identity. Bright green (`#1ED760` indicator dot, `#0B6E38` light text, `#4ADE80` dark text) is reserved narrowly for positive statuses.
 
@@ -30,7 +32,8 @@ Canonical tokens live in [`packages/ui/src/styles.css`](../packages/ui/src/style
 | Muted text | `--do-text-muted` | `#4B596D` | `#A8B8CC` | `#4A5562` |
 | Structural / control border | `--do-border` / `--do-control-border` | `#D8E0EE` / `#76849B` | `#2A394C` / `#768BA6` | `#8995AA` / `#647182` |
 | Primary action accent (cobalt) | `--do-accent` (`--do-accent-contrast`) | `#3157D5` (`#FFFFFF`) | `#91AAFF` (`#101B32`) | `#3157D5` (`#FFFFFF`) |
-| Journey & focus accent (iris violet) | `--do-journey-accent` / `--do-focus` | `#7154D8` | `#B8A5FF` | `#5F3DB5` / `#101B32` |
+| Focus ring | `--do-focus` | `#3157D5` | `#91AAFF` | `#101B32` |
+| Violet, for assumptions only | `--do-journey-accent` | `#7154D8` | `#B8A5FF` | `#5F3DB5` |
 
 ### 7-role visual semantic grammar
 
@@ -56,7 +59,7 @@ Non-colour scales live in the same file as the colour roles, so components never
 | --- | --- | --- |
 | Shape | `--do-radius-xs` `6px` · `-control` `10px` · `-card` `16px` · `-panel` `22px` · `-stage` `28px` · `-pill` | Controls, cards, landing panels, inset midnight stages, pills |
 | Spacing | `--do-space-1` … `--do-space-8` (`4, 8, 12, 16, 24, 32, 48, 64px`) | 4px base |
-| Type | `--do-text-micro` `0.72rem` · `-caption` `0.78rem` · `-small` `0.86rem` · `-body` · `-lead`; `--do-display-s/m/l/xl` (fluid `clamp()`) · `--do-tracking-label` | Mono micro-labels, sans body, serif display |
+| Type | `--do-text-micro` `0.72rem` · `-caption` `0.78rem` · `-small` `0.86rem` · `-body` · `-lead`; `--do-display-s/m/l/xl` (fluid `clamp()`) · `--do-tracking-label` | Sans labels and body, serif display |
 | Elevation | `--do-elevation-1/2/3` over `--do-shadow-color` (`#101B32` light · `#000000` dark); `--do-shadow-soft` aliases level 2 | Never derived from text ink, which would invert into a glow in dark mode; `none` in print |
 | Motion | `--do-motion-fast` `150ms` · `-standard` `240ms` · `-enter` `680ms` · `--do-ease-out` | One scale; `motion.css` consumes it and defines none |
 | Shell | `--do-shell-height` `56px` · `--do-content-width` `1240px` · `--do-gutter` `24px` · `--do-sticky-offset` | The sticky offset clears the sticky header (`76px` desktop, `84px` collapsed header, `16px` where short viewports unstick it) |
@@ -84,7 +87,7 @@ All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`]
 
 - **Display serif (`--do-font-display`):** `Newsreader Variable` (`wght` + italic) for editorial titles and stop labels.
 - **Body & UI sans (`--do-font-body`):** `Plus Jakarta Sans Variable` for body copy, tables, controls, and captions.
-- **Monospace (`--do-font-mono`):** `IBM Plex Mono` (`400`, `500`, `600`) for stage numbers, eyebrows, and provenance metadata.
+- **Monospace (`--do-font-mono`):** `IBM Plex Mono`, only for keyboard keys and text meant to be copied verbatim.
 - **Numeric alignment:** Global `font-variant-numeric: tabular-nums` and `.numeric-unit` prevent number/unit fragmentation across responsive widths.
 
 ## Shell, navigation, and workspace patterns
@@ -93,7 +96,7 @@ All fonts are self-hosted via `@fontsource` imports in [`apps/web/src/main.tsx`]
 - **Stage bar ([`WorkspaceContextStrip.tsx`](../apps/web/src/components/WorkspaceContextStrip.tsx), views from `stageViewsForPath` in [`workspaceNavigation.ts`](../apps/web/src/data/workspaceNavigation.ts)):** A slim, non-sticky bar under the header on every route except the landing page. *Left:* the views of the current stage as text links, the current one underlined: Burden lists *All domains*, the three domain ledgers, *Evidence limits* and *Synthesis*; Local context lists *Statewide indicators* and *County map* (tagged *preview*); Strategy Lab lists its sections (*Assumptions*, *Outputs*, *Sensitivity*, *Compare*, *Saved scenarios*) as fragment links that open the right tab first; the Planning Brief lists *Brief* and *Strategy AI* when the studio is in the build. Data requests has no views. *Right:* the uncertainty-lens toggle on the Burden ledgers, and one *Scope* disclosure (*Session only · not saved*). Opened, it states the edition and population, the reviewed national measure count and year, the local geography with how many indicators are in the Brief, and the applied scenario by its reader-facing name (never an internal identifier); explains that the workspace lives in the current tab and that exports are records which cannot be re-imported; and links to the Planning Brief, to saving a scenario, and to the coverage roadmap. On narrow screens the views scroll sideways. It reports loaded state only; it is not a readiness score and is hidden in print.
 - **Platform footer:** Brand statement, supporting navigation, the edition line, the product boundary (*Not medical advice, a forecast, or a savings estimate*), and the verified source revision.
 - **Six-chapter *Atlas Unfolded* landing (`OverviewPage.tsx`):**
-  1. *Chapter I — Light Porcelain Hook:* Editorial question (*"What does chronic illness really cost us?"*) + decorative 3-ribbon [`LandingCareHorizon`](../apps/web/src/components/LandingCareHorizon.tsx) gliding into a folded Brief mark without enclosing the first screen in a heavy box. The eyebrow states the platform promise (*Decision intelligence for health-care burden & cost*) and an edition chip under the calls to action names the one live edition and opens the roadmap.
+  1. *Chapter I:* Editorial question (*"What does chronic illness really cost us?"*), aligned left like every other page, above [`LandingCareHorizon`](../apps/web/src/components/LandingCareHorizon.tsx): four lanes for national evidence, local conditions, pilot assumptions and open questions. They never meet, each keeps its own line style, and they arrive in the Brief as separate lines. The live edition is one line of text under the actions and opens the roadmap.
   2. *Chapters II–III — Burden Scale & Sticky Evidence Strata:* Three headline national MEPS figures paired with a desktop sticky *Evidence Architecture* strata panel ([`LandingBurdenStrata`](../apps/web/src/components/LandingBurdenStrata.tsx)) that preserves cohort boundaries.
   3. *Chapter IV — Inset Midnight Navy Stage:* Rounded `#101B32` stage (*"From data to action."*) housing the sweeping `1024×380` Bezier cartographic pathway ([`LandingJourney`](../apps/web/src/components/LandingJourney.tsx)) with primary spine `01→04` and dashed optional `Data requests` spur.
   4. *Chapter V — Four Selective Product Beats:* Separated National MEPS vs. Statewide West Virginia lenses, live deterministic [`StrategyTeaserSandbox`](../apps/web/src/components/StrategyTeaserSandbox.tsx) (*Load into Strategy Lab*), and governed manual AI handoff demo ([`LandingAiDemo`](../apps/web/src/components/LandingAiDemo.tsx)). The fourth beat, [`LandingPlatformRoadmap`](../apps/web/src/components/LandingPlatformRoadmap.tsx) (*One method, many editions*), renders the coverage catalog: the live edition as a solid reviewed card listing its reviewed inventory, and each planned edition as a dashed card that says "No data loaded" and opens the Coverage & Roadmap drawer at its entry.

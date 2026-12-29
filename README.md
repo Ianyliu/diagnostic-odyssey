@@ -202,7 +202,7 @@ Runtime selection is declared in [the active reviewed-artifact manifest](artifac
 
 ## Design & brand (Strategic Atlas)
 
-Strategic Atlas uses an astrolabe identity, cool cobalt/violet accents, editorial typography and a semantic visual grammar that distinguishes reviewed evidence, local context, assumptions, information gaps and warnings. Light, dark and print presentations use the shared UI tokens; fonts are self-hosted and status meaning is never conveyed by color alone.
+Strategic Atlas uses a route mark that is solid where evidence is known, dashed where it is assumed and open where it is missing, editorial typography and a semantic visual grammar that distinguishes reviewed evidence, local context, assumptions, information gaps and warnings. Light, dark and print presentations use the shared UI tokens; fonts are self-hosted and status meaning is never conveyed by color alone.
 
 See [Design and motion](docs/design-and-motion.md) for typography, tokens, responsive layout, motion and branding details.
 
