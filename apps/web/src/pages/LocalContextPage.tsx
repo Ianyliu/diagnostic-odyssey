@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import type { LocalContextRecord } from "@diagnostic-odyssey/contracts";
 import { DetailDrawer } from "../components/DetailDrawer";
 import { EvidenceTiming } from "../components/EvidenceTiming";
+import { FlagMismatchDisclosure } from "../components/FlagMismatch";
 import { LedgerGroup } from "../components/LedgerGroup";
 import { PresentationMode, type Presentation } from "../components/PresentationMode";
 import { WorkspaceDisclosure } from "../components/WorkspaceDisclosure";
@@ -14,6 +15,7 @@ import { getCoverageCatalogEntry } from "../data/coverageCatalog";
 import { getLocalEvidenceFreshness } from "../data/evidenceFreshness";
 import { formatLocalContextValue } from "../data/formatLocalContextValue";
 import { isSelectableLocalContextRecord } from "../data/localContextSelection";
+import { flagTargetForLocalRecord } from "../data/mismatchFlags";
 import {
   formatLocalContextUncertaintyType,
   formatPublishedLocalContextUncertainty,
@@ -493,7 +495,12 @@ export function LocalContextPage() {
         title={inspectRecord?.label ?? ""}
         onClose={() => setDrawerOpen(false)}
       >
-        {inspectRecord && <LocalContextProvenanceDetails record={inspectRecord} />}
+        {inspectRecord && (
+          <>
+            <LocalContextProvenanceDetails record={inspectRecord} />
+            <FlagMismatchDisclosure target={flagTargetForLocalRecord(inspectRecord)} />
+          </>
+        )}
       </DetailDrawer>
     </section>
   );

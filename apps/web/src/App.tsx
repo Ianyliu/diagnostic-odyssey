@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { ArtifactState } from "./components/ArtifactState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ArtifactProvider } from "./data/ArtifactContext";
+import { MismatchFlagsProvider } from "./data/MismatchFlagsContext";
 import { ScenarioLibraryProvider } from "./data/ScenarioLibraryContext";
 import { UncertaintyLensProvider } from "./components/UncertaintyLens";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -35,6 +36,7 @@ export function App() {
       <ArtifactProvider>
         <ArtifactState>
           <ScenarioLibraryProvider>
+          <MismatchFlagsProvider>
           <UncertaintyLensProvider>
           <Routes>
             <Route path="brief/present" element={<Suspense fallback={toolFallback}><BoardroomPage /></Suspense>} />
@@ -81,6 +83,7 @@ export function App() {
             </Route>
           </Routes>
           </UncertaintyLensProvider>
+          </MismatchFlagsProvider>
           </ScenarioLibraryProvider>
         </ArtifactState>
       </ArtifactProvider>

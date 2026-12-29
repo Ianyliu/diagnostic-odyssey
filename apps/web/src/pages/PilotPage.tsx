@@ -8,6 +8,7 @@ import { PathwayBoundaryDrawer } from "./pilot/PathwayBoundaryDrawer"; // Detail
 import { QuantitiesPanel } from "./pilot/QuantitiesPanel"; // DecisionTrace
 import { ResultsPanel } from "./pilot/ResultsPanel"; // PilotDecisionVisuals
 import { SensitivityExplorer } from "../components/SensitivityExplorer";
+import { FlagPilotDrawer } from "../components/FlagMismatch";
 import { useArtifact } from "../data/ArtifactContext";
 import {
   createSensitivityDataRequest,
@@ -96,6 +97,7 @@ function PilotPlannerWorkspace({
 
   const [bottomTab, setBottomTab] = useState<BottomTab>(() => bottomTabForFragment(hash) ?? "sensitivity");
   const [boundaryOpen, setBoundaryOpen] = useState(false);
+  const [flagOpen, setFlagOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const tabButtonRefs = useRef<Partial<Record<BottomTab, HTMLButtonElement | null>>>({});
@@ -211,6 +213,14 @@ function PilotPlannerWorkspace({
           >
             Pathway boundary
           </button>
+          <button
+            type="button"
+            className="text-button"
+            aria-haspopup="dialog"
+            onClick={() => setFlagOpen(true)}
+          >
+            Flag a mismatch
+          </button>
         </div>
       </div>
 
@@ -325,6 +335,7 @@ function PilotPlannerWorkspace({
         scenario={scenario}
         onClose={() => setBoundaryOpen(false)}
       />
+      <FlagPilotDrawer open={flagOpen} scenario={scenario} onClose={() => setFlagOpen(false)} />
     </section>
   );
 }

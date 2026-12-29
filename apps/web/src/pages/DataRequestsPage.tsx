@@ -16,6 +16,7 @@ import {
   formatMechanismLabel,
   formatPathwayStepLabel
 } from "../data/pathwayBoundary";
+import { FlaggedMismatches } from "../components/FlaggedMismatches";
 import { NationalFindingStart } from "../components/NationalFindingStart";
 import { focusTarget } from "../data/fragmentNavigation";
 import {
@@ -390,6 +391,8 @@ export function DataRequestsPage() {
           <Link className="button" to="/brief">Open Planning Brief →</Link>
         </div>
       )}
+
+      <FlaggedMismatches announce={setAnnouncement} />
     </section>
   );
 }

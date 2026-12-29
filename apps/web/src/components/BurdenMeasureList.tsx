@@ -12,9 +12,11 @@ import {
 } from "../data/formatEstimateValue";
 import { formatReleaseStatusLabel } from "../data/presentationLabels";
 import { getBurdenScaleDomain } from "../data/metricGeometry";
+import { flagTargetForEstimate } from "../data/mismatchFlags";
 import { isEligibleNationalFinding } from "../data/nationalFindingRequests";
 import { DetailDrawer } from "./DetailDrawer";
 import { DistributionSummaryFigure } from "./DistributionSummaryText";
+import { FlagMismatchDisclosure } from "./FlagMismatch";
 import { MetricVisual } from "./MetricVisual";
 import { ProvenanceGraph } from "./ProvenanceGraph";
 import { EstimateFigure, useUncertaintyLens } from "./UncertaintyLens";
@@ -251,7 +253,12 @@ export function BurdenMeasureList({
         title={activeEstimate?.label ?? ""}
         onClose={() => setActiveEstimate(null)}
       >
-        {activeEstimate && <EstimateProvenanceDetails estimate={activeEstimate} />}
+        {activeEstimate && (
+          <>
+            <EstimateProvenanceDetails estimate={activeEstimate} />
+            <FlagMismatchDisclosure target={flagTargetForEstimate(activeEstimate)} />
+          </>
+        )}
       </DetailDrawer>
     </>
   );
