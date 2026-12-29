@@ -51,8 +51,14 @@ jobs:
       - name: Scientific and contract characterization (exact equivalence to recorded baseline)
         run: npm run test:characterization
 
+      - name: Provider bakeoff harness tests (offline, mock and stubbed providers only)
+        run: npm run test:bakeoff
+
       - name: Offline synthetic provenance verification
         run: python3 -m unittest discover -s packages/narrative-references/test -p 'test_provenance.py'
+
+      - name: Research-horizon scan tests (offline)
+        run: python3 -m unittest discover -s pipelines/evidence/tests -p 'test_*.py'
 
       - name: Local-context contract tests
         run: |
@@ -116,7 +122,7 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
 
       - name: Set up R
-        uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a # v2.14.1
         with:
           use-public-rspm: true
 

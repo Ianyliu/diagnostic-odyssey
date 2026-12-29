@@ -61,9 +61,9 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 /** Run one interaction; any thrown error or an unmet post-state fails the capture. */
 export async function interact(name, action, verify) {
-  try { await action(); } catch (error) { throw new Error(`interaction "${name}" failed: ${error?.message ?? error}`); }
+  try { await action(); } catch (error) { throw new Error(`interaction "${name}" failed: ${error?.message ?? error}`, { cause: error }); }
   let reached;
-  try { reached = await verify(); } catch (error) { throw new Error(`interaction "${name}" did not reach its expected state: ${error?.message ?? error}`); }
+  try { reached = await verify(); } catch (error) { throw new Error(`interaction "${name}" did not reach its expected state: ${error?.message ?? error}`, { cause: error }); }
   if (reached !== true) throw new Error(`interaction "${name}" did not reach its expected state`);
 }
 

@@ -74,6 +74,7 @@ test("Pilot local-context operations cannot mutate Scenario fields", () => {
   let selection = createPilotLocalContextSelectionForArtifact(localContext);
   selection = selectPilotLocalContext(selection, localContext, recordA.indicator_id);
   selection = selectPilotLocalContext(selection, localContext, recordB.indicator_id);
+  assert.equal(selection.indicatorId, recordB.indicator_id);
   selection = clearPilotLocalContextSelection(localContext);
   assert.equal(selection.indicatorId, null);
   assert.deepEqual(scenario, snapshot);

@@ -12,7 +12,7 @@
 | [Testing and validation strategy](testing.md) | Unit, WCAG contrast, JSON Schema, R synthetic, browser, PDF, and CSP security verification |
 | [CI workflows](operations/ci-workflows.md) · [Engineering release checklist](operations/engineering-release-checklist.md) · [Served-byte parity check](operations/served-parity.md) · [Production acceptance](operations/release-acceptance.md) | Workflow matrix, pins, required-check compatibility, local-vs-actual qualification; pre-merge checklist; post-deploy acceptance |
 | [Architecture decision records](adr/README.md) | Exact-equivalence evidence, TypeScript project split and hermetic tests, self-contained Vercel functions |
-| [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Open governance items](governance/open-items.md) | Setup, checks, hard rules; reporting and scope; decisions that need the project owner |
+| [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md) · [Open governance items](governance/open-items.md) · [Backlog status](governance/backlog-2026-12-29.md) | Setup, checks, hard rules; reporting and scope; decisions that need the project owner |
 | [Analytical release workflow](analytical-release-workflow.md) | Offline MEPS, HRSA/ACS, Typical Range, and linked-condition candidate → review → promotion workflow |
 | [Decision workspace product decisions](decision-workspace-design-decisions.md) | Accepted product rules for county maps, analyst data requests, claim templates, decision traces, and scenario comparison |
 | [Boardroom mode specification](specs/boardroom-mode.md) | Product, functional and technical specification for *Present* (`/brief/present`), with its coordination rules, invariants, implementation notes and the decisions still open |
@@ -24,6 +24,7 @@
 | [Workstream K security headers](security/workstream-k.md) | Strict CSP in `apps/web/vercel.json`, `/theme-init.js`, and enforcement testing |
 | [MEPS 2024 Long COVID methods](methods/meps-2024-long-covid.md) & [Typical Range Phase A](methods/typical-range-phase-a.md) | Survey-aware MEPS estimation and distribution summary methods |
 | [MEPS Long COVID multi-year comparability](methods/meps-multi-year-comparability.md) | Research only (issue #33): candidate years 2021–2025, harmonization matrix for the 21 released 2024 estimates, recommended first comparable series, and `TemporalSeries` contract sketch; no estimates |
+| [Payer split and missing burden domains](methods/meps-2024-candidate-gap-evaluation.md) | Evaluation only (issues #30 and #31 B): which payer groups and which work, function, access and financial measures are precise enough to review; no release |
 | Linked-condition methods (`methods/meps-2024-linked-condition-*.md`) | [Contract](methods/meps-2024-linked-condition-candidate-contract.md), [Implementation](methods/meps-2024-linked-condition-candidate-implementation.md), [Feasibility](methods/meps-2024-linked-condition-feasibility.md), [Feasibility review](methods/meps-2024-linked-condition-feasibility-review.md), [Product policy](methods/meps-2024-linked-condition-product-policy.md), [Governance](methods/meps-2024-linked-condition-reliability-governance.md) |
 
 ## Historical design experiments, audits, and PR archives

@@ -94,7 +94,7 @@ export function readActiveReviewedArtifacts(root = defaultRepositoryRoot()) {
   try {
     parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
   } catch (error) {
-    throw new Error(`active reviewed-artifact manifest is not valid JSON: ${error.message}`);
+    throw new Error(`active reviewed-artifact manifest is not valid JSON: ${error.message}`, { cause: error });
   }
   return validateActiveManifest(parsed);
 }

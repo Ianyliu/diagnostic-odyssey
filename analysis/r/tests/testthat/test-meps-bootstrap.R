@@ -18,6 +18,9 @@ testthat::test_that("canonical MEPS bootstrap loads into a clean environment", {
     "estimate_utilization",
     "estimate_admin_burden",
     "estimate_mental_health",
+    "estimate_esaq_time_sensitivity",
+    "evaluate_payer_split",
+    "evaluate_gap_measures",
     "validate_candidate_records"
   )
   for (name in required_functions) {
@@ -52,6 +55,8 @@ testthat::test_that("bootstrap-loaded MEPS modules do not source their own depen
     "estimate_utilization.R",
     "estimate_admin_burden.R",
     "estimate_mental_health.R",
+    "esaq_time_sensitivity.R",
+    "candidate_gap_evaluation.R",
     "cohort_long_covid.R",
     "survey_designs.R",
     "cohort_diagnostics.R",
