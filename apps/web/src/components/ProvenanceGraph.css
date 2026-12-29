@@ -42,7 +42,7 @@
   transition: background-color var(--do-motion-fast) ease, transform var(--do-motion-fast) ease;
 }
 .provenance-node.is-estimate .provenance-node-mark { background: var(--do-reviewed-text); }
-.provenance-node.is-use .provenance-node-mark { border-color: var(--do-journey-accent); }
+.provenance-node.is-use .provenance-node-mark { border-color: var(--do-accent); }
 .provenance-node.is-artifact .provenance-node-mark { border-radius: 3px; border-color: var(--do-gap-text); }
 .provenance-node:hover .provenance-node-mark,
 .provenance-node:focus-within .provenance-node-mark { transform: scale(1.25); background: var(--do-reviewed-bg); }
@@ -60,11 +60,9 @@
 .provenance-node summary:hover strong { color: var(--do-accent); }
 
 .provenance-node-kicker {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 

@@ -142,7 +142,6 @@ export function LocalContextPage() {
     return (
       <section className="page page-stack">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT</p>
           <h1>West Virginia access conditions</h1>
           <p>Loading reviewed state indicators…</p>
         </header>
@@ -154,7 +153,6 @@ export function LocalContextPage() {
     return (
       <section className="page page-stack">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT</p>
           <h1>West Virginia access conditions</h1>
           <p>Local context unavailable; missing does not mean zero constraint.</p>
         </header>
@@ -340,7 +338,6 @@ export function LocalContextPage() {
     <section className="page page-stack local-ledger-page">
       <div className="atlas-page-top">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT · EDITION 01</p>
           <h1>West Virginia access conditions</h1>
           <p>Reviewed indicators from HRSA and the 2024 Census ACS describe statewide access conditions in West Virginia. They cannot estimate local Long COVID prevalence.</p>
         </header>
@@ -379,23 +376,21 @@ export function LocalContextPage() {
         {selectedCount} {selectedCount === 1 ? "record" : "records"} selected for Planning Brief.
       </p>
 
-      <EvidenceTiming entries={getLocalEvidenceFreshness(localContext)} />
-
       <div className="atlas-local-summary-strip" aria-label="Reviewed West Virginia statewide summary">
         <article className="atlas-local-summary-tile">
-          <span className="visual-kicker">Primary Care HPSA · HRSA</span>
+          <span className="visual-kicker">Primary care shortage areas</span>
           <strong>{primaryTotal ? formatLocalContextValue(primaryTotal) : "—"}</strong>
-          <small>HRSA shortage-area designations (not people)</small>
+          <small>HRSA designations across West Virginia. They count areas and facilities, not people.</small>
         </article>
         <article className="atlas-local-summary-tile">
-          <span className="visual-kicker">Mental Health HPSA · HRSA</span>
+          <span className="visual-kicker">Mental health shortage areas</span>
           <strong>{mentalTotal ? formatLocalContextValue(mentalTotal) : "—"}</strong>
-          <small>Statewide West Virginia only · no county-level data</small>
+          <small>HRSA designations across West Virginia. They count areas and facilities, not people.</small>
         </article>
         <article className="atlas-local-summary-tile">
-          <span className="visual-kicker">Census ACS Access · 2024 5-yr</span>
+          <span className="visual-kicker">Census access conditions</span>
           <strong>{counts.acs} reviewed indicators</strong>
-          <small>Published statewide % shares with 90% margins of error</small>
+          <small>Statewide percentages from the 2024 ACS 5-year release, with 90% margins of error.</small>
         </article>
       </div>
 
@@ -470,6 +465,8 @@ export function LocalContextPage() {
         })}
       </div>
 
+      <EvidenceTiming entries={getLocalEvidenceFreshness(localContext)} />
+
       <div className="atlas-page-footer-bar">
         <div className="atlas-linkbar">
           <Link to="/brief">View selected terrain in Brief <span aria-hidden="true">→</span></Link>
@@ -492,7 +489,7 @@ export function LocalContextPage() {
 
       <DetailDrawer
         open={drawerOpen && inspectRecord !== null}
-        eyebrow="LOCAL CONTEXT · PROVENANCE"
+        eyebrow="Where this indicator comes from"
         title={inspectRecord?.label ?? ""}
         onClose={() => setDrawerOpen(false)}
       >

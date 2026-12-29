@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node --experimental-strip-types ../../scripts/og/render-og-image.mjs",
     "build": "vite build",
     "typecheck": "npm run typecheck:browser && npm run typecheck:server && npm run typecheck:test",
     "typecheck:browser": "tsc -p tsconfig.json --noEmit",

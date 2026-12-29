@@ -65,7 +65,6 @@ export function SensitivityExplorer({
     <section id="sensitivity" className="sensitivity-visual" aria-labelledby="sensitivity-title">
       <div className="sensitivity-heading">
         <div>
-          <p className="visual-kicker">ONE-WAY SENSITIVITY</p>
           <h3 id="sensitivity-title">Test one assumption at a time</h3>
         </div>
         <label className="sensitivity-control">

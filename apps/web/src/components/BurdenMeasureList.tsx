@@ -247,7 +247,7 @@ export function BurdenMeasureList({
 
       <DetailDrawer
         open={activeEstimate !== null}
-        eyebrow="MEPS 2024 · MEASURE PROVENANCE"
+        eyebrow="Where this measure comes from"
         title={activeEstimate?.label ?? ""}
         onClose={() => setActiveEstimate(null)}
       >

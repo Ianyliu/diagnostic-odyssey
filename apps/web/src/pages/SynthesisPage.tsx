@@ -173,7 +173,6 @@ export function SynthesisPage() {
   return (
     <section className="page page-stack synthesis-page">
       <header className="page-heading">
-        <p className="eyebrow">EVIDENCE · SYNTHESIS WORKBENCH</p>
         <h1>Pool study results and see how much they disagree</h1>
         <p>
           Enter each study's reported effect and 95% interval. The workbench pools them, measures their disagreement,

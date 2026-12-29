@@ -194,7 +194,7 @@ export function BriefPage({
     >
       <div className="atlas-memo-shell">
         <header className="page-heading atlas-memo-head">
-          <p className="eyebrow">04 · PLANNING BRIEF · {COVERAGE_EDITION_BADGE}</p>
+          <p className="eyebrow">{COVERAGE_EDITION_BADGE}</p>
           <h1>Long COVID burden and pilot planning brief</h1>
           <p>Reviewed national evidence, selected local context, and explicit pilot assumptions, with interpretation boundaries and data needs intact.</p>
         </header>

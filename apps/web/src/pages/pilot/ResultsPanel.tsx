@@ -36,7 +36,7 @@ export function ResultsPanel({
         </div>
         <div className="atlas-kpi">
           <dt>Exposure difference</dt>
-          <dd>{renderPlanningText(formatPlanningNumber(scenarioResult.difference_person_months, resultNumber))} pm</dd>
+          <dd className="has-unit">{renderPlanningText(formatPlanningNumber(scenarioResult.difference_person_months, resultNumber))} <small>person-months</small></dd>
         </div>
         <div className="atlas-kpi">
           <dt>Resource requirement</dt>

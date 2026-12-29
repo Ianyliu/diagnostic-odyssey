@@ -89,7 +89,6 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
             <div className="atlas-inset-stage">
               <div className="atlas-stage-grid" aria-hidden="true" />
               <div className="atlas-stage-head">
-                <p className="atlas-stage-eyebrow">DIAGNOSTIC ODYSSEY</p>
                 <h2 id="overview-pathway-title" className="atlas-stage-title">
                   From data to <em>action.</em>
                 </h2>
@@ -109,7 +108,6 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
             {/* Beat V-1: Two Lenses Kept Apart */}
             <div className="atlas-lenses-beat" data-reveal="auto">
               <div className="atlas-section-head">
-                <p className="eyebrow">02 · TWO LENSES, KEPT APART</p>
                 <h2 id="overview-lenses-title">National reality. Local ground.</h2>
                 <p className="subtle">
                   Use national estimates to understand burden. Use West Virginia indicators to understand conditions for delivering care.
@@ -162,7 +160,6 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
               <div className="atlas-stage-grid" aria-hidden="true" />
               <div className="atlas-closing-grid">
                 <div className="atlas-closing-copy">
-                  <p className="atlas-stage-eyebrow">THE PLANNING BRIEF</p>
                   <h2 id="overview-closing-title">Walk into the room with a brief you can defend.</h2>
                   <p>
                     Reviewed national estimates, selected West Virginia terrain, explicit pilot assumptions, and open data requests—carried together with every boundary intact, ready to print or export as canonical JSON.

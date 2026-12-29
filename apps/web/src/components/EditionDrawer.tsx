@@ -79,7 +79,7 @@ export function EditionDrawer({ open, initialEditionId = null, onClose }: Editio
   return (
     <DetailDrawer
       open={open}
-      eyebrow="PLATFORM EDITIONS"
+      eyebrow="Platform editions"
       title="Coverage & Roadmap"
       onClose={onClose}
     >

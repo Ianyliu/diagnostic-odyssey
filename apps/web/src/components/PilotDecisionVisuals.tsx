@@ -56,7 +56,6 @@ export function PilotDecisionVisuals({
       <section className="decision-visual" aria-labelledby="capacity-coverage-title">
         <div className="decision-visual-heading">
           <div>
-            <p className="visual-kicker">FEASIBILITY</p>
             <h3 id="capacity-coverage-title">Capacity coverage</h3>
           </div>
           <strong className="visual-headline">{capacityCoverage.headline}</strong>
@@ -103,7 +102,6 @@ export function PilotDecisionVisuals({
       <section className="decision-visual" aria-labelledby="recognition-window-title">
         <div className="decision-visual-heading">
           <div>
-            <p className="visual-kicker">PATHWAY WINDOW</p>
             <h3 id="recognition-window-title">Recognition window</h3>
           </div>
           <strong className="visual-headline visual-headline-compact">
@@ -138,7 +136,6 @@ export function PilotDecisionVisuals({
       <section className="decision-visual" aria-labelledby="resource-composition-title">
         <div className={`decision-visual-heading${scientificResource ? " decision-visual-heading-scientific" : ""}`}>
           <div>
-            <p className="visual-kicker">BUDGET INPUT</p>
             <h3 id="resource-composition-title">Resource split</h3>
           </div>
           <strong className={`visual-headline${scientificResource ? " visual-headline-scientific" : ""}`}>{resourceLabel}</strong>

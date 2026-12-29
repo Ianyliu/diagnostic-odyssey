@@ -75,11 +75,9 @@
 }
 .stage-note span {
   margin-right: 6px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 
@@ -88,11 +86,9 @@
   border: 1px dashed var(--do-gap-border);
   border-radius: var(--do-radius-pill);
   color: var(--do-gap-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* --- View option and scope ----------------------------------------------------------------- */
@@ -192,11 +188,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 
@@ -208,7 +202,6 @@
   height: 7px;
   border-radius: 50%;
 }
-.workspace-context-facts .is-edition dt { color: var(--do-journey-accent); }
 .workspace-context-facts .is-edition dt::before { display: none; }
 .workspace-context-facts .is-reviewed dt::before { background: var(--do-reviewed-text); }
 .workspace-context-facts .is-context dt::before { box-shadow: inset 0 0 0 2px var(--do-selection-text); }

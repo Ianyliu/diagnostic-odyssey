@@ -33,10 +33,9 @@
 }
 
 .request-epistemic-cell > span {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
   color: var(--do-text-muted);
 }
 
@@ -103,9 +102,7 @@
   color: var(--do-text-muted);
   font-size: .72rem;
   font-weight: 750;
-  letter-spacing: .06em;
   line-height: 1.35;
-  text-transform: uppercase;
 }
 
 .data-request-details dd { margin: 4px 0 0; color: var(--do-text); font-size: .88rem; line-height: 1.45; overflow-wrap: anywhere; }
@@ -192,7 +189,7 @@
 .national-finding-start h2 { margin: 0; font-size: 1.05rem; }
 .national-finding-intro { max-width: 80ch; margin: 0; color: var(--do-text-muted); font-size: .86rem; line-height: 1.55; }
 .national-finding-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.national-finding-options legend { margin-bottom: 8px; padding: 0; color: var(--do-text-muted); font-size: .72rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.national-finding-options legend { margin-bottom: 8px; padding: 0; color: var(--do-text-muted); font-size: .72rem; font-weight: 750; }
 .national-finding-option { display: flex; align-items: start; gap: 10px; min-width: 0; min-height: 44px; padding: 12px 14px; border: 1px solid var(--do-border); border-radius: 10px; background: var(--do-surface); cursor: pointer; }
 .national-finding-option:has(input:checked) { border-color: var(--do-selection-border); background: var(--do-selection-bg); box-shadow: inset 0 0 0 1px var(--do-selection-border); }
 .national-finding-option:has(input:focus-visible) { outline: 2px solid var(--do-focus); outline-offset: 2px; }
@@ -200,17 +197,17 @@
 .national-finding-option span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
 .national-finding-option strong { color: var(--do-text); font-size: .9rem; }
 .national-finding-option small { color: var(--do-text-muted); font-size: .78rem; line-height: 1.4; }
-.national-finding-option .national-finding-figure { color: var(--do-text); font-family: var(--do-font-mono); font-size: .74rem; }
+.national-finding-option .national-finding-figure { color: var(--do-text); font-family: var(--do-font-body); font-size: .74rem; }
 .national-finding-preview { display: grid; gap: 10px; min-width: 0; padding-top: 4px; }
 .national-finding-preview h3 { margin: 0; font-size: .95rem; }
 .national-finding-preview dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin: 0; border-top: 1px solid var(--do-border); }
 .national-finding-preview dl > div { min-width: 0; padding: 10px 0; border-bottom: 1px solid var(--do-border); }
-.national-finding-preview dt { color: var(--do-text-muted); font-size: .72rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.national-finding-preview dt { color: var(--do-text-muted); font-size: .72rem; font-weight: 750; }
 .national-finding-preview dd { margin: 4px 0 0; color: var(--do-text); font-size: .86rem; line-height: 1.45; overflow-wrap: anywhere; }
 .national-finding-context,
 .request-national-context { padding: 12px 14px; border: 1px dashed var(--do-control-border); border-radius: 10px; background: var(--do-surface-elevated); }
 .national-finding-context p { max-width: 95ch; margin: 0; color: var(--do-text); font-size: .84rem; line-height: 1.55; overflow-wrap: anywhere; }
-.national-finding-context .national-finding-context-label { margin-bottom: 4px; color: var(--do-text-muted); font-size: .72rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.national-finding-context .national-finding-context-label { margin-bottom: 4px; color: var(--do-text-muted); font-size: .72rem; font-weight: 750; }
 .national-finding-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .national-finding-actions small { max-width: 60ch; color: var(--do-text-muted); font-size: .78rem; line-height: 1.4; }
 @media (max-width: 600px) {

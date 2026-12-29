@@ -55,7 +55,7 @@ export function InterventionEvidenceGap({id = "intervention-options", explanatio
   return <section className="insight-panel intervention-gap" aria-labelledby={`${id}-title`}>
     <div className="insight-panel-heading">
       <span className="insight-symbol" aria-hidden="true">◇</span>
-      <div><p className="visual-kicker">OPTIONS TO INVESTIGATE</p><h2 id={`${id}-title`}>Insufficient reviewed intervention evidence</h2></div>
+      <div><h2 id={`${id}-title`}>Insufficient reviewed intervention evidence</h2></div>
     </div>
     <p>{explanation ?? "No independently released, context-applicable narrative intervention reference is available. This does not establish that an intervention has no effect."}</p>
     <div className="intervention-admission" role="group" aria-label="Intervention option admission requirements">
@@ -95,7 +95,7 @@ function EvidenceRoles({model}: {model: PlanningInsightsModelV1}) {
 
 function Investigations({model}: {model: PlanningInsightsModelV1}) {
   return <section id="planning-investigations" className="insight-investigations" aria-labelledby="planning-investigations-title">
-    <header className="insight-section-heading"><div><p className="visual-kicker">DATA GAPS &amp; NEXT ACTIONS</p><h2 id="planning-investigations-title">Choose what to verify next</h2></div><InsightRoleBadge role="prompt" /></header>
+    <header className="insight-section-heading"><div><h2 id="planning-investigations-title">Choose what to verify next</h2></div><InsightRoleBadge role="prompt" /></header>
     <p className="insight-caption">{model.investigations.explanation}</p>
     {model.investigations.prompts.length ? <div className="investigation-grid">
       {model.investigations.prompts.map(prompt => <article className="investigation-card" key={prompt.field}>
@@ -128,7 +128,7 @@ export function PlanningInsights({model}: {model: PlanningInsightsModelV1}) {
   const applied = model.scenario.applied;
   return <><section id="planning-insights" className="planning-insights" aria-labelledby="planning-insights-title">
     <header className="insights-heading">
-      <div><p className="visual-kicker">AT A GLANCE</p><h2 id="planning-insights-title">Your current planning picture</h2><p className="insight-caption">Deterministic planning preview — no live AI inference.</p></div>
+      <div><h2 id="planning-insights-title">Your current planning picture</h2><p className="insight-caption">Deterministic planning preview — no live AI inference.</p></div>
       <button type="button" className="text-button" aria-expanded={expanded} aria-controls="planning-insights-content" onClick={() => setExpanded(value => !value)}>{expanded ? "Hide insights" : "Show insights"}</button>
     </header>
     <label className="insights-print-choice"><input type="checkbox" checked={includePrintSummary} onChange={event => setIncludePrintSummary(event.target.checked)} /><span>Include optional Planning Insights detail in printed Brief<small>Off by default. This adds planning highlights and assumptions only; the always-visible Brief executive summary prints either way. Investigation prompts stay on screen.</small></span></label>
@@ -188,7 +188,7 @@ export function PlanningInsights({model}: {model: PlanningInsightsModelV1}) {
         </section>
 
         <section className="insight-card insight-boundaries" aria-labelledby="insight-boundaries-title">
-          <div><p className="visual-kicker">INTERPRETATION BOUNDARY</p><h3 id="insight-boundaries-title">A planning picture, with uncertainty intact</h3></div>
+          <div><h3 id="insight-boundaries-title">A planning picture, with uncertainty intact</h3></div>
           <p>Gross burden is not illness-attributable or diagnostic-delay-caused burden. Program resources are requirements, not savings or ROI.</p>
           <details className="insight-disclosure"><summary>Inspect all Brief warnings</summary><ul>{model.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul></details>
         </section>

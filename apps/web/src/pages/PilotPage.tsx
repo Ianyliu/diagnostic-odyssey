@@ -50,7 +50,6 @@ export function PilotPage({ advisorAvailable = false }: { advisorAvailable?: boo
     return (
       <section className="page page-stack">
         <header className="page-heading">
-          <p className="eyebrow">03 · STRATEGY LAB</p>
           <h1>Scope a feasible pilot</h1>
           <p>Planning assumptions are unavailable or invalid.</p>
         </header>
@@ -192,7 +191,6 @@ function PilotPlannerWorkspace({
     <section className="page page-stack pilot-page">
       <div className="atlas-page-top">
         <header className="page-heading">
-          <p className="eyebrow">03 · STRATEGY LAB</p>
           <h1>Scope a feasible pilot</h1>
           <p>Adjust reach, capacity, and costs to see what the pilot would require under your assumptions. These calculations cannot predict effectiveness or savings.</p>
         </header>

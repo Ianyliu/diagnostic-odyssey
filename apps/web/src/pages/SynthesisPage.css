@@ -17,11 +17,9 @@
 .synthesis-table th {
   padding: 0 6px 6px;
   text-align: left;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 .synthesis-table td { padding: 3px; }
@@ -37,7 +35,7 @@
   color: var(--do-text);
 }
 .synthesis-table td:first-child input { min-width: 150px; }
-.synthesis-weight { font-family: var(--do-font-mono); font-size: var(--do-text-caption); text-align: right; white-space: nowrap; }
+.synthesis-weight { font-family: var(--do-font-body); font-size: var(--do-text-caption); text-align: right; white-space: nowrap; }
 .synthesis-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .field-error { margin: 0; color: var(--do-error-text); font-weight: 600; }
 
@@ -60,7 +58,7 @@
 .forest-plot { display: block; width: 100%; height: auto; overflow: visible; }
 .forest-grid { stroke: var(--do-chart-grid); stroke-width: 1.5; stroke-dasharray: 3 7; }
 .forest-null { stroke: var(--do-text-muted); stroke-width: 2; }
-.forest-tick { fill: var(--do-text-muted); font-family: var(--do-font-mono); font-size: 19px; text-anchor: middle; }
+.forest-tick { fill: var(--do-text-muted); font-family: var(--do-font-body); font-size: 19px; text-anchor: middle; }
 .forest-label { fill: var(--do-text); font-size: 21px; font-weight: 600; }
 .forest-label.is-pooled { fill: var(--do-chart-2); }
 .forest-hit { fill: transparent; }

@@ -68,13 +68,12 @@ export function StrategyTeaserSandbox() {
     <section className="teaser-sandbox" aria-labelledby="teaser-sandbox-title" data-reveal="visible">
       <div className="teaser-sandbox-header">
         <div>
-          <p className="eyebrow">03 · TEST ASSUMPTIONS</p>
           <h2 id="teaser-sandbox-title">Dashboards stop at the statistic. <em>Planning starts after it.</em></h2>
           <p className="subtle">
             Try an illustrative program and adjust intended reach. Preview capacity and resources using the actual planning engine. Nothing is applied to your workspace until you choose to load the scenario.
           </p>
         </div>
-        <span className="teaser-boundary-badge">SEPARATE PLANNING LAYER</span>
+        <span className="teaser-boundary-badge">Planning assumptions</span>
       </div>
 
       <p className="teaser-live-sentence" aria-live="polite">
@@ -176,6 +175,7 @@ export function StrategyTeaserSandbox() {
               <svg
                 className="teaser-bar-svg"
                 viewBox={`0 0 ${SVG_WIDTH} 22`}
+                preserveAspectRatio="none"
                 role="img"
                 aria-label={`Capacity coverage: ${formatPlanningNumber(result.reached_participants, integer)} reached within capacity, ${formatPlanningNumber(result.capacity_gap, integer)} capacity gap.`}
               >
@@ -205,6 +205,7 @@ export function StrategyTeaserSandbox() {
               <svg
                 className="teaser-bar-svg"
                 viewBox={`0 0 ${SVG_WIDTH} 22`}
+                preserveAspectRatio="none"
                 role="img"
                 aria-label={`Program resources: ${formatPlanningCurrency(result.fixed_program_cost, currency)} fixed, ${formatPlanningCurrency(result.variable_program_cost, currency)} participant-dependent.`}
               >

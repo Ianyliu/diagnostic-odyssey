@@ -16,7 +16,6 @@ export function CompareStrategiesPanel({
     <section id="pilot-compare" className="atlas-compare-panel" aria-labelledby="compare-strategies-title">
       <div className="atlas-compare-head">
         <div>
-          <p className="visual-kicker">MULTI-SCENARIO COMPARISON</p>
           <h3 id="compare-strategies-title">Compare candidate strategies deterministically</h3>
         </div>
       </div>
@@ -83,8 +82,8 @@ export function CompareStrategiesPanel({
                   <td>
                     {res ? (
                       <>
-                        {renderPlanningText(formatPlanningNumber(res.difference_person_months, resultNumber))} pm
-                        {dExp && <small className="comparison-delta">{dExp} pm</small>}
+                        {renderPlanningText(formatPlanningNumber(res.difference_person_months, resultNumber))} person-months
+                        {dExp && <small className="comparison-delta">{dExp} person-months</small>}
                       </>
                     ) : "Invalid"}
                   </td>

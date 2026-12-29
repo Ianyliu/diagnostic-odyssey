@@ -136,7 +136,6 @@ export function CountyMapPage() {
   return (
     <section className="page page-stack county-map-page">
       <header className="page-heading">
-        <p className="eyebrow">LOCAL CONTEXT · COUNTY MAP PREVIEW</p>
         <h1>{candidate.geography.state} by county: where conditions cluster</h1>
         <p>
           Map one county indicator, test whether its pattern is more than chance, and measure how closely two
@@ -233,7 +232,7 @@ export function CountyMapPage() {
 
         <div className="county-map-side">
           <section className="card county-readout" aria-live="polite" aria-labelledby="county-readout-title">
-            <p className="visual-kicker">COUNTY</p>
+            <p className="visual-kicker">County</p>
             <h2 id="county-readout-title">{shown ? `${shown.name} County` : "Hover or choose a county"}</h2>
             {shown ? (
               <dl>
@@ -253,7 +252,7 @@ export function CountyMapPage() {
           </section>
 
           <section className="card county-stats" aria-labelledby="county-stats-title">
-            <p className="visual-kicker">IS THE PATTERN MORE THAN CHANCE?</p>
+            <p className="visual-kicker">Is the pattern more than chance?</p>
             <h2 id="county-stats-title">Spatial clustering of {indicator.label.toLowerCase()}</h2>
             {analysis.moran ? (
               <>
@@ -277,7 +276,7 @@ export function CountyMapPage() {
 
       {compare && pair && (
         <section className="card county-association" aria-labelledby="county-association-title">
-          <p className="visual-kicker">DO THE TWO TRAVEL TOGETHER?</p>
+          <p className="visual-kicker">Do the two travel together?</p>
           <h2 id="county-association-title">{indicator.label} and {compare.label}</h2>
           {pair.result && scatter ? (
             <div className="county-association-grid">

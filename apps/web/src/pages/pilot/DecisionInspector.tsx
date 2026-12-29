@@ -34,7 +34,6 @@ export function DecisionInspector({
   return (
     <aside id="pilot-decision-inspector" className="card atlas-decision-inspector" aria-labelledby="pilot-inspector-title">
       <header>
-        <p className="eyebrow">DECISION INTELLIGENCE</p>
         <h2 id="pilot-inspector-title">Scenario boundary &amp; gap checks</h2>
         <p className="subtle">Rule-based checks on the applied scenario, not AI predictions or forecasts.</p>
       </header>

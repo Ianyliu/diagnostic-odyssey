@@ -74,11 +74,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
+  position: relative;
   min-height: 44px;
   padding: 6px 10px;
-  border-radius: var(--do-radius-pill);
-  font-size: 0.86rem;
+  border-radius: var(--do-radius-control);
+  font-size: 0.9rem;
   font-weight: 550;
   color: var(--do-text-muted);
   text-decoration: none;
@@ -95,13 +96,21 @@
 .primary-nav a.active {
   color: var(--do-text);
   font-weight: 650;
-  background: var(--do-surface);
-  box-shadow: var(--do-elevation-1), inset 0 0 0 1px var(--do-border);
+}
+
+/* "You are here" looks the same in the header and in the stage bar: ink and an underline. */
+.primary-nav a.active::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 2px;
+  height: 2px;
+  background: var(--do-accent);
 }
 
 .atlas-stage-number {
-  font-family: var(--do-font-mono);
-  font-size: 0.66rem;
+  font-family: var(--do-font-body);
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--do-text-muted);
 }
 
@@ -132,7 +141,7 @@
   border-radius: var(--do-radius-pill);
   background: var(--do-gap-text);
   color: var(--do-surface);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.66rem;
   font-weight: 600;
 }
@@ -151,7 +160,7 @@
   gap: 5px;
   min-height: 38px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--do-radius-control);
   border: 1px solid var(--do-control-border);
   background: var(--do-surface);
   color: var(--do-text);
@@ -191,7 +200,7 @@
   display: none;
   min-height: 38px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--do-radius-control);
   border: 1px solid var(--do-border);
   background: var(--do-surface);
   color: var(--do-text);
@@ -280,7 +289,7 @@
   gap: 8px 24px;
   padding-top: 14px;
   border-top: 1px solid var(--do-border);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   line-height: 1.6;
 }
@@ -326,8 +335,8 @@
 }
 
 .edition-option.is-active {
-  border-color: var(--do-journey-accent);
-  background: var(--do-assumption-bg);
+  border-color: var(--do-accent);
+  background: var(--do-reviewed-bg);
 }
 
 .edition-pill {
@@ -335,11 +344,9 @@
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .edition-pill.is-live {
@@ -377,7 +384,7 @@
 }
 
 .edition-ordinal {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--do-text-muted);

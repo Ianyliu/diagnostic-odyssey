@@ -55,7 +55,7 @@ test("landing, burden tabs, coverage catalog, OG metadata, and README never over
   const burden = readRepo("apps/web/src/pages/BurdenPage.tsx");
   const catalog = readRepo("apps/web/src/data/coverageCatalog.ts");
   const html = readRepo("apps/web/index.html");
-  const ogScript = readRepo("scripts/og/render-og-image.mjs");
+  const shareImage = readRepo("scripts/brand/share-image.html");
   const readme = readRepo("README.md");
 
   assert.doesNotMatch(overview, /across county geography/i);
@@ -78,7 +78,8 @@ test("landing, burden tabs, coverage catalog, OG metadata, and README never over
 
   assert.match(html, /statewide West Virginia/i);
   assert.doesNotMatch(html, /\bcounty\b/i);
-  assert.match(ogScript, /WV HRSA \+ CENSUS ACS \(STATEWIDE\)/);
+  assert.match(shareImage, /Statewide West Virginia access/);
+  assert.doesNotMatch(shareImage, /\bcounty\b|work loss/i);
 
   assert.match(readme, /13 economic\/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing/);
   assert.match(readme, /\*{0,2}34\*{0,2} reviewed West Virginia state-level HRSA \+ ACS indicators \(no county-level data\)/);

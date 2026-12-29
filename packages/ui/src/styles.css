@@ -22,7 +22,7 @@
   --do-control-border: #76849b;
   --do-accent: #3157d5;
   --do-accent-contrast: #ffffff;
-  --do-focus: #7154d8;
+  --do-focus: #3157d5;
   --do-reviewed-text: #2457a6;
   --do-reviewed-bg: #edf4ff;
   --do-reviewed-border: #9cb9e8;
@@ -134,7 +134,7 @@
   --do-control-border: #768ba6;
   --do-accent: #91aaff;
   --do-accent-contrast: #101b32;
-  --do-focus: #b8a5ff;
+  --do-focus: #91aaff;
   --do-reviewed-text: #8bb8f0;
   --do-reviewed-bg: #142338;
   --do-reviewed-border: #3b6294;

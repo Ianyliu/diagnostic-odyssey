@@ -1,0 +1,10 @@
+/* Shared by the brand asset sources. Fonts are the ones the application ships. */
+@font-face { font-family: Newsreader; font-weight: 200 800; src: url("../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2"); }
+@font-face { font-family: Jakarta; font-weight: 200 800; src: url("../../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2"); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* The line grammar: solid is known, dashed is assumed. */
+.lane { stroke-width: 6; stroke-linecap: round; }
+.lane.is-known { stroke: #8bb8f0; }
+.lane.is-local { stroke: #f5f7ff; }
+.lane.is-assumed { stroke: #b8a5ff; stroke-dasharray: 12 14; }

@@ -44,7 +44,6 @@ export function BriefExecutiveSummary({
   return (
     <section className="brief-executive-summary" aria-labelledby="brief-executive-title">
       <header className="brief-executive-header">
-        <p className="eyebrow">EXECUTIVE DECISION MEMO · KNOWN · ASSUMED · UNKNOWN</p>
         <h2 id="brief-executive-title">Executive summary</h2>
         <p>
           Separates reviewed national and West Virginia evidence (Known), applied Strategy Lab pilot assumptions and arithmetic (Assumed), and unestablished intervention effects or data requests (Unknown). Neither state indicators nor planning inputs alter the national figures.
@@ -68,7 +67,7 @@ export function BriefExecutiveSummary({
                 {formatPlanningCurrency(scenarioSummary.result.program_resource_requirement)}
               </strong>
               <p>
-                {formatPathwayStepLabel(scenarioSummary.input.target_pathway_step)} ({formatMechanismLabel(scenarioSummary.input.mechanism)}). Gap {formatPlanningNumber(scenarioSummary.result.capacity_gap, resultNumber)}; {formatPlanningNumber(scenarioSummary.result.difference_person_months, resultNumber)} pm exposure difference. Deterministic planning math—not observed effect or savings.
+                {formatPathwayStepLabel(scenarioSummary.input.target_pathway_step)} ({formatMechanismLabel(scenarioSummary.input.mechanism)}). Gap {formatPlanningNumber(scenarioSummary.result.capacity_gap, resultNumber)}; {formatPlanningNumber(scenarioSummary.result.difference_person_months, resultNumber)} person-months of exposure difference. Deterministic planning math—not observed effect or savings.
               </p>
             </>
           ) : (

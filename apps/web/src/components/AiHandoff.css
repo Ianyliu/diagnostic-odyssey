@@ -127,8 +127,8 @@
   border: 1px solid var(--do-border);
   background: var(--do-canvas);
 }
-.ai-handoff-inventory dt { font-size: 0.68rem; color: var(--do-text-muted); text-transform: uppercase; }
-.ai-handoff-inventory dd { margin: 2px 0 0; font-family: var(--do-font-mono); font-size: 0.9rem; font-weight: 600; }
+.ai-handoff-inventory dt { font-size: 0.68rem; color: var(--do-text-muted); }
+.ai-handoff-inventory dd { margin: 2px 0 0; font-family: var(--do-font-body); font-size: 0.9rem; font-weight: 600; }
 
 .ai-handoff-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ai-mode-switch-wrap { display: grid; gap: 6px; }

@@ -62,7 +62,7 @@
   border-top: 1px solid var(--do-border);
 }
 .saved-version-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; font-size: var(--do-text-caption); color: var(--do-text-muted); }
-.saved-version-meta strong { font-family: var(--do-font-mono); font-size: var(--do-text-small); color: var(--do-text); }
+.saved-version-meta strong { font-family: var(--do-font-body); font-size: var(--do-text-small); color: var(--do-text); }
 .saved-version-inputs { flex-basis: 100%; }
 .saved-compare-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: var(--do-text-small); cursor: pointer; }
 
@@ -70,10 +70,8 @@
 .saved-comparison-table small { color: var(--do-text-muted); font-weight: 500; }
 .saved-comparison-section th {
   background: var(--do-surface-elevated);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
 }
 .saved-comparison-table td.is-different { background: var(--do-assumption-bg); color: var(--do-assumption-text); font-weight: 650; }
-.saved-delta { font-family: var(--do-font-mono); white-space: nowrap; }
+.saved-delta { font-family: var(--do-font-body); white-space: nowrap; }

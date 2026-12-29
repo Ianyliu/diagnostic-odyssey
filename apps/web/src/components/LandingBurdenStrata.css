@@ -1,7 +1,7 @@
 /* Chapters II & III: Luminous Mist transition + signature sticky Evidence Strata transformation */
 .atlas-burden-chapter {
   position: relative;
-  background: linear-gradient(180deg, var(--do-canvas) 0%, var(--do-surface-elevated) 16%, var(--do-canvas) 100%);
+  background: var(--do-canvas);
   padding: clamp(64px, 9vw, 128px) 0;
   border-top: 1px solid var(--do-border);
 }
@@ -25,8 +25,7 @@
 }
 
 .atlas-burden-intro h2 em {
-  font-style: italic;
-  color: var(--do-accent);
+  font-style: normal;
 }
 
 .atlas-burden-intro .subtle {
@@ -76,11 +75,9 @@
 
 .atlas-beat-eyebrow {
   margin: 0;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--do-reviewed-text);
 }
 
@@ -103,7 +100,7 @@
 
 .atlas-beat-ci {
   margin: 0;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.76rem;
   font-weight: 500;
   color: var(--do-reviewed-text);
@@ -137,7 +134,7 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   color: var(--do-text-muted);
 }
@@ -207,10 +204,9 @@
 }
 
 .strata-stage-kicker {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
   color: var(--do-text-muted);
 }
 
@@ -220,7 +216,7 @@
   background: var(--do-reviewed-bg);
   border: 1px solid var(--do-reviewed-border);
   color: var(--do-reviewed-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   font-weight: 600;
 }
@@ -256,7 +252,7 @@
 }
 
 .strata-layer.is-distress.is-focused {
-  border-color: var(--do-journey-accent);
+  border-color: var(--do-reviewed-text);
 }
 
 /* Physical strata separation transformation as visitor progresses through Beats 1 -> 2 -> 3 */
@@ -290,7 +286,7 @@
 
 .strata-layer-unit {
   display: block;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   color: var(--do-text-muted);
 }
@@ -307,7 +303,7 @@
 .strata-whisker-svg {
   display: block;
   width: 100%;
-  height: 24px;
+  height: auto;
 }
 
 .strata-whisker-track {
@@ -335,14 +331,14 @@
 
 .is-distress .strata-whisker-range,
 .is-distress .strata-whisker-point {
-  fill: var(--do-journey-accent);
+  fill: var(--do-reviewed-text);
 }
 
 .strata-layer-foot {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   color: var(--do-text-muted);
 }
@@ -351,7 +347,7 @@
   margin: 2px 0 0;
   padding-top: 12px;
   border-top: 1px dashed var(--do-border);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
   color: var(--do-text-muted);
   text-align: center;
@@ -393,7 +389,7 @@
   }
 
   .atlas-beat-card.is-distress.is-active {
-    border-top-color: var(--do-journey-accent);
+    border-top-color: var(--do-reviewed-text);
   }
 }
 

@@ -43,9 +43,7 @@
 
 .atlas-platform-card.is-live {
   border: 1px solid var(--do-reviewed-border);
-  background:
-    radial-gradient(circle at 88% 8%, color-mix(in srgb, var(--do-accent) 9%, transparent), transparent 52%),
-    var(--do-surface);
+  background: var(--do-surface);
   box-shadow: var(--do-elevation-2);
 }
 
@@ -56,7 +54,7 @@
 
 .atlas-platform-card:hover,
 .atlas-platform-card:focus-visible {
-  border-color: var(--do-journey-accent);
+  border-color: var(--do-accent);
   box-shadow: var(--do-elevation-2);
 }
 
@@ -69,7 +67,7 @@
 }
 
 .atlas-platform-ordinal {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
   letter-spacing: var(--do-tracking-label);
@@ -112,7 +110,7 @@
 .atlas-platform-sources > span {
   position: relative;
   padding-left: 16px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   line-height: 1.55;
   color: var(--do-text-muted);
