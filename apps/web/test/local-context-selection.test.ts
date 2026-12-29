@@ -66,6 +66,7 @@ test("reviewed loaded record can be selected, deselected, and cleared", () => {
     firstLoaded.indicator_id,
     true
   );
+  assert.deepEqual(selection.indicatorIds, [firstLoaded.indicator_id]);
   assert.deepEqual(
     clearLocalContextSelection(reviewedArtifact),
     {
