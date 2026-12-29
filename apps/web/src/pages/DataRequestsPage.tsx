@@ -175,7 +175,7 @@ export function DataRequestsPage() {
                 <article className="card data-request-sheet" key={request.request_id}>
                   <header className="request-sheet-heading">
                     <div>
-                      <p className="visual-kicker">{national ? "Started from a national finding" : isAnalystRequest ? "Planning request" : "Request template"}</p>
+                      <p className="visual-kicker">{national ? "Session request from a national finding" : isAnalystRequest ? "Session planning request" : "Loaded request template"}</p>
                       <h2 id={`request-title-${request.request_id}`}>{request.target_question}</h2>
                     </div>
                     <div className="request-sheet-states" role="group" aria-label="Freshness and Brief selection">

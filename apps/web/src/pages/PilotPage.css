@@ -246,8 +246,14 @@
 }
 
 .atlas-kpi.is-gap dd { color: var(--do-error-text); }
+.atlas-kpi dd.has-unit { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.35em; }
 
+/* The unit drops to its own line when it does not fit, for example at 320px with 200% text. */
 .atlas-kpi dd small {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-family: var(--do-font-body);
   font-size: 0.8rem;
   font-weight: 550;
