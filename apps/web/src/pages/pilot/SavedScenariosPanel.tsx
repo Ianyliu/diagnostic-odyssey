@@ -157,7 +157,6 @@ export function SavedScenariosPanel({ invalidDraft = false }: { invalidDraft?: b
   return (
     <section id="pilot-saved" className="saved-scenarios" aria-labelledby="saved-scenarios-title">
       <div>
-        <p className="visual-kicker">SAVED SCENARIOS</p>
         <h3 id="saved-scenarios-title" tabIndex={-1}>Save, version and restore planning assumptions</h3>
       </div>
       <p className="micro-caption">

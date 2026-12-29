@@ -16,7 +16,7 @@ export function ContextPanel({
     <section id="pilot-context" className="atlas-pilot-context">
       <div className="card-title-row">
         <div>
-          <p className="eyebrow">ATTACHED LOCAL CONTEXT</p>
+          <p className="eyebrow">Attached local context</p>
           <h3>Local planning context</h3>
         </div>
         <Link className="text-button" to="/local-context">

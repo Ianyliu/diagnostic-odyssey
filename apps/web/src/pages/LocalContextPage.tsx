@@ -142,7 +142,6 @@ export function LocalContextPage() {
     return (
       <section className="page page-stack">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT</p>
           <h1>West Virginia access conditions</h1>
           <p>Loading reviewed state indicators…</p>
         </header>
@@ -154,7 +153,6 @@ export function LocalContextPage() {
     return (
       <section className="page page-stack">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT</p>
           <h1>West Virginia access conditions</h1>
           <p>Local context unavailable; missing does not mean zero constraint.</p>
         </header>
@@ -340,7 +338,6 @@ export function LocalContextPage() {
     <section className="page page-stack local-ledger-page">
       <div className="atlas-page-top">
         <header className="page-heading">
-          <p className="eyebrow">02 · LOCAL CONTEXT · EDITION 01</p>
           <h1>West Virginia access conditions</h1>
           <p>Reviewed indicators from HRSA and the 2024 Census ACS describe statewide access conditions in West Virginia. They cannot estimate local Long COVID prevalence.</p>
         </header>
@@ -492,7 +489,7 @@ export function LocalContextPage() {
 
       <DetailDrawer
         open={drawerOpen && inspectRecord !== null}
-        eyebrow="LOCAL CONTEXT · PROVENANCE"
+        eyebrow="Where this indicator comes from"
         title={inspectRecord?.label ?? ""}
         onClose={() => setDrawerOpen(false)}
       >

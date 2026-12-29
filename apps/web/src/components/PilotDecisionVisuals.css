@@ -62,7 +62,7 @@
 .gauge-fill.has-gap { stroke: var(--do-chart-2); }
 .gauge-value {
   fill: var(--do-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 20px;
   font-weight: 600;
 }

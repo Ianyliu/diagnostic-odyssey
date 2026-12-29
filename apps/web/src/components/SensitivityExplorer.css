@@ -70,9 +70,8 @@
 }
 
 .sensitivity-input small {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
-  text-transform: uppercase;
   color: var(--do-assumption-text);
 }
 
@@ -160,7 +159,7 @@
   font-size: 0.84rem;
 }
 .threshold-header span {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.78rem;
   color: var(--do-text-muted);
 }
@@ -177,7 +176,7 @@
 .threshold-reached-path { fill: none; stroke: var(--do-chart-1); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .threshold-gap-path { fill: none; stroke: var(--do-chart-3); stroke-width: 2; stroke-dasharray: 5 3; stroke-linecap: round; stroke-linejoin: round; }
 .threshold-current-dot { fill: var(--do-accent); stroke: var(--do-canvas); stroke-width: 2; }
-.threshold-svg-label { fill: var(--do-text-muted); font-family: var(--do-font-mono); font-size: 11px; }
+.threshold-svg-label { fill: var(--do-text-muted); font-family: var(--do-font-body); font-size: 11px; }
 .threshold-legend {
   display: flex;
   flex-wrap: wrap;
@@ -208,6 +207,6 @@
   background: var(--do-surface);
 }
 .threshold-summary-list dt { font-size: 0.74rem; color: var(--do-text-muted); }
-.threshold-summary-list dd { margin: 2px 0 0; font-family: var(--do-font-mono); font-size: 0.8rem; font-weight: 600; color: var(--do-text); }
+.threshold-summary-list dd { margin: 2px 0 0; font-family: var(--do-font-body); font-size: 0.8rem; font-weight: 600; color: var(--do-text); }
 .threshold-rounding-note { margin: 0; color: var(--do-text-muted); font-size: 0.76rem; line-height: 1.4; }
 .capacity-threshold-unavailable .threshold-header span { color: var(--do-text-muted); }

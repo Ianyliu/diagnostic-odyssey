@@ -75,11 +75,9 @@
   position: absolute;
   left: 12px;
   top: -20px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.64rem;
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 .command-palette-empty { margin: 0; padding: 18px; color: var(--do-text-muted); }

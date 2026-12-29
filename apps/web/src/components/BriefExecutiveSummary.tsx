@@ -44,7 +44,6 @@ export function BriefExecutiveSummary({
   return (
     <section className="brief-executive-summary" aria-labelledby="brief-executive-title">
       <header className="brief-executive-header">
-        <p className="eyebrow">EXECUTIVE DECISION MEMO · KNOWN · ASSUMED · UNKNOWN</p>
         <h2 id="brief-executive-title">Executive summary</h2>
         <p>
           Separates reviewed national and West Virginia evidence (Known), applied Strategy Lab pilot assumptions and arithmetic (Assumed), and unestablished intervention effects or data requests (Unknown). Neither state indicators nor planning inputs alter the national figures.

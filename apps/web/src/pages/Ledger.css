@@ -358,7 +358,7 @@
 }
 
 .atlas-measure-figure {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 1.05rem;
   font-weight: 600;
   color: var(--do-text);
@@ -609,11 +609,9 @@
 .presentation-mode::before {
   content: "Groups";
   margin-right: 6px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 

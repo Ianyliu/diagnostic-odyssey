@@ -60,11 +60,9 @@
 .provenance-node summary:hover strong { color: var(--do-accent); }
 
 .provenance-node-kicker {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 

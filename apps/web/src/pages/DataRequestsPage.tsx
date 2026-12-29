@@ -72,7 +72,6 @@ export function DataRequestsPage() {
   return (
     <section className="page page-stack data-requests-page">
       <header className="page-heading">
-        <p className="eyebrow">COMPANION · DATA REQUESTS</p>
         <h1 id="data-requests-heading" tabIndex={-1}>Turn uncertainty into a concrete request</h1>
         <p>
           Use planning requests to identify what to verify with a local data owner. Review which requests to include before exporting the Brief.
@@ -86,17 +85,17 @@ export function DataRequestsPage() {
       {/* Three-column epistemic summary strip: Known / Assumed / Unknown */}
       <div className="request-epistemic-strip" aria-label="Workspace evidence, assumptions, and open gaps">
         <div className="request-epistemic-cell is-known">
-          <span>KNOWN (REVIEWED)</span>
+          <span>Known</span>
           <strong>{reviewedBurdenCount} national · {localCount} local</strong>
           <small>Published MEPS, HRSA &amp; ACS records</small>
         </div>
         <div className="request-epistemic-cell is-assumed">
-          <span>ASSUMED (STRATEGY LAB)</span>
+          <span>Assumed</span>
           <strong>{scenarioResult ? "Active scenario" : "Invalid draft"}</strong>
           <small>{scenario ? describeScenario(scenario).label : "No scenario loaded"}</small>
         </div>
         <div className="request-epistemic-cell is-unknown">
-          <span>UNKNOWN (DATA REQUESTS)</span>
+          <span>Unknown</span>
           <strong>{selectedDataRequests.length} ready{staleSelectedCount > 0 ? ` · ${staleSelectedCount} stale` : ""}</strong>
           <small>Operational unknowns scoped for local verification</small>
         </div>
@@ -176,7 +175,7 @@ export function DataRequestsPage() {
                 <article className="card data-request-sheet" key={request.request_id}>
                   <header className="request-sheet-heading">
                     <div>
-                      <p className="visual-kicker">{national ? "SESSION REQUEST · FROM A NATIONAL FINDING" : isAnalystRequest ? "SESSION PLANNING REQUEST" : "LOADED REQUEST TEMPLATE"}</p>
+                      <p className="visual-kicker">{national ? "Started from a national finding" : isAnalystRequest ? "Planning request" : "Request template"}</p>
                       <h2 id={`request-title-${request.request_id}`}>{request.target_question}</h2>
                     </div>
                     <div className="request-sheet-states" role="group" aria-label="Freshness and Brief selection">

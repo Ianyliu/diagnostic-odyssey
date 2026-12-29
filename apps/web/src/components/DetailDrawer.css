@@ -40,11 +40,9 @@
 .atlas-drawer-eyebrow {
   margin: 0 0 4px;
   color: var(--do-journey-accent);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 .atlas-drawer-head h2 {
@@ -107,11 +105,9 @@
 
 .atlas-drawer-list dt {
   color: var(--do-text-muted);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 .atlas-drawer-list dd {

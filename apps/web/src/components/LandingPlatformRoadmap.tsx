@@ -14,7 +14,6 @@ export function LandingPlatformRoadmap() {
   return (
     <div className="atlas-platform-beat" data-reveal="auto">
       <div className="atlas-section-head">
-        <p className="eyebrow">04 · ONE METHOD, MANY EDITIONS</p>
         <h2 id="overview-platform-title">Built on one condition. <em>Designed for many.</em></h2>
         <p className="subtle">
           Edition 01 proves the method on Long COVID. The same architecture of reviewed burden, local

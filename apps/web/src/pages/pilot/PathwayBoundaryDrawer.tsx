@@ -17,7 +17,7 @@ export function PathwayBoundaryDrawer({
   return (
     <DetailDrawer
       open={open}
-      eyebrow="SCIENTIFIC BOUNDARY"
+      eyebrow="Scientific boundary"
       title="Modeled pathway boundary"
       onClose={onClose}
     >

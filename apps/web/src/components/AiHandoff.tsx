@@ -525,7 +525,6 @@ function HandoffPanel({
     >
       <div className="ai-handoff-header">
         <div>
-          <p className="eyebrow">PLANNING BRIEF · PROMPT STUDIO</p>
           <h2 id="ai-handoff-title">Analyze with AI</h2>
           <p id="ai-handoff-intro" className="ai-handoff-help">
             Scope: Current Planning Brief · Manual handoff does not invoke an AI provider or consume model API tokens.

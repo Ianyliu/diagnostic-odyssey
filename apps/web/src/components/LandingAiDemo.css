@@ -117,7 +117,7 @@
 }
 
 .atlas-ai-schema {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--do-ai-text);
@@ -133,11 +133,9 @@
 .atlas-ai-field-label {
   display: block;
   margin-bottom: 3px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 
@@ -149,7 +147,7 @@
 }
 
 .atlas-ai-headings {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.78rem !important;
   color: var(--do-text-muted) !important;
 }
@@ -169,7 +167,7 @@
   border-radius: 999px;
   border: 1px solid var(--do-border);
   background: var(--do-surface);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68rem;
   color: var(--do-text-muted);
 }

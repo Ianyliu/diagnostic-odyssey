@@ -316,7 +316,7 @@ export function LandingBurdenStrata({ bundle }: { bundle: ArtifactBundle | null 
           <aside className="atlas-strata-stage-col" aria-label="Outcome-specific survey estimates">
             <div className="atlas-strata-sticky" data-active-beat={activeBeat}>
               <div className="strata-stage-header">
-                <span className="strata-stage-kicker">EVIDENCE ARCHITECTURE</span>
+                <span className="strata-stage-kicker">How the evidence is built</span>
                 <span className="strata-stage-badge">
                   Layer 0{activeBeat} of 03 active
                 </span>

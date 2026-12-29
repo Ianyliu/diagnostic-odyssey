@@ -419,7 +419,7 @@ function BoardroomUnavailable() {
   return (
     <main className="boardroom boardroom-state">
       <div className="state-card error" role="alert">
-        <p className="eyebrow">PRESENT</p>
+        <p className="eyebrow">Present</p>
         <h1>The Planning Brief could not be built from the current workspace.</h1>
         <p>No partial deck is shown. Check the applied scenario in Strategy Lab, then present again.</p>
         <p><Link className="button secondary" to="/pilot">Open Strategy Lab</Link> <Link className="text-button" to="/brief">Back to the Brief</Link></p>

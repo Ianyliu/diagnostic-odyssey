@@ -31,7 +31,6 @@ export function DomainPage({
   return (
     <section className="page page-stack domain-ledger-page">
       <header className="page-heading">
-        <p className="eyebrow">01 · BURDEN</p>
         <h1>{title}</h1>
         <p>{description}</p>
       </header>

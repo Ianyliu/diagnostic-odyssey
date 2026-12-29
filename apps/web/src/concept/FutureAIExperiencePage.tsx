@@ -72,7 +72,7 @@ export default function FutureAIExperiencePage({ onHide }: { onHide: () => void 
     <section className="page future-concept">
       <header className="fc-hero">
         <div className="fc-hero-meta">
-          <span className="eyebrow">STRATEGY AI STUDIO</span>
+          <span className="eyebrow">Strategy AI Studio</span>
           <Link className="text-button" to="/brief">Back to Brief →</Link>
           <button type="button" className="text-button" onClick={onHide}>Hide studio</button>
         </div>

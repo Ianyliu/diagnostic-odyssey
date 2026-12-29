@@ -75,7 +75,6 @@ export function BurdenPage() {
     <section className="page page-stack burden-ledger-page">
       <div className="atlas-page-top">
         <header className="page-heading">
-          <p className="eyebrow">01 · BURDEN</p>
           <h1>National burden overview</h1>
           <p>2024 AHRQ MEPS estimates for U.S. adults ages 18–64 classified as operational-current Long COVID at their Round 3/1 interview.</p>
         </header>
@@ -184,7 +183,7 @@ export function BurdenPage() {
 
       <DetailDrawer
         open={methodOpen}
-        eyebrow="METHODOLOGY & BOUNDARIES"
+        eyebrow="Methods and limits"
         title="How to read these figures"
         onClose={() => setMethodOpen(false)}
       >

@@ -16,7 +16,6 @@ export function CompareStrategiesPanel({
     <section id="pilot-compare" className="atlas-compare-panel" aria-labelledby="compare-strategies-title">
       <div className="atlas-compare-head">
         <div>
-          <p className="visual-kicker">MULTI-SCENARIO COMPARISON</p>
           <h3 id="compare-strategies-title">Compare candidate strategies deterministically</h3>
         </div>
       </div>

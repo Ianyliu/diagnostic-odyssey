@@ -70,7 +70,7 @@
 .boardroom-body p { margin: 0; max-width: 64ch; }
 
 .boardroom-note { color: var(--do-text-muted); font-size: 0.82em; }
-.boardroom-body p.boardroom-source { max-width: none; color: var(--do-text-muted); font-family: var(--do-font-mono); font-size: 0.68em; overflow-wrap: anywhere; }
+.boardroom-body p.boardroom-source { max-width: none; color: var(--do-text-muted); font-family: var(--do-font-body); font-size: 0.68em; overflow-wrap: anywhere; }
 
 /* Title slide */
 .boardroom-slide.kind-title { align-content: center; grid-template-rows: auto auto auto; }
@@ -88,7 +88,7 @@
 .boardroom-facts div,
 .boardroom-pairs div { display: grid; gap: 0.3cqh; min-width: 0; padding-top: 1.2cqh; border-top: 1px solid var(--do-border); }
 .boardroom-facts dt,
-.boardroom-pairs dt { color: var(--do-text-muted); font-size: 0.72em; font-weight: 600; letter-spacing: var(--do-tracking-label); text-transform: uppercase; }
+.boardroom-pairs dt { color: var(--do-text-muted); font-size: 0.72em; font-weight: 600; }
 .boardroom-facts dd,
 .boardroom-pairs dd { margin: 0; overflow-wrap: anywhere; }
 .boardroom-facts dd { font-size: 0.82em; }
@@ -110,11 +110,9 @@
 .boardroom-state-tag {
   flex: none;
   min-width: 6.5em;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.68em;
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 .boardroom-decision .is-known .boardroom-state-tag { color: var(--do-reviewed-text); }
@@ -134,7 +132,7 @@
 /* Uncertainty lens: the interval leads at headline size and the point estimate follows. */
 .boardroom-value.is-range { font-size: clamp(2rem, 12cqh, 9rem); white-space: nowrap; }
 .boardroom-unit { font-family: var(--do-font-body); font-size: 0.32em; font-weight: 600; letter-spacing: 0; color: var(--do-text-muted); white-space: normal; }
-.boardroom-interval { font-family: var(--do-font-mono); font-size: 1.05em; font-weight: 600; color: var(--do-text-muted); }
+.boardroom-interval { font-family: var(--do-font-body); font-size: 1.05em; font-weight: 600; color: var(--do-text-muted); }
 .boardroom-boundary { font-size: 1.05em; font-weight: 600; }
 
 /* Lists */
@@ -156,7 +154,7 @@
   align-items: center;
   padding: 1.6cqh 6cqw 2.2cqh 6.6cqw;
   color: var(--do-text-muted);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: clamp(0.7rem, 1.7cqh, 1.2rem);
 }
 .boardroom-footer-facts { overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; }
@@ -249,8 +247,8 @@
 .boardroom-overview button:hover { border-color: var(--do-control-border); background: var(--do-surface-elevated); }
 .boardroom-overview button:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 2px; }
 .boardroom-overview button[aria-current="step"] { border-color: var(--do-text); box-shadow: inset 0 0 0 1px var(--do-text); }
-.boardroom-overview-number { grid-row: span 2; font-family: var(--do-font-mono); font-size: var(--do-text-small); font-weight: 600; color: var(--do-text-muted); }
-.boardroom-overview-eyebrow { font-size: var(--do-text-micro); font-weight: 600; letter-spacing: var(--do-tracking-label); text-transform: uppercase; color: var(--do-text-muted); }
+.boardroom-overview-number { grid-row: span 2; font-family: var(--do-font-body); font-size: var(--do-text-small); font-weight: 600; color: var(--do-text-muted); }
+.boardroom-overview-eyebrow { font-size: var(--do-text-micro); font-weight: 600; color: var(--do-text-muted); }
 .boardroom-overview-title { font-size: var(--do-text-small); font-weight: 600; line-height: 1.3; }
 
 .boardroom-keys { display: grid; gap: 8px; margin: 0 0 16px; }

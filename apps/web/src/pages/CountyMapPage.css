@@ -21,11 +21,9 @@
 }
 .county-map-controls label { display: grid; gap: 4px; min-width: 0; }
 .county-map-controls label span {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 .county-map-controls select {
@@ -121,7 +119,7 @@
 .county-readout .subtle, .county-stats p { margin: 0; }
 .county-stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .county-stat-row dd, .county-stat-table dd { margin: 0; font-family: var(--do-font-display); font-size: 1.45rem; line-height: 1.1; }
-.county-stat-table dd span { font-family: var(--do-font-mono); font-size: var(--do-text-caption); color: var(--do-text-muted); }
+.county-stat-table dd span { font-family: var(--do-font-body); font-size: var(--do-text-caption); color: var(--do-text-muted); }
 .county-stat-table > div { display: grid; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--do-border); }
 .county-stat-table small { color: var(--do-text-muted); font-size: var(--do-text-caption); line-height: 1.4; }
 
@@ -129,7 +127,7 @@
 .county-scatter-figure { display: grid; gap: 6px; margin: 0; min-width: 0; }
 .county-scatter { display: block; width: 100%; height: auto; }
 .scatter-axis { stroke: var(--do-chart-grid); stroke-width: 1; }
-.scatter-tick { fill: var(--do-text-muted); font-family: var(--do-font-mono); font-size: 11px; }
+.scatter-tick { fill: var(--do-text-muted); font-family: var(--do-font-body); font-size: 11px; }
 .scatter-tick.is-end { text-anchor: end; }
 .scatter-label { fill: var(--do-text-muted); font-size: 12px; text-anchor: middle; }
 .scatter-point {

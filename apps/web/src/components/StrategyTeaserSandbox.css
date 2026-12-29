@@ -63,7 +63,7 @@
   border-radius: var(--do-radius-control);
   background: var(--do-assumption-bg);
   color: var(--do-assumption-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .72rem;
   font-weight: 600;
 }
@@ -86,11 +86,9 @@
 }
 
 .teaser-presets-label {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .72rem;
   font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 
@@ -129,7 +127,7 @@
 
 .teaser-preset-btn small {
   color: var(--do-text-muted);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .72rem;
 }
 
@@ -160,7 +158,7 @@
 }
 
 .teaser-slider-value {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .95rem;
   font-weight: 600;
   color: var(--do-accent);
@@ -184,7 +182,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--do-text-muted);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .72rem;
 }
 
@@ -248,7 +246,7 @@
 
 .teaser-svg-head strong {
   color: var(--do-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: .76rem;
 }
 

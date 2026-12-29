@@ -100,7 +100,6 @@ export function ProvenanceGraph({ estimate }: { estimate: Estimate }) {
 
   return (
     <section className="provenance-graph" aria-label={`Lineage of ${estimate.label}`}>
-      <p className="visual-kicker">LINEAGE</p>
       <ol>
         {nodes.map(node => (
           <li key={node.id} className={`provenance-node is-${node.id}`}>

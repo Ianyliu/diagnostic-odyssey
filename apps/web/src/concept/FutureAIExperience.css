@@ -31,10 +31,8 @@
 }
 
 .fc-kicker {
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--do-ai-text);
   font-weight: 600;
 }

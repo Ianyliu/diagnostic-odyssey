@@ -17,7 +17,7 @@
 
 .hpsa-composition-heading span {
   color: var(--do-text-muted);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
 }
 

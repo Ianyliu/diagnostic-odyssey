@@ -26,13 +26,11 @@ export function EvidencePage() {
   return (
     <section className="page page-stack evidence-page">
       <header className="page-heading">
-        <p className="eyebrow">EVIDENCE LIMITS</p>
         <h1>Intervention evidence &amp; limits</h1>
         <p>Intervention-effect evidence stays separate from descriptive burden and planning math.</p>
       </header>
 
       <section className="card evidence-availability" aria-labelledby="evidence-availability-title">
-        <p className="visual-kicker">AVAILABILITY</p>
         <h2 id="evidence-availability-title">
           {bundle.evidence.length === 0
             ? "No intervention-effect record is loaded"

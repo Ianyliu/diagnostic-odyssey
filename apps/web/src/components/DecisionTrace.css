@@ -38,7 +38,7 @@
   background: var(--do-reviewed-bg);
   color: var(--do-reviewed-text);
   border: 1px solid var(--do-reviewed-border);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 700;
 }

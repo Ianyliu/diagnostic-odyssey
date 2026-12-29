@@ -96,11 +96,9 @@ main { min-height: calc(100vh - 132px); }
 }
 .eyebrow, .visual-kicker {
   margin: 0;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-journey-accent);
 }
 
@@ -188,11 +186,9 @@ main { min-height: calc(100vh - 132px); }
 }
 .atlas-linkbar-label {
   margin-right: 4px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  letter-spacing: var(--do-tracking-label);
-  text-transform: uppercase;
   color: var(--do-text-muted);
 }
 .atlas-linkbar a,
@@ -361,8 +357,6 @@ main { min-height: calc(100vh - 132px); }
   background: var(--do-surface-elevated);
   color: var(--do-text);
   font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 .brief-burden-table tbody th { font-weight: 650; color: var(--do-text); }
 .brief-burden-table tbody tr:last-child th,

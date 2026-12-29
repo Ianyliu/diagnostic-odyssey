@@ -95,7 +95,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px 22px;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.7rem;
   color: var(--do-text-muted);
 }

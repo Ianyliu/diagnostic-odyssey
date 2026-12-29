@@ -82,7 +82,6 @@ export function PayerLens() {
   const lens = describePayerLens(bundle);
   return (
     <section className="card payer-lens" aria-labelledby="payer-lens-title">
-      <p className="visual-kicker">PAYER LENS</p>
       <h2 id="payer-lens-title">Who pays: what this release can and cannot say</h2>
       {lens.status === "unavailable" ? (
         <p className="subtle">{lens.reason}</p>

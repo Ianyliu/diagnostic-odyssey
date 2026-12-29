@@ -168,7 +168,7 @@
   padding: 2px 0;
   background: transparent;
   color: var(--do-text);
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 0.86rem;
   font-weight: 600;
   text-align: right;
@@ -279,7 +279,7 @@
   white-space: nowrap;
   overflow-wrap: normal;
   word-break: normal;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: clamp(0.55rem, 3.0cqi, 0.88rem);
   letter-spacing: -0.025em;
 }
@@ -348,7 +348,7 @@
 
 .atlas-quantities-list dd {
   margin: 4px 0 0;
-  font-family: var(--do-font-mono);
+  font-family: var(--do-font-body);
   font-size: 1rem;
   font-weight: 600;
 }
@@ -416,8 +416,6 @@
   background: var(--do-surface-elevated);
   color: var(--do-text);
   font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   text-align: left;
   padding: 10px 12px;
   border-bottom: 1px solid var(--do-border);

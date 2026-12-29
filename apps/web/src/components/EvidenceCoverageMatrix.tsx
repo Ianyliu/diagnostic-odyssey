@@ -18,7 +18,6 @@ export function EvidenceCoverageMatrix() {
 
   return (
     <section className="card coverage-matrix" aria-labelledby="coverage-matrix-title">
-      <p className="visual-kicker">EVIDENCE COVERAGE</p>
       <h2 id="coverage-matrix-title">What is catalogued, and where the gaps are</h2>
       <p className="subtle">
         An empty cell means nothing reviewed is catalogued there. It does not mean nothing is known.
