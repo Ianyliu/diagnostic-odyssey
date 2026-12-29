@@ -23,6 +23,7 @@
   file.path("analysis", "r", "meps", "estimate_spending.R"),
   file.path("analysis", "r", "meps", "estimate_utilization.R"),
   file.path("analysis", "r", "meps", "estimate_admin_burden.R"),
+  file.path("analysis", "r", "meps", "esaq_time_sensitivity.R"),
   file.path("analysis", "r", "meps", "estimate_mental_health.R"),
   file.path("analysis", "r", "meps", "build_candidate_artifact.R")
 )

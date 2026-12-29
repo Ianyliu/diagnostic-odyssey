@@ -190,7 +190,40 @@ Report separately:
 
 These are **not summed**. AHRQ also notes substantial paper-survey item nonresponse for the time questions; that limitation is carried into artifacts.
 
-AHRQ's 2026-11-23 documentation update (HC-256 documentation, section C.2.5.8) strengthens this caution. About one in five paper-questionnaire respondents did not answer the time questions, and the 11 percent of "own care" respondents who chose a weekly reporting period may include people who reported annual hours as weekly, which inflates the annualized values. AHRQ encourages medians and ordinal categories, further top-coding or recoding of weekly reports, and sensitivity analyses. The released time estimates are means of the AHRQ-edited annualized fields and do not yet include such a sensitivity analysis; whether to add one is an open review question.
+AHRQ's 2026-11-23 documentation update (HC-256 documentation, section C.2.5.8) strengthens this caution. About one in five paper-questionnaire respondents did not answer the time questions, and the 11 percent of "own care" respondents who chose a weekly reporting period may include people who reported annual hours as weekly, which inflates the annualized values. AHRQ encourages medians and ordinal categories, further top-coding or recoding of weekly reports, and sensitivity analyses. The released time estimates are means of the AHRQ-edited annualized fields; the sensitivity analysis below tests how far they depend on those concerns.
+
+### ESAQ time sensitivity analysis (exploratory, 2026-12-10)
+
+Code: `analysis/r/meps/esaq_time_sensitivity.R`, run with `Rscript analysis/r/meps/run_esaq_time_sensitivity.R` (aggregate JSON output only; HC-256 Update #1 bytes, pinned hashes matched). Same domain, weight (`ESAQWT24F`), design and full-design df (159) as the released estimates. **No released estimate changes.** These are alternative assumptions, not corrections; the true share of misreported weekly values is unknown.
+
+How the scenarios were built:
+
+- The file carries each item's reporting period (`EQMVPER53`, `EQMBPER53`, `EQPPPER53`: 1 week, 2 month, 3 year) and the questionnaire mode (`ESAQMODE53`: 1 paper, 2 web), but not the raw reported number.
+- AHRQ's multipliers are not stated in the documentation, so they were checked against the file: among positive values below the top code across all ESAQ respondents, 98.8–99.4% of weekly values are a quarter-hour amount times 52 and 99.6–99.8% of monthly values a quarter-hour amount times 12. Dividing a weekly value by 52 therefore recovers the reported number.
+- *Weekly recoded as annual* applies AHRQ's suggested assumption that every weekly-period respondent meant hours per year (weekly values ÷ 52). It is an extreme bound, not an estimate of the misreporting rate.
+- *Excluding weekly* drops weekly-period reports; *web only* restricts to web respondents. Medians use Woodruff intervals (`svyquantile`, `qrule = "math"`).
+
+Weekly-period reporters are a minority of the domain (306 ESAQ respondents): 42 (weighted 14.8%) for own visits, 36 (12.5%) for bills/insurance and 27 (10.7%) for paperwork, of whom 27, 15 and 11 reported any hours. Item nonresponse in this domain is low in both modes (paper 2 of 27; web 6–8 of 279), so paper-mode nonresponse is not a material driver here; only 27 respondents used paper, too few for a paper-only estimate.
+
+| Hours per year (95% CI) | Own visits / prescriptions (`EQMVAM53`) | Medical bills / insurance (`EQMBAM53`) | Paperwork / navigation (`EQPPAM53`) |
+|---|---|---|---|
+| Released mean | 76.5 (45.7–107.2) | 27.5 (13.5–41.5) | 24.5 (12.8–36.2) |
+| Median [25th–75th percentile] | 15 (12–20) [3–48] | 3 (2–6) [0–24] | 3 (2–5) [0–12] |
+| Share reporting zero hours | 13.9% (9.3–18.4%) | 31.2% (24.9–37.5%) | 27.2% (21.2–33.2%) |
+| Mean, weekly reports read as annual | 36.0 (25.5–46.6) | 22.8 (9.2–36.4) | 16.6 (7.3–25.9) |
+| Mean, monthly and annual reporters only | 41.4 (28.9–53.9), n=256 | 25.9 (10.5–41.4), n=261 | 18.4 (7.9–28.9), n=269 |
+| Mean, web respondents only | 81.8 (48.0–115.7), n=273 | 28.9 (13.8–44.1), n=272 | 24.1 (11.6–36.6), n=271 |
+
+Valid n for the released mean, median, zero share and weekly-recode rows: 298, 297 and 296.
+
+Reading:
+
+1. **All three distributions are highly skewed.** Medians are a fraction of the means, and a quarter to a third of respondents report no bills or paperwork time. The means describe the average burden including a heavy tail; they are not the burden of a typical respondent.
+2. **The own-visits mean is not robust to the weekly-period concern.** About 15% of the domain reported weekly, and those reports carry roughly half the mean: 76.5 falls to 36.0 if they were annual hours, or 41.4 if they are set aside. The released interval (45.7–107.2) does not contain either alternative.
+3. **Bills/insurance and paperwork are moderately sensitive.** Their alternative means (22.8 and 25.9; 16.6 and 18.4) fall inside the released intervals.
+4. **Questionnaire mode does not move the estimates.** Web-only means are close to the released means.
+
+Recommendation for release review (not applied here): show the median and interquartile range next to each time mean, and add a limitation to the own-visits estimate that its mean depends on weekly-period reports and could be about half as large under AHRQ's misreporting assumption. Changing which statistic the app leads with is a release decision.
 
 For `EQDENY53`, the initial proportion denominator is deliberately narrow: current-Long-COVID ESAQ respondents age 18–64 with a substantive Yes/No response (codes 1 or 2). Codes 3 (never insured) and 4 (not applicable/haven't used services), plus reserved codes, are excluded. The label must name this response universe.
 
