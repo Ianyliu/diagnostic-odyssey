@@ -14,6 +14,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:tools": "node --test tests/unit/*.test.mjs",
     "test:characterization": "node --experimental-strip-types --test tests/characterization/*.test.ts",
+    "bakeoff": "node --experimental-strip-types tests/bakeoff/cli.ts",
     "test:py": "python3 -m unittest discover -s packages/narrative-references/test -p 'test_provenance.py' && python3 -m unittest discover -s analysis/local_context/tests -p 'test_*.py' && bash analysis/local_context/tests/test_candidate_output_verifier.sh",
     "test:r": "Rscript analysis/r/tests/run_tests.R",
     "test:offline": "scripts/verify/run-offline.sh npm test",
