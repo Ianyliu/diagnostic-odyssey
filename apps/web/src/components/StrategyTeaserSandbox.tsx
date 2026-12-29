@@ -175,6 +175,7 @@ export function StrategyTeaserSandbox() {
               <svg
                 className="teaser-bar-svg"
                 viewBox={`0 0 ${SVG_WIDTH} 22`}
+                preserveAspectRatio="none"
                 role="img"
                 aria-label={`Capacity coverage: ${formatPlanningNumber(result.reached_participants, integer)} reached within capacity, ${formatPlanningNumber(result.capacity_gap, integer)} capacity gap.`}
               >
@@ -204,6 +205,7 @@ export function StrategyTeaserSandbox() {
               <svg
                 className="teaser-bar-svg"
                 viewBox={`0 0 ${SVG_WIDTH} 22`}
+                preserveAspectRatio="none"
                 role="img"
                 aria-label={`Program resources: ${formatPlanningCurrency(result.fixed_program_cost, currency)} fixed, ${formatPlanningCurrency(result.variable_program_cost, currency)} participant-dependent.`}
               >

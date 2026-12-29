@@ -19,7 +19,7 @@
 }
 
 .atlas-band-inner {
-  width: min(1200px, calc(100% - 2 * var(--do-gutter)));
+  width: min(var(--do-content-width), calc(100% - 2 * var(--do-gutter)));
   min-width: 0;
   margin-inline: auto;
 }
@@ -562,7 +562,7 @@
 }
 
 @media (max-width: 860px) {
-  .atlas-band-inner { width: min(100% - 28px, 1200px); }
+  .atlas-band-inner { width: min(100% - 28px, var(--do-content-width)); }
   .atlas-lenses-grid,
   .atlas-closing-grid { grid-template-columns: minmax(0, 1fr); }
   .atlas-inset-stage,

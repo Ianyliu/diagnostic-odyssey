@@ -207,7 +207,6 @@
   font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
   color: var(--do-text-muted);
 }
 
@@ -304,7 +303,7 @@
 .strata-whisker-svg {
   display: block;
   width: 100%;
-  height: 24px;
+  height: auto;
 }
 
 .strata-whisker-track {
