@@ -6,7 +6,7 @@
   min-height: 38px;
   padding: 4px 10px;
   border: 1px solid var(--do-border);
-  border-radius: var(--do-radius-pill);
+  border-radius: var(--do-radius-control);
   background: var(--do-surface);
   color: var(--do-text-muted);
   font-size: var(--do-text-caption);

@@ -1,7 +1,7 @@
 /* Chapters II & III: Luminous Mist transition + signature sticky Evidence Strata transformation */
 .atlas-burden-chapter {
   position: relative;
-  background: linear-gradient(180deg, var(--do-canvas) 0%, var(--do-surface-elevated) 16%, var(--do-canvas) 100%);
+  background: var(--do-canvas);
   padding: clamp(64px, 9vw, 128px) 0;
   border-top: 1px solid var(--do-border);
 }
@@ -25,8 +25,7 @@
 }
 
 .atlas-burden-intro h2 em {
-  font-style: italic;
-  color: var(--do-accent);
+  font-style: normal;
 }
 
 .atlas-burden-intro .subtle {
@@ -254,7 +253,7 @@
 }
 
 .strata-layer.is-distress.is-focused {
-  border-color: var(--do-journey-accent);
+  border-color: var(--do-reviewed-text);
 }
 
 /* Physical strata separation transformation as visitor progresses through Beats 1 -> 2 -> 3 */
@@ -333,7 +332,7 @@
 
 .is-distress .strata-whisker-range,
 .is-distress .strata-whisker-point {
-  fill: var(--do-journey-accent);
+  fill: var(--do-reviewed-text);
 }
 
 .strata-layer-foot {
@@ -391,7 +390,7 @@
   }
 
   .atlas-beat-card.is-distress.is-active {
-    border-top-color: var(--do-journey-accent);
+    border-top-color: var(--do-reviewed-text);
   }
 }
 

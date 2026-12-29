@@ -39,7 +39,7 @@
 
 .atlas-drawer-eyebrow {
   margin: 0 0 4px;
-  color: var(--do-journey-accent);
+  color: var(--do-text-muted);
   font-family: var(--do-font-body);
   font-size: 0.72rem;
   font-weight: 600;

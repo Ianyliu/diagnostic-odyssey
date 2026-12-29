@@ -26,8 +26,7 @@
 }
 
 .teaser-sandbox-header h2 em {
-  color: var(--do-text-muted);
-  font-style: italic;
+  font-style: normal;
 }
 
 .teaser-live-sentence {

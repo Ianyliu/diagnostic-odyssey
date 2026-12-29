@@ -1,10 +1,8 @@
 /* Chapter I Care Horizon — deliberate 2.6s opening choreography on porcelain/obsidian. */
 .atlas-care-horizon {
-  width: min(1120px, 100%);
+  width: 100%;
   margin: clamp(18px, 3vh, 30px) auto 0;
-  padding: clamp(8px, 1.6vw, 20px) clamp(8px, 2.5vw, 28px) 12px;
-  border-block: 1px solid var(--do-border);
-  background: linear-gradient(90deg, transparent, var(--do-surface-elevated) 28% 72%, transparent);
+  padding: 0 0 12px;
   display: grid;
   gap: 8px;
 }
@@ -93,7 +91,6 @@
 .atlas-horizon-legend {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 8px 22px;
   font-family: var(--do-font-body);
   font-size: 0.7rem;

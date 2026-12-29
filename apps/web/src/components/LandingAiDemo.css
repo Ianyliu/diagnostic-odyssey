@@ -34,8 +34,7 @@
 }
 
 .atlas-ai-copy h2 em {
-  font-style: italic;
-  color: var(--do-ai-text);
+  font-style: normal;
 }
 
 .atlas-ai-copy .subtle {

@@ -9,7 +9,8 @@ html {
   scroll-padding-block-start: var(--do-sticky-offset);
   scrollbar-color: var(--do-control-border) transparent;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  /* Keeps word spacing even at small sizes on low-density screens. */
+  text-rendering: geometricPrecision;
 }
 
 body { margin: 0; min-width: 320px; }
@@ -18,7 +19,7 @@ button, input, select, textarea { font: inherit; }
 h1, h2, h3, h4 { text-wrap: balance; }
 
 ::selection {
-  background: color-mix(in srgb, var(--do-journey-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--do-accent) 22%, transparent);
   color: var(--do-text);
 }
 
@@ -76,7 +77,7 @@ main { min-height: calc(100vh - 132px); }
   gap: 28px;
 }
 
-/* Page heading: mono kicker, serif title, one muted orientation sentence. */
+/* Page heading: serif title and one plain orientation sentence. The navigation already says which stage this is. */
 .page-heading { display: grid; gap: 8px; }
 .page-heading h1 {
   margin: 0;
@@ -99,7 +100,7 @@ main { min-height: calc(100vh - 132px); }
   font-family: var(--do-font-body);
   font-size: var(--do-text-micro);
   font-weight: 600;
-  color: var(--do-journey-accent);
+  color: var(--do-text-muted);
 }
 
 .card {
@@ -117,8 +118,8 @@ main { min-height: calc(100vh - 132px); }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 20px;
-  border-radius: var(--do-radius-pill);
+  padding: 10px 18px;
+  border-radius: var(--do-radius-control);
   background: var(--do-accent);
   color: var(--do-accent-contrast);
   border: 1px solid var(--do-accent);

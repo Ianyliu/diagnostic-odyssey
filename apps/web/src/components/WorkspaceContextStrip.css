@@ -202,7 +202,6 @@
   height: 7px;
   border-radius: 50%;
 }
-.workspace-context-facts .is-edition dt { color: var(--do-journey-accent); }
 .workspace-context-facts .is-edition dt::before { display: none; }
 .workspace-context-facts .is-reviewed dt::before { background: var(--do-reviewed-text); }
 .workspace-context-facts .is-context dt::before { box-shadow: inset 0 0 0 2px var(--do-selection-text); }
