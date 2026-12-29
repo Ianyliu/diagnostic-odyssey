@@ -99,6 +99,21 @@ production alias returned:
 | Clean build of a different commit, with that commit expected | FAILED (7 of 63 served files differ) |
 | Unresolvable host | UNKNOWN (served) |
 
+## Negative cases from issue #104
+
+Every failure the issue lists has a test. None can end in PASS.
+
+| Case | Where it is tested |
+| --- | --- |
+| Tampered asset, stale cache, or an asset answered with the HTML shell | `tests/unit/served-parity.test.mjs` (FAILED) |
+| Wrong or stale commit, uncommitted changes | `tests/unit/served-parity.test.mjs` (FAILED or UNKNOWN) |
+| Wrong rollback target | `tests/unit/served-parity.test.mjs` (FAILED) |
+| Unreachable, protected, redirected or missing files | `tests/unit/served-parity.test.mjs` (UNKNOWN) |
+| Missing artifact inventory | `tests/unit/served-parity.test.mjs` (UNKNOWN) |
+| Compressed delivery of correct bytes | `tests/unit/served-parity.test.mjs` (still PASS) |
+| Missing or weakened CSP and other headers | `apps/web/test/security-headers.test.ts`, `tests/browser/security-headers.mjs` |
+| Deep links that do not reach the application | `apps/web/test/security-headers.test.ts`, `tests/browser/security-headers.mjs` |
+
 ## Limitations
 
 - **Time of check.** The receipt is a point-in-time observation of one edge.
