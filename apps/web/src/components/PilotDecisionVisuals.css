@@ -10,10 +10,8 @@
   align-content: start;
   gap: 10px;
   min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--do-border);
-  border-radius: 12px;
-  background: var(--do-canvas);
+  padding: 18px 0 0;
+  border-top: 1px solid var(--do-border);
 }
 
 .decision-visual-heading {
@@ -26,7 +24,6 @@
 
 .decision-visual-heading > div { flex: 1 1 130px; }
 .decision-visual h3 { margin: 2px 0 0; color: var(--do-text); font-size: 0.94rem; line-height: 1.25; }
-.decision-visual .visual-kicker { margin: 0; font-size: 0.68rem; }
 
 .visual-headline {
   flex: 0 0 auto;

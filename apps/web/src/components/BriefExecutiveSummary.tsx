@@ -67,7 +67,7 @@ export function BriefExecutiveSummary({
                 {formatPlanningCurrency(scenarioSummary.result.program_resource_requirement)}
               </strong>
               <p>
-                {formatPathwayStepLabel(scenarioSummary.input.target_pathway_step)} ({formatMechanismLabel(scenarioSummary.input.mechanism)}). Gap {formatPlanningNumber(scenarioSummary.result.capacity_gap, resultNumber)}; {formatPlanningNumber(scenarioSummary.result.difference_person_months, resultNumber)} pm exposure difference. Deterministic planning math—not observed effect or savings.
+                {formatPathwayStepLabel(scenarioSummary.input.target_pathway_step)} ({formatMechanismLabel(scenarioSummary.input.mechanism)}). Gap {formatPlanningNumber(scenarioSummary.result.capacity_gap, resultNumber)}; {formatPlanningNumber(scenarioSummary.result.difference_person_months, resultNumber)} person-months of exposure difference. Deterministic planning math—not observed effect or savings.
               </p>
             </>
           ) : (

@@ -76,7 +76,7 @@ export function BurdenPage() {
       <div className="atlas-page-top">
         <header className="page-heading">
           <h1>National burden overview</h1>
-          <p>2024 AHRQ MEPS estimates for U.S. adults ages 18–64 classified as operational-current Long COVID at their Round 3/1 interview.</p>
+          <p>What a year with Long COVID involves for U.S. adults ages 18–64: care, spending, paperwork and distress. Estimates come from the 2024 AHRQ MEPS national survey.</p>
         </header>
         <button
           type="button"
@@ -89,8 +89,6 @@ export function BurdenPage() {
           Methods &amp; Limits
         </button>
       </div>
-
-      <EvidenceTiming entries={getNationalEvidenceFreshness(bundle, allMeasures)} />
 
       {headlines.length > 0 && (
         <div className="atlas-hero-bento is-four-col" aria-label="Headline national burden figures">
@@ -167,6 +165,8 @@ export function BurdenPage() {
         })}
       </div>
 
+      <EvidenceTiming entries={getNationalEvidenceFreshness(bundle, allMeasures)} />
+
       <div className="atlas-page-footer-bar">
         <div className="atlas-linkbar">
           <Link className="is-unavailable" to={WORK_FUNCTION_GAP.to}>
@@ -188,6 +188,10 @@ export function BurdenPage() {
         onClose={() => setMethodOpen(false)}
       >
         <dl className="atlas-drawer-list">
+          <div>
+            <dt>Who is counted</dt>
+            <dd>U.S. adults ages 18–64 classified as operational-current Long COVID at their Round 3/1 2024 MEPS interview.</dd>
+          </div>
           <div>
             <dt>Gross vs. attributable cost</dt>
             <dd>All-cause MEPS spending and service use are descriptive for adults with current Long COVID—not causal or diagnostic-delay costs.</dd>

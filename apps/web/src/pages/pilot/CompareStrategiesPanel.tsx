@@ -82,8 +82,8 @@ export function CompareStrategiesPanel({
                   <td>
                     {res ? (
                       <>
-                        {renderPlanningText(formatPlanningNumber(res.difference_person_months, resultNumber))} pm
-                        {dExp && <small className="comparison-delta">{dExp} pm</small>}
+                        {renderPlanningText(formatPlanningNumber(res.difference_person_months, resultNumber))} person-months
+                        {dExp && <small className="comparison-delta">{dExp} person-months</small>}
                       </>
                     ) : "Invalid"}
                   </td>

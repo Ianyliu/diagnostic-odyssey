@@ -228,16 +228,13 @@
 .atlas-kpi-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 20px 24px;
   margin: 0;
 }
 
 /* Denominator of the resource requirement, stated beside the figure it qualifies. */
 .pilot-resource-basis {
-  padding: 10px 12px;
-  border: 1px solid var(--do-assumption-border);
-  border-radius: var(--do-radius-control);
-  background: var(--do-assumption-bg);
+  padding: 0;
 }
 
 .atlas-kpi {
@@ -245,15 +242,16 @@
   min-width: 0;
   display: grid;
   gap: 4px;
-  padding: 16px;
-  border-radius: 14px;
-  border: 1px solid var(--do-border);
-  background: var(--do-canvas);
+  padding: 0;
 }
 
-.atlas-kpi.is-gap {
-  border-color: var(--do-error-border);
-  background: var(--do-error-bg);
+.atlas-kpi.is-gap dd { color: var(--do-error-text); }
+
+.atlas-kpi dd small {
+  font-family: var(--do-font-body);
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: var(--do-text-muted);
 }
 
 .atlas-kpi dt {
