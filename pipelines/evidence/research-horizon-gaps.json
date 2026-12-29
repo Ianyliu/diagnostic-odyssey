@@ -1,0 +1,22 @@
+{
+  "gaps": [
+    {
+      "gap_id": "navigation-effect",
+      "unresolved_question": "Does care navigation or care coordination change referral completion for adults with Long COVID?",
+      "origin": "Strategy Lab has no reviewed intervention-effect record, so its mechanisms stay analyst assumptions (#26).",
+      "search_text": "(\"long covid\" OR \"post-acute sequelae\" OR \"post-covid\") AND (\"care navigation\" OR \"patient navigation\" OR \"patient navigator\" OR \"care coordination\")"
+    },
+    {
+      "gap_id": "recognition-delay",
+      "unresolved_question": "How long does recognition or diagnosis of Long COVID take, and what shortens it?",
+      "origin": "The recognition window in Strategy Lab is an analyst assumption with no matching reviewed measure (#19, #26).",
+      "search_text": "(\"long covid\" OR \"post-acute sequelae\" OR \"post-covid\") AND (\"delayed diagnosis\" OR \"diagnostic delay\" OR \"time to diagnosis\" OR \"underdiagnosis\" OR \"underdiagnosed\")"
+    },
+    {
+      "gap_id": "mecfs-burden",
+      "unresolved_question": "What are the national costs and care burden of ME/CFS?",
+      "origin": "The ME/CFS edition has no reviewed burden estimate (#27).",
+      "search_text": "(\"myalgic encephalomyelitis\" OR \"chronic fatigue syndrome\") AND (\"economic burden\" OR \"health care costs\" OR \"healthcare costs\" OR \"epidemiology\" OR \"prevalence\")"
+    }
+  ]
+}

@@ -57,6 +57,9 @@ jobs:
       - name: Offline synthetic provenance verification
         run: python3 -m unittest discover -s packages/narrative-references/test -p 'test_provenance.py'
 
+      - name: Research-horizon scan tests (offline)
+        run: python3 -m unittest discover -s pipelines/evidence/tests -p 'test_*.py'
+
       - name: Local-context contract tests
         run: |
           python3 -m unittest discover -s analysis/local_context/tests -p 'test_*.py'
