@@ -45,6 +45,7 @@
 - `npm run verify:artifacts`: reviewed artifacts against `scripts/verify/reviewed-artifacts.inventory.json`; fails on any missing or extra directory, manifest or file.
 - `npm run test:tools`: tests of that verifier and of the documentation link checker (`npm run verify:docs`).
 - `apps/web/test/api-self-contained.test.ts` and `scripts/verify/vercel-function-build.sh`: Vercel functions stay self-contained and load when built by the real builder ([ADR 0003](adr/0003-vercel-api-functions-stay-self-contained.md)). The script builds in a private temporary copy and never touches an existing `apps/web/.vercel`; `tests/unit/vercel-function-build-safety.test.mjs` proves this with a sentinel directory on success, failure and SIGTERM. CLI provisioning needs the npm registry unless `VERCEL_BIN` is set.
+- `tests/bakeoff` (`npm run test:bakeoff`): the synthetic provider bakeoff harness ([how to run it](../tests/bakeoff/README.md)). Tests use a mock, a stubbed `fetch` and a server on this machine; they cover each rejection category, key and error-text leakage, the paid-call opt-in and option bounds. They make no provider call and measure no model.
 - `tests/browser/boardroom.mjs` (workflow *Boardroom Mode QA*): opens *Present* from the Brief on the production build at 1920×1080, 1366×768 and 390×844 in both themes; walks every slide by keyboard checking position, focus, horizontal overflow, inline styles and absent application chrome; checks no wrap-around, the lens, and that Esc closes an overlay before the deck; runs axe (WCAG 2.1 A/AA) on the title slide, help and overview; and requires focus back on *Present* after leaving.
 - `tests/browser/pilot-parity.mjs` (rendered parity for `/pilot`) and `tests/unit/pilot-parity.test.mjs` (its negative tests: empty or incomplete captures, duplicate or malformed states, failed interactions and unbounded noise exclusions cannot pass).
 
@@ -74,7 +75,7 @@ Use Node 22.23.3 (`.nvmrc`) and Python 3 with the pinned test dependency install
 
 ```bash
 npm ci
-npm run check        # typecheck, lint, test, test:tools, test:characterization, verify:artifacts, verify:docs, build
+npm run check        # typecheck, lint, test, test:tools, test:characterization, test:bakeoff, verify:artifacts, verify:docs, build
 npm run check:full   # plus test:py, test:r, verify:build
 ```
 

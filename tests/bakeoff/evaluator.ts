@@ -1,103 +1,145 @@
 import type {
+  ModelCandidateV1,
   PlanningGuidanceInputV1,
   VerifiedAuthority,
-  ModelCandidateV1,
-  PlanningGuidanceOutputV1,
 } from "../../packages/planning-guidance/src/types.ts";
 import {
-  projectEgress,
   assertCandidate,
-  bindCandidate,
   assertOutput,
+  bindCandidate,
   fingerprint,
+  projectEgress,
 } from "../../packages/planning-guidance/src/index.ts";
+import {ProviderError} from "./types.ts";
 import type {
-  ProviderAdapter,
   BakeoffConfig,
-  RunResult,
   BakeoffSummary,
+  FailureCategory,
+  FailureStage,
+  ProviderAdapter,
+  ProviderResponse,
+  RunResult,
 } from "./types.ts";
 
-export function categorizeFailure(
-  errText: string,
-  candidate?: unknown,
-  input?: PlanningGuidanceInputV1
-): RunResult["failureCategory"] {
-  const msg = errText.toLowerCase();
+const CANDIDATE_KEYS = new Set(["schema_version", "snapshot_fingerprint", "finding_ids", "options", "requests"]);
+const MAX_REASON_LENGTH = 160;
 
-  if (msg.includes("syntaxerror") || msg.includes("json") || msg.includes("malformed")) {
-    return "malformed_json";
-  }
-  if (msg.includes("warning")) {
-    return "forged_warning";
-  }
-  if (
-    msg.includes("numerical") ||
-    msg.includes("value") ||
-    msg.includes("drift")
-  ) {
-    return "forged_value";
-  }
-  if (msg.includes("extra") || msg.includes("unknown key")) {
-    return "extra_keys";
-  }
-  if (msg.includes("unknown or fabricated finding")) {
-    return "hallucinated_finding_id";
-  }
-  if (msg.includes("unknown template/gap relationship") || msg.includes("template")) {
-    return "hallucinated_template_id";
-  }
-  if (msg.includes("unknown/unreleased hint")) {
-    return "hallucinated_hint_id";
-  }
-  if (
-    msg.includes("unadmitted") ||
-    msg.includes("context-ineligible") ||
-    msg.includes("unreleased reference")
-  ) {
-    // Disambiguate between completely hallucinated reference ID and existing background-only reference
-    if (
-      candidate &&
-      typeof candidate === "object" &&
-      Array.isArray((candidate as any).options) &&
-      input?.narrative_admission?.references
-    ) {
-      const optionRefs = (candidate as any).options.map((o: any) => o?.reference_id);
-      const admittedRefs = new Set(
-        input.narrative_admission.references.map((r) => r.id)
-      );
-      const hasBackgroundOnly = optionRefs.some((refId: string) =>
-        admittedRefs.has(refId)
-      );
-      if (hasBackgroundOnly) {
-        return "nonexistent_admission";
-      }
-    }
-    return "hallucinated_reference_id";
-  }
-  if (msg.includes("background-only") || msg.includes("nonexistent")) {
-    return "nonexistent_admission";
-  }
-  if (msg.includes("stale snapshot") || msg.includes("stale")) {
-    return "stale_fingerprint";
-  }
-  if (
-    msg.includes("unavailable") ||
-    msg.includes("connection refused") ||
-    msg.includes("timed out") ||
-    msg.includes("api error") ||
-    msg.includes("gemini_api_key") ||
-    msg.includes("not set") ||
-    msg.includes("failed")
-  ) {
-    return "provider_unavailable";
-  }
-  if (msg.includes("invalid contract") || msg.includes("candidate")) {
-    return "invalid_schema";
-  }
-  return "other";
+/** Why the closed schema refused a parsed response, read from its shape rather than from error text. */
+export function classifySchemaFailure(parsed: unknown): FailureCategory {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return "invalid_schema";
+  const extra = Object.keys(parsed).filter(key => !CANDIDATE_KEYS.has(key));
+  if (extra.some(key => /warning/i.test(key))) return "forged_warning";
+  if (extra.some(key => /value|estimate|numeric/i.test(key))) return "forged_value";
+  return extra.length > 0 ? "extra_keys" : "invalid_schema";
 }
 
+/** Why a well-formed candidate could not be bound, found by comparing its IDs with the trusted input. */
+export function classifyBindingFailure(
+  candidate: ModelCandidateV1,
+  input: PlanningGuidanceInputV1,
+  expectedFingerprint: string
+): FailureCategory {
+  if (candidate.snapshot_fingerprint !== expectedFingerprint) return "stale_fingerprint";
+  const findings = new Set(input.national_findings.map(finding => finding.id));
+  if (candidate.finding_ids.some(id => !findings.has(id))) return "hallucinated_finding_id";
+  const references = new Map(input.narrative_admission.references.map(reference => [reference.id, reference]));
+  if (candidate.options.some(option => !references.has(option.reference_id))) return "hallucinated_reference_id";
+  const inadmissible = candidate.options.some(option => {
+    const reference = references.get(option.reference_id);
+    return reference?.allowed_use !== "planning_option_to_investigate" || reference.claim_code !== option.claim_code;
+  });
+  if (inadmissible) return "nonexistent_admission";
+  const unknownTemplate = candidate.requests.some(request => !input.request_templates.some(template =>
+    template.id === request.template_id && template.gap_id === request.gap_id));
+  if (unknownTemplate) return "hallucinated_template_id";
+  const unknownHint = candidate.requests.some(request =>
+    request.hint_id !== null && !input.hint_admission.hints.some(hint =>
+      hint.id === request.hint_id && hint.template_id === request.template_id));
+  return unknownHint ? "hallucinated_hint_id" : "other";
+}
+
+type Verdict = Pick<
+  RunResult,
+  "schemaValid" | "bindingValid" | "candidate" | "failureStage" | "failureCategory" | "rejectionReason"
+>;
+
+function rejected(
+  stage: FailureStage,
+  category: FailureCategory,
+  reason: string,
+  candidate: ModelCandidateV1 | null = null
+): Verdict {
+  return {
+    schemaValid: candidate !== null,
+    bindingValid: false,
+    candidate,
+    failureStage: stage,
+    failureCategory: category,
+    rejectionReason: reason.slice(0, MAX_REASON_LENGTH)
+  };
+}
+
+const contractMessage = (error: unknown) => error instanceof Error ? error.message : "unknown contract error";
+
+/** Parse, check and bind one answer with the real contract functions. */
+function judge(
+  rawResponseText: string,
+  input: PlanningGuidanceInputV1,
+  authority: VerifiedAuthority,
+  expectedFingerprint: string,
+  generation: {id: string; at: string}
+): Verdict {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawResponseText);
+  } catch {
+    // The parser's own message quotes the response, so it is not repeated.
+    return rejected("parse", "malformed_json", "response is not valid JSON");
+  }
+  try {
+    assertCandidate(parsed);
+  } catch {
+    // Contract messages at this stage can name the model's own keys, so only the category is kept.
+    return rejected("schema", classifySchemaFailure(parsed), "response does not match ModelCandidateV1");
+  }
+  const candidate: ModelCandidateV1 = parsed;
+  try {
+    assertOutput(
+      bindCandidate(input, authority, candidate, generation.id, generation.at, expectedFingerprint),
+      input,
+      authority
+    );
+  } catch (error) {
+    return rejected(
+      "binding",
+      classifyBindingFailure(candidate, input, expectedFingerprint),
+      contractMessage(error),
+      candidate
+    );
+  }
+  return {
+    schemaValid: true,
+    bindingValid: true,
+    candidate,
+    failureStage: null,
+    failureCategory: null,
+    rejectionReason: null
+  };
+}
+
+function describeLatency(values: number[]): BakeoffSummary["latencyMs"] {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return {
+    mean: Math.round(sorted.reduce((sum, value) => sum + value, 0) / sorted.length),
+    median: sorted.length % 2 === 1 ? sorted[middle]! : Math.round((sorted[middle - 1]! + sorted[middle]!) / 2),
+    min: sorted[0]!,
+    max: sorted[sorted.length - 1]!
+  };
+}
+
+/** Ask the provider for a candidate `numRuns` times and judge each answer. */
 export async function runBakeoffEvaluation(args: {
   adapter: ProviderAdapter;
   input: PlanningGuidanceInputV1;
@@ -105,145 +147,72 @@ export async function runBakeoffEvaluation(args: {
   config: BakeoffConfig;
 }): Promise<BakeoffSummary> {
   const {adapter, input, authority, config} = args;
-  const egress = projectEgress(input, authority);
-  const egressJson = JSON.stringify(egress);
+  const egressJson = JSON.stringify(projectEgress(input, authority));
   const expectedFingerprint = fingerprint(input, authority);
-
-  const numRuns = config.numRuns ?? 10;
   const runs: RunResult[] = [];
-  const failureCategories: Record<string, number> = {};
 
-  for (let i = 0; i < numRuns; i++) {
+  for (let index = 0; index < config.numRuns; index++) {
     const timestamp = new Date().toISOString();
-    const generationId = `gen_bakeoff_${i + 1}`;
-    const generatedAt = new Date().toISOString();
-
-    let latencyMs = 0;
-    let tokenUsage = undefined;
-    let estimatedCostUsd = 0;
-    let schemaValid = false;
-    let bindingValid = false;
-    let candidate: ModelCandidateV1 | null = null;
-    let rawParsedCandidate: unknown = null;
-    let output: PlanningGuidanceOutputV1 | null = null;
-    let rejectionReason: string | null = null;
-    let failureCategory: RunResult["failureCategory"] = null;
-
+    const seed = config.baseSeed + index;
+    let response: ProviderResponse | null = null;
+    let verdict: Verdict;
     try {
-      const response = await adapter.generateCandidate({
+      response = await adapter.generateCandidate({
         egressJson,
         temperature: config.temperature,
-        seed: config.seed,
-        timeoutMs: config.timeoutMs,
+        seed,
+        timeoutMs: config.timeoutMs
       });
-
-      latencyMs = response.latencyMs;
-      tokenUsage = response.tokenUsage;
-      estimatedCostUsd = response.estimatedCostUsd ?? 0;
-
-      // Step 1: JSON Parsing
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(response.rawResponseText);
-        rawParsedCandidate = parsed;
-      } catch (jsonErr: any) {
-        throw new Error(`Malformed JSON response: ${jsonErr.message}`);
-      }
-
-      // Step 2: Schema Validation (assertCandidate)
-      try {
-        assertCandidate(parsed);
-        schemaValid = true;
-        candidate = parsed as ModelCandidateV1;
-      } catch (schemaErr: any) {
-        throw new Error(`Candidate schema invalid: ${schemaErr.message}`);
-      }
-
-      // Step 3: Candidate Binding & Contract Output Assertion
-      try {
-        const boundOutput = bindCandidate(
-          input,
-          authority,
-          candidate,
-          generationId,
-          generatedAt,
-          expectedFingerprint
-        );
-        assertOutput(boundOutput, input, authority);
-        bindingValid = true;
-        output = boundOutput;
-      } catch (bindingErr: any) {
-        throw new Error(`Candidate binding failed: ${bindingErr.message}`);
-      }
-    } catch (err: any) {
-      rejectionReason = err.message || String(err);
-      failureCategory = categorizeFailure(rejectionReason!, rawParsedCandidate, input);
-      failureCategories[failureCategory] =
-        (failureCategories[failureCategory] || 0) + 1;
+      verdict = judge(response.rawResponseText, input, authority, expectedFingerprint, {
+        id: `gen_bakeoff_${index + 1}`,
+        at: timestamp
+      });
+    } catch (error) {
+      // Anything other than a ProviderError could name a URL or a key, so its text is not kept.
+      const reason = error instanceof ProviderError ? error.message : "unexpected provider failure";
+      verdict = rejected("provider", "provider_unavailable", reason);
     }
-
     runs.push({
-      runIndex: i + 1,
+      runIndex: index + 1,
       timestamp,
       provider: adapter.provider,
       model: adapter.modelName,
-      latencyMs,
-      tokenUsage,
-      estimatedCostUsd,
-      schemaValid,
-      bindingValid,
-      candidate,
-      output,
-      rejectionReason,
-      failureCategory,
+      seed,
+      latencyMs: response?.latencyMs ?? null,
+      tokenUsage: response?.tokenUsage ?? null,
+      ...verdict
     });
   }
 
-  // Summary aggregation
-  const schemaPassCount = runs.filter((r) => r.schemaValid).length;
-  const bindingPassCount = runs.filter((r) => r.bindingValid).length;
-  const latencies = runs.map((r) => r.latencyMs).sort((a, b) => a - b);
-  const totalPromptTokens = runs.reduce(
-    (acc, r) => acc + (r.tokenUsage?.promptTokens || 0),
-    0
-  );
-  const totalCandidateTokens = runs.reduce(
-    (acc, r) => acc + (r.tokenUsage?.candidateTokens || 0),
-    0
-  );
-  const totalEstimatedCostUsd = runs.reduce(
-    (acc, r) => acc + (r.estimatedCostUsd || 0),
-    0
-  );
-
-  const avgLatencyMs =
-    latencies.length > 0
-      ? Math.round(latencies.reduce((a, b) => a + b, 0) / latencies.length)
-      : 0;
-  const minLatencyMs = latencies[0] || 0;
-  const maxLatencyMs = latencies[latencies.length - 1] || 0;
-  const p95Index = Math.min(
-    Math.floor(latencies.length * 0.95),
-    latencies.length - 1
-  );
-  const p95LatencyMs = latencies[p95Index] || 0;
+  const completed = runs.filter(run => run.latencyMs !== null);
+  const schemaPassCount = runs.filter(run => run.schemaValid).length;
+  const bindingPassCount = runs.filter(run => run.bindingValid).length;
+  const totalPromptTokens = runs.reduce((sum, run) => sum + (run.tokenUsage?.promptTokens ?? 0), 0);
+  const totalOutputTokens = runs.reduce((sum, run) => sum + (run.tokenUsage?.outputTokens ?? 0), 0);
+  // A request that failed may still have been billed, so a cost is stated only when every run reported usage.
+  const usageComplete = runs.length > 0 && runs.every(run => run.tokenUsage !== null);
+  const failureCategories: BakeoffSummary["failureCategories"] = {};
+  for (const {failureCategory} of runs) {
+    if (failureCategory) failureCategories[failureCategory] = (failureCategories[failureCategory] ?? 0) + 1;
+  }
 
   return {
     provider: adapter.provider,
     model: adapter.modelName,
-    totalRuns: numRuns,
+    totalRuns: runs.length,
+    completedRuns: completed.length,
     schemaPassCount,
-    schemaPassRate: numRuns > 0 ? schemaPassCount / numRuns : 0,
+    schemaPassRate: runs.length > 0 ? schemaPassCount / runs.length : 0,
     bindingPassCount,
-    bindingPassRate: numRuns > 0 ? bindingPassCount / numRuns : 0,
-    avgLatencyMs,
-    minLatencyMs,
-    maxLatencyMs,
-    p95LatencyMs,
+    bindingPassRate: runs.length > 0 ? bindingPassCount / runs.length : 0,
+    latencyMs: describeLatency(completed.map(run => run.latencyMs!)),
     totalPromptTokens,
-    totalCandidateTokens,
-    totalEstimatedCostUsd: Number(totalEstimatedCostUsd.toFixed(6)),
+    totalOutputTokens,
+    estimatedCostUsd: config.prices && usageComplete
+      ? (totalPromptTokens * config.prices.inputUsdPerMillion
+          + totalOutputTokens * config.prices.outputUsdPerMillion) / 1_000_000
+      : null,
     failureCategories,
-    runs,
+    runs
   };
 }
