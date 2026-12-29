@@ -33,7 +33,7 @@ test("overview follows light-first six-chapter scroll story with inset midnight 
   assert.match(overview, /atlas-paper-fan/);
   assert.match(overview, /<LandingAiDemo /);
   assert.doesNotMatch(overview, /style=\{\{/);
-  assert.match(css, /radial-gradient/);
+  assert.doesNotMatch(css, /radial-gradient/, "surfaces are flat; colour is reserved for evidence roles");
   assert.doesNotMatch(css, /#0f7476|#2a9d9f|#58c3bd|#276b54|#3f765f|#2c6b58|#c25a3c|#c8923b|#dfab53|#e47b5c/i);
 });
 

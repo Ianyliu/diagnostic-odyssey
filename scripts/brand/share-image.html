@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Share image, 1200 × 630</title>
+<!-- Source of apps/web/public/og-image.png. No figures: a new data release must never leave a stale number here. -->
+<link rel="stylesheet" href="brand.css" />
+<style>
+  body { width: 1200px; height: 630px; background: #101b32; color: #f5f7ff; padding: 64px 72px 56px; display: grid; grid-template-rows: auto 1fr auto; }
+  header { display: flex; align-items: center; gap: 16px; font: 600 30px/1 Newsreader; letter-spacing: -0.02em; }
+  header img { width: 52px; height: 52px; }
+  main { display: grid; grid-template-columns: 1fr 500px; gap: 56px; align-items: center; }
+  h1 { font: 400 84px/1 Newsreader; letter-spacing: -0.03em; }
+  ul { list-style: none; display: grid; gap: 30px; }
+  li { display: grid; grid-template-columns: 96px 1fr; gap: 4px 22px; align-items: center; }
+  li svg { width: 96px; height: 12px; overflow: visible; }
+  strong { font: 600 25px/1.2 Jakarta; }
+  small { grid-column: 2; font: 400 18px/1.4 Jakarta; color: #b9c6da; }
+  footer { font: 500 18px/1 Jakarta; color: #b9c6da; }
+</style>
+<body>
+  <header><img src="../../apps/web/public/diagnostic-odyssey-mark.svg" alt="" />Diagnostic Odyssey</header>
+  <main>
+    <h1>Long COVID goes beyond the bill.</h1>
+    <ul>
+      <li><svg><line class="lane is-known" x1="3" x2="93" y1="6" y2="6" /></svg><strong>Reviewed national burden</strong><small>Spending, time and distress</small></li>
+      <li><svg><line class="lane is-local" x1="3" x2="93" y1="6" y2="6" /></svg><strong>Local implementation</strong><small>Statewide West Virginia access</small></li>
+      <li><svg><line class="lane is-assumed" x1="3" x2="93" y1="6" y2="6" /></svg><strong>Transparent pilot plans</strong><small>Your assumptions, kept separate</small></li>
+    </ul>
+  </main>
+  <footer>All-cause burden is not attributable cost. No causal savings or ROI.</footer>
+</body>
+</html>

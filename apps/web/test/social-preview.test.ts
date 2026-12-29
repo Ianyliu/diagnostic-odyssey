@@ -14,13 +14,15 @@ test("social image metadata never advertises causal or unreviewed U09 claims",()
  assert.match(html,/all-cause burden is not attributable cost/i);
 });
 
-test("OG artwork is version-independent, nonnumeric and uses only local deterministic inputs",()=>{
- const source=readFileSync(new URL("../../../scripts/og/render-og-image.mjs",import.meta.url),"utf8");
- assert.doesNotMatch(source,/meps-2024-long-covid-candidate|bundle\.json|selectHeadlineFindings|readFileSync|estimate\.value/);
- assert.match(source,/REVIEWED NATIONAL BURDEN/);
- assert.match(source,/LOCAL IMPLEMENTATION/);
- assert.match(source,/TRANSPARENT PILOT PLANS/);
- assert.match(source,/NO CAUSAL SAVINGS OR ROI/);
+test("share artwork carries no figure, uses only local files and is committed at the declared size",()=>{
+ const source=readFileSync(new URL("../../../scripts/brand/share-image.html",import.meta.url),"utf8");
+ const body=defined(source.split("<body>")[1],"share image body");
+ const words=body.replace(/<[^>]+>/g," ");
+ assert.doesNotMatch(words,/\d/,"no number, so a data release cannot make the image stale");
+ assert.doesNotMatch(source,/https?:\/\/|<script/);
+ for(const label of [/Reviewed national burden/,/Local implementation/,/Transparent pilot plans/,/All-cause burden is not attributable cost/,/No causal savings or ROI/]) assert.match(words,label);
+ const png=readFileSync(new URL("../public/og-image.png",import.meta.url));
+ assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
 });
 
 test("social artwork alt is literal, matching across OpenGraph and Twitter",()=>{
