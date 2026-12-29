@@ -51,6 +51,9 @@ jobs:
       - name: Scientific and contract characterization (exact equivalence to recorded baseline)
         run: npm run test:characterization
 
+      - name: Provider bakeoff harness tests (offline, mock and stubbed providers only)
+        run: npm run test:bakeoff
+
       - name: Offline synthetic provenance verification
         run: python3 -m unittest discover -s packages/narrative-references/test -p 'test_provenance.py'
 
