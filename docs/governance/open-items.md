@@ -14,3 +14,5 @@ project owner. Do not fill them in with guesses.
 | 7 | Isolated Vercel Preview verification and GitHub CI qualification of this branch | Authorized and performed on 2026-11-25; results and limits recorded in the audit report | [audit report](../audit-2026-11-25/README.md#integration-qualification) |
 | 8 | Vercel project `diagnostic-odyssey-strategy-lab` fails on every commit (`apps/strategy-lab` exists only on an unmerged design branch) | Disconnecting, deleting or reconfiguring a Vercel project needs owner authorization; pre-existing and non-blocking | [Vercel projects](../operations/vercel-projects.md) |
 | 9 | Preview deployment protection prevents automated deployed-browser testing without an owner-provided bypass mechanism | Creating protection-bypass tokens changes project settings | [audit report](../audit-2026-11-25/README.md#integration-qualification) |
+
+The state of every open issue and pull request, with recommendations, is in the [December 29, 2026 backlog status](backlog-2026-12-29.md).
