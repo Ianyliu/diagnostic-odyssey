@@ -58,7 +58,7 @@ export function EditionDrawer({ open, initialEditionId = null, onClose }: Editio
   const readiness = plannedAdapter && compatibility ? describeEditionReadiness(plannedAdapter, compatibility) : null;
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex = index;
+    let nextIndex: number;
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       nextIndex = (index + 1) % COVERAGE_CATALOG.length;
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {

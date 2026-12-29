@@ -203,7 +203,7 @@ function checkoutUncommitted(root, ignore) {
  */
 export function recordProvenance(root) {
   if (!root) return { tree: null, lockfileSha256: null, pinnedNode: null, checkNode: process.version };
-  let tree = null;
+  let tree;
   try {
     const value = execFileSync("git", ["rev-parse", "--verify", "HEAD^{tree}"], { cwd: root, timeout: 2000, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
     tree = HEX40.test(value) ? value : null;
