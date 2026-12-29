@@ -137,7 +137,7 @@ await check("protected Brief: actual canonical JSON download, physical PDF, keyb
    const feedback=await page.locator(".brief-export-status").allTextContents();
    const cspEvents=await page.evaluate(()=>window.__exportCspViolations??[]);
    throw new Error("Protected Brief JSON download did not fire; feedback="+JSON.stringify(feedback)+
-     " CSP="+JSON.stringify(cspEvents)+" pageErrors="+JSON.stringify(errors)+" original="+String(error));
+     " CSP="+JSON.stringify(cspEvents)+" pageErrors="+JSON.stringify(errors)+" original="+String(error),{cause:error});
  }
  assert.deepEqual(errors,[],"Brief export page error");
  violations.push(...await page.evaluate(()=>window.__exportCspViolations??[]));
