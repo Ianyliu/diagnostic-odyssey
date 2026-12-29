@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { buildManifest, embeddedSourceShas, runServedParity, uncommittedPaths } from "../../scripts/verify/served-parity.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -199,4 +200,49 @@ test("the command line refuses plain-http remote URLs, embedded credentials and 
   // Without a URL nothing is served-verified, so the command never exits 0 (PASS).
   assert.notEqual(run(["--expected-commit", SHA]), 0);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("compressed delivery of the same bytes still matches", async () => {
+  const dir = syntheticBuild();
+  const css = readFileSync(join(dir, "assets/style-def.css"));
+  const site = await serve(dir, url => url === "/assets/style-def.css"
+    ? { status: 200, headers: { "content-encoding": "gzip" }, body: gzipSync(css) } : null);
+  try {
+    const receipt = await check({ buildDir: dir, baseUrl: site.url, expectedCommit: SHA });
+    assert.equal(receipt.identities.served.verdict, "PASS");
+  } finally { await site.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("an asset answered with the HTML shell is FAILED, even though it is a 200", async () => {
+  const dir = syntheticBuild();
+  const shell = readFileSync(join(dir, "index.html"));
+  const site = await serve(dir, url => url.endsWith(".js") ? { status: 200, headers: { "content-type": "text/html" }, body: shell } : null);
+  try {
+    const receipt = await check({ buildDir: dir, baseUrl: site.url, expectedCommit: SHA });
+    assert.equal(receipt.identities.served.verdict, "FAILED");
+    assert.deepEqual(receipt.identities.served.counts, { MATCH: 2, MISMATCH: 1, UNKNOWN: 0 });
+  } finally { await site.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a rollback target is FAILED while the site still serves another commit", async () => {
+  const target = syntheticBuild(SHA);
+  const deployed = syntheticBuild(OTHER);
+  const site = await serve(deployed);
+  try {
+    const receipt = await check({ buildDir: target, baseUrl: site.url, expectedCommit: SHA });
+    assert.equal(receipt.identities.commit.verdict, "PASS", "the recovery build itself is the right commit");
+    assert.equal(receipt.identities.served.verdict, "FAILED");
+    assert.equal(receipt.overall, "FAILED");
+  } finally { await site.close(); for (const dir of [target, deployed]) rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("a checkout without its artifact inventory is never PASS", async () => {
+  const dir = syntheticBuild();
+  const emptyCheckout = mkdtempSync(join(tmpdir(), "served-parity-root-"));
+  const site = await serve(dir);
+  try {
+    const receipt = await check({ root: emptyCheckout, buildDir: dir, baseUrl: site.url, expectedCommit: SHA });
+    assert.equal(receipt.identities.artifact.verdict, "UNKNOWN");
+    assert.equal(receipt.overall, "UNKNOWN");
+  } finally { await site.close(); for (const path of [dir, emptyCheckout]) rmSync(path, { recursive: true, force: true }); }
 });
