@@ -118,13 +118,36 @@ function holdsSomewhere(plan: LabPlan, ranges: Ranges, promise: PlanPromise): bo
   return false;
 }
 
-/** For the map: at each step along x, the stretch of y on which the promise holds. */
-export function holdBand(
-  plan: LabPlan, world: World, promise: PlanPromise,
-  xKey: UnknownKey, xAxis: Range, yKey: UnknownKey, yAxis: Range, steps = 96
-): { readonly x: number; readonly hold: HoldInterval | null }[] {
+/** For the map: at each number of places, the stretch of the unknown on which the promise holds. */
+export function placesBand(
+  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, axis: Range, maxPlaces: number, steps = 90
+): { readonly places: number; readonly hold: HoldInterval | null }[] {
   return Array.from({ length: steps + 1 }, (_, index) => {
-    const x = xAxis.low + ((xAxis.high - xAxis.low) * index) / steps;
-    return { x, hold: holdInterval(plan, withUnknown(world, xKey, x), promise, yKey, yAxis) };
+    const places = (maxPlaces * index) / steps;
+    return { places, hold: holdInterval({ ...plan, places }, world, promise, key, axis) };
   });
+}
+
+export type PlacesCover =
+  | { readonly covers: true; readonly low: number; readonly high: number }
+  /** No number of places helps: this end of the range breaks this part of the promise. */
+  | { readonly covers: false; readonly end: "low" | "high"; readonly breaks: PromisePart };
+
+/**
+ * The numbers of places at which the promise holds across the whole range of one unknown. More places
+ * help every part except the budget, so the answer is one interval. Running cost stays as entered.
+ */
+export function placesCovering(
+  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, range: Range, maxPlaces: number
+): PlacesCover {
+  let low = 0, high = maxPlaces;
+  for (const part of PROMISE_PARTS) for (const end of ["low", "high"] as const) {
+    const at = withUnknown(world, key, range[end]);
+    const holds = (places: number) => holdsPart(part, evaluate({ ...plan, places }, at), promise);
+    const isBudget = part === "maxBudget";
+    if (!holds(isBudget ? 0 : maxPlaces)) return { covers: false, end, breaks: part };
+    if (isBudget && !holds(maxPlaces)) high = Math.min(high, Math.floor(boundary(holds, maxPlaces, 0)));
+    if (!isBudget && !holds(0)) low = Math.max(low, Math.ceil(boundary(holds, 0, maxPlaces) - 1e-9));
+  }
+  return low <= high ? { covers: true, low, high } : { covers: false, end: "high", breaks: "maxBudget" };
 }
