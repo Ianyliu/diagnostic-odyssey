@@ -92,10 +92,11 @@ await check("the overview answers move with the plan, and nothing outside the la
   await heading(page, "Before you commit");
   const limits = page.locator(".lab-home-map .lab-answer");
   assert.match(await limits.innerText(), /fewer than 12\.5% or more than 31\.3%/);
-  assert.match(await page.locator(".lab-home aside .lab-examples").innerText(), /Still example numbers: the promise and the ranges/);
+  assert.match(await page.locator(".lab-home aside .lab-examples").innerText(), /Still example numbers: the promise, the ranges and how running cost splits/);
+  assert.match(await page.locator(".lab-home-map .lab-lead").innerText(), /^Your best guess keeps the promise, but it is broken in \d+ of every 100 combinations inside your ranges\. That is a count, not a chance\.$/);
   await field(page, "Places").fill("2000");
   await limits.getByText(/more than 20\.8%/).waitFor();
-  assert.equal(await field(page, "Running cost").inputValue(), "200000", "running cost moves with places");
+  assert.equal(await field(page, "Running cost").inputValue(), "250000", "part of running cost moves with places");
   assert.match(await page.locator(".lab-home aside .lab-source").innerText(), /still uses the scenario applied in Strategy Lab/);
   // An unusable number is refused in place and the last good one stays in force.
   await field(page, "Places").fill("lots");
@@ -104,8 +105,15 @@ await check("the overview answers move with the plan, and nothing outside the la
   // The other answers follow the same plan.
   const waiting = page.locator(".lab-questions li", { hasText: "Will people have to wait?" });
   assert.match(await waiting.innerText(), /1,000 people still waiting/);
-  await page.getByRole("button", { name: "Use them as ours" }).click();
+  // Examples are kept one at a time.
+  const keeps = page.locator(".lab-home aside").getByRole("button", { name: /^Keep the example for/ });
+  assert.equal(await keeps.count(), 6);
+  while (await keeps.count()) await keeps.first().click();
   assert.equal(await page.locator(".lab-home aside .lab-examples").count(), 0);
+  // How places open is part of the plan, and every answer follows it.
+  await page.locator(".lab-home aside").getByLabel("Places are").selectOption("late-opening");
+  await waiting.getByText(/1,500 people still waiting/).waitFor();
+  await page.locator(".lab-home aside").getByLabel("Places are").selectOption("even");
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Planning Brief/ }).click();
   // Navigation finishes asynchronously; wait for the Brief itself, not just for a heading.
   await page.locator("#brief-national-burden h2").waitFor();
@@ -132,7 +140,7 @@ await check("limits: the map works by keyboard and by dragging", async () => {
   await places.focus();
   await page.keyboard.press("ArrowUp");
   assert.equal(await places.getAttribute("aria-valuetext"), "3,050 places");
-  assert.match(await page.locator(".lab-plan-line").innerText(), /3,050 places over 12 months\. \$305,000 to run/);
+  assert.match(await page.locator(".lab-plan-line").innerText(), /3,050 places over 12 months, all open from day one\. \$302,500 to run/);
   const low = page.getByRole("slider", { name: /^Lowest: share who come forward/ });
   await low.scrollIntoViewIfNeeded();
   const box = await low.locator(".lab-grip").boundingBox();
@@ -220,8 +228,8 @@ await check("calendar: opening late leaves a line, moves the limits and the comm
   const month = page.getByRole("slider", { name: "Places in month 1", exact: true });
   await month.focus();
   await page.keyboard.press("PageUp");
-  assert.equal(await page.getByText("Set by hand").count(), 1);
-  assert.match(await page.locator(".lab-suggest").innerText(), /more places a month from month \d+ .*That is a program of [\d,]+ places, not 3,000, and running cost moves with it/s);
+  assert.equal(await page.locator(".lab-choice-note").innerText(), "Set by hand");
+  assert.match(await page.locator(".lab-suggest").innerText(), /more places a month from month \d+ .*That is a program of [\d,]+ places, not 3,000, and running cost becomes \$3\d\d,\d\d\d/s);
   await page.getByRole("button", { name: "Add them to the plan" }).click();
   assert.match(await answer(page), /clears by the end/);
   assert.doesNotMatch(await page.locator(".lab-plan-line").innerText(), /\$300,000 to run/);
