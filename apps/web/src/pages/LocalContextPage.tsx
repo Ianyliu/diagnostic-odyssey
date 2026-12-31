@@ -4,6 +4,7 @@ import type { LocalContextRecord } from "@diagnostic-odyssey/contracts";
 import { DetailDrawer } from "../components/DetailDrawer";
 import { EvidenceTiming } from "../components/EvidenceTiming";
 import { FlagMismatchDisclosure } from "../components/FlagMismatch";
+import { evidenceStartsOpen } from "../design/designStore";
 import { LedgerGroup } from "../components/LedgerGroup";
 import { PresentationMode, type Presentation } from "../components/PresentationMode";
 import { WorkspaceDisclosure } from "../components/WorkspaceDisclosure";
@@ -389,11 +390,19 @@ export function LocalContextPage() {
           <strong>{mentalTotal ? formatLocalContextValue(mentalTotal) : "—"}</strong>
           <small>HRSA designations across West Virginia. They count areas and facilities, not people.</small>
         </article>
-        <article className="atlas-local-summary-tile">
-          <span className="visual-kicker">Census access conditions</span>
-          <strong>{counts.acs} reviewed indicators</strong>
-          <small>Statewide percentages from the 2024 ACS 5-year release, with 90% margins of error.</small>
-        </article>
+        {evidenceStartsOpen() ? indicators.filter(record => categoryForRecord(record) === "acs" && typeof record.value === "number").map(record => (
+          <article key={record.indicator_id} className="atlas-local-summary-tile">
+            <span className="visual-kicker">{record.label}</span>
+            <strong>{(record.value as number).toFixed(1)}%</strong>
+            <small>Census ACS, statewide{record.margin_of_error !== null && `, ±${record.margin_of_error.toFixed(1)} points (90% margin)`}.</small>
+          </article>
+        )) : (
+          <article className="atlas-local-summary-tile">
+            <span className="visual-kicker">Census access conditions</span>
+            <strong>{counts.acs} reviewed indicators</strong>
+            <small>Statewide percentages from the 2024 ACS 5-year release, with 90% margins of error.</small>
+          </article>
+        )}
       </div>
 
       <p className="atlas-guardrail-line is-local-context">

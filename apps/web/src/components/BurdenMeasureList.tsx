@@ -12,6 +12,7 @@ import {
 } from "../data/formatEstimateValue";
 import { formatReleaseStatusLabel } from "../data/presentationLabels";
 import { getBurdenScaleDomain } from "../data/metricGeometry";
+import { evidenceStartsOpen } from "../design/designStore";
 import { flagTargetForEstimate } from "../data/mismatchFlags";
 import { isEligibleNationalFinding } from "../data/nationalFindingRequests";
 import { DetailDrawer } from "./DetailDrawer";
@@ -116,6 +117,30 @@ export function EstimateProvenanceDetails({ estimate: activeEstimate }: { estima
   );
 }
 
+/**
+ * With the uncertainty lens on, the band is the confidence interval of the mean, as for every other
+ * measure; otherwise a skewed measure shows its descriptive 25th–75th range.
+ */
+function IntervalBar({ estimate, estimates, lensOn }: { estimate: Estimate; estimates: Estimate[]; lensOn: boolean }) {
+  if (!canExportEstimate(estimate) || typeof estimate.value !== "number") return null;
+  const iqrBand = estimate.distribution_summary !== undefined && !lensOn;
+  return (
+    <MetricVisual
+      label={estimate.label}
+      value={estimate.value}
+      unit={estimate.unit}
+      low={iqrBand ? estimate.distribution_summary?.p25 ?? null : estimate.interval_low}
+      high={iqrBand ? estimate.distribution_summary?.p75 ?? null : estimate.interval_high}
+      intervalLabel={iqrBand ? "IQR (25th–75th percentile)" : formatIntervalLabel(estimate.interval_type)}
+      intervalStyle={iqrBand ? "range" : "confidence"}
+      pointLabel={estimate.distribution_summary ? "Survey mean" : "Point estimate"}
+      scaleDomain={getBurdenScaleDomain(estimate, estimates)}
+      standaloneNote={`Standalone ${estimate.unit} measure · no cross-row comparison bar`}
+      compact
+    />
+  );
+}
+
 export function BurdenMeasureList({
   estimates,
   focusedId,
@@ -187,6 +212,9 @@ export function BurdenMeasureList({
                       : estimate.value === null ? formatEstimateValue(estimate) : "Not released"}
                 </div>
                 <EstimateIntervalText estimate={estimate} />
+                {!showDetail && evidenceStartsOpen() && getBurdenScaleDomain(estimate, estimates) !== null && (
+                  <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />
+                )}
                 {!reviewed && (
                   <small className="measure-release-status">
                     {formatReleaseStatusLabel(estimate.release_status)}
@@ -197,26 +225,7 @@ export function BurdenMeasureList({
                 {showDetail && (
                   <>
                     {onFocus && <p>{estimate.allowed_interpretation}</p>}
-                    {reviewed && typeof estimate.value === "number" && (() => {
-                      // With the uncertainty lens on, the band is the confidence interval of the mean, as for
-                      // every other measure; otherwise a skewed measure shows its descriptive 25th–75th range.
-                      const iqrBand = estimate.distribution_summary !== undefined && !lensOn;
-                      return (
-                      <MetricVisual
-                        label={estimate.label}
-                        value={estimate.value}
-                        unit={estimate.unit}
-                        low={iqrBand ? estimate.distribution_summary?.p25 ?? null : estimate.interval_low}
-                        high={iqrBand ? estimate.distribution_summary?.p75 ?? null : estimate.interval_high}
-                        intervalLabel={iqrBand ? "IQR (25th–75th percentile)" : formatIntervalLabel(estimate.interval_type)}
-                        intervalStyle={iqrBand ? "range" : "confidence"}
-                        pointLabel={estimate.distribution_summary ? "Survey mean" : "Point estimate"}
-                        scaleDomain={getBurdenScaleDomain(estimate, estimates)}
-                        standaloneNote={`Standalone ${estimate.unit} measure · no cross-row comparison bar`}
-                        compact
-                      />
-                      );
-                    })()}
+                    <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />
                     {reviewed && estimate.distribution_summary && (
                       <small className="metric-skew-note">
                         {estimate.value !== null && estimate.value >= estimate.distribution_summary.p25 && estimate.value <= estimate.distribution_summary.p75

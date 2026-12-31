@@ -16,6 +16,7 @@ import { PilotPage } from "./pages/PilotPage";
 import { EvidencePage } from "./pages/EvidencePage";
 import { DataRequestsPage } from "./pages/DataRequestsPage";
 import { BriefPage } from "./pages/BriefPage";
+import { useDesign } from "./design/designStore";
 
 // Illustrative concept / Strategy AI Studio is available by default; explicit build-time "off" excludes its route and chunk.
 const FutureAIExperiencePage = import.meta.env.VITE_FUTURE_AI_EXPERIENCE_DEMO !== "off"
@@ -28,6 +29,11 @@ const CountyMapPage = lazy(() => import("./pages/CountyMapPage"));
 // bundler can drop the whole chunk from production (see vite.config.ts).
 declare const __DO_STRATEGY_LAB_CONCEPTS__: boolean;
 const LabRoute = __DO_STRATEGY_LAB_CONCEPTS__ ? lazy(() => import("./lab/LabRoute")) : null;
+// Design candidates (/designs), under the same rule: tested here so production drops every chunk.
+declare const __DO_DESIGN_CANDIDATES__: boolean;
+const DesignLayer = __DO_DESIGN_CANDIDATES__ ? lazy(() => import("./design/DesignLayer")) : null;
+const DesignHome = __DO_DESIGN_CANDIDATES__ ? lazy(() => import("./design/DesignHome")) : null;
+const DesignsPage = __DO_DESIGN_CANDIDATES__ ? lazy(() => import("./design/DesignsPage")) : null;
 // Boardroom mode renders without the application chrome, so it sits beside the shell, not inside it.
 const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
 const toolFallback = <p className="page" role="status">Opening…</p>;
@@ -35,17 +41,16 @@ const toolFallback = <p className="page" role="status">Opening…</p>;
 export function App() {
   const [showFutureConcept, setShowFutureConcept] = useState(FutureAIExperiencePage !== null);
   const advisorAvailable = FutureAIExperiencePage !== null && showFutureConcept;
-  return (
-    <ErrorBoundary>
-      <ArtifactProvider>
-        <ArtifactState>
-          <ScenarioLibraryProvider>
-          <MismatchFlagsProvider>
-          <UncertaintyLensProvider>
+  const design = useDesign();
+  const home = DesignHome && design !== null && design !== "current"
+    ? <Suspense fallback={null}><DesignHome design={design} advisorAvailable={advisorAvailable} /></Suspense>
+    : <OverviewPage advisorAvailable={advisorAvailable} />;
+  const routes = (
           <Routes>
             <Route path="brief/present" element={<Suspense fallback={toolFallback}><BoardroomPage /></Suspense>} />
             <Route element={<AppShell advisorAvailable={advisorAvailable} />}>
-              <Route index element={<OverviewPage advisorAvailable={advisorAvailable} />} />
+              <Route index element={home} />
+              {DesignsPage && <Route path="designs" element={<Suspense fallback={toolFallback}><DesignsPage /></Suspense>} />}
               <Route path="burden" element={<BurdenPage />} />
               <Route path="burden/medical" element={<MedicalBurdenPage />} />
               <Route path="burden/work" element={<DomainPage domainId="work-function" title="Work and function" description="Standalone route reserved for released work/function measures; no proxy borrowing." />} />
@@ -87,6 +92,15 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
+  );
+  return (
+    <ErrorBoundary>
+      <ArtifactProvider>
+        <ArtifactState>
+          <ScenarioLibraryProvider>
+          <MismatchFlagsProvider>
+          <UncertaintyLensProvider>
+          {DesignLayer && design !== null ? <Suspense fallback={null}><DesignLayer>{routes}</DesignLayer></Suspense> : routes}
           </UncertaintyLensProvider>
           </MismatchFlagsProvider>
           </ScenarioLibraryProvider>

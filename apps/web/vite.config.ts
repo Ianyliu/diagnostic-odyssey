@@ -85,6 +85,11 @@ export default defineConfig({
     __DO_STRATEGY_LAB_CONCEPTS__: JSON.stringify(
       process.env.VITE_STRATEGY_LAB_CONCEPTS === "on" ||
       (process.env.VITE_STRATEGY_LAB_CONCEPTS !== "off" && process.env.VERCEL_ENV !== "production")
+    ),
+    // Design candidates and the design history (/designs), under the same rule.
+    __DO_DESIGN_CANDIDATES__: JSON.stringify(
+      process.env.VITE_DESIGN_CANDIDATES === "on" ||
+      (process.env.VITE_DESIGN_CANDIDATES !== "off" && process.env.VERCEL_ENV !== "production")
     )
   },
   build: {

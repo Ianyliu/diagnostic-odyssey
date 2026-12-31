@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { canExportEstimate, type Estimate } from "@diagnostic-odyssey/contracts";
 import { BurdenMeasureList } from "../components/BurdenMeasureList";
+import { evidenceStartsOpen } from "../design/designStore";
 import { LedgerGroup } from "../components/LedgerGroup";
 import { PresentationMode, type Presentation } from "../components/PresentationMode";
 import { DetailDrawer } from "../components/DetailDrawer";
@@ -38,7 +39,7 @@ export function BurdenPage() {
   const { bundle } = useArtifact();
   const [activeTab, setActiveTab] = useState<DomainTab>("all");
   const [methodOpen, setMethodOpen] = useState(false);
-  const [presentation, setPresentation] = useState<Presentation>("focus");
+  const [presentation, setPresentation] = useState<Presentation>(() => (evidenceStartsOpen() ? "overview" : "focus"));
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   const [focus, setFocus] = useState<{ hash: string; id: string | null } | null>(null);
   const { hash } = useLocation();
