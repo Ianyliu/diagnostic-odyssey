@@ -7,6 +7,7 @@ import { DEFAULT_LEARNING, type LearningDesign } from "./model/learning.ts";
 import {
   DEFAULT_CORE_SHARE,
   DEFAULT_PROMISE,
+  PROMISE_PARTS,
   UNKNOWN_KEYS,
   defaultRange,
   labInputProblem,
@@ -16,6 +17,7 @@ import {
   worldFromScenario,
   type LabPlan,
   type PlanPromise,
+  type PromisePart,
   type Range,
   type Ranges,
   type UnknownKey,
@@ -80,12 +82,15 @@ export interface Answer {
   readonly after: Range;
   /** Planned cost per person at the time, so a cost someone reported keeps its dollars. */
   readonly unit: number;
-  /** Today's choice before and after, in words, and how often it would be wrong (shares of the combinations tested). */
-  readonly choiceBefore: string;
-  readonly choiceAfter: string;
+  /** Whether being wrong about this one unknown, within its range, could break the promise by itself. */
+  readonly breaksBefore: boolean;
+  readonly breaksAfter: boolean;
+  /** Doubt left before and after, as shares of the combinations tested. */
   readonly wrongBefore: number;
   readonly wrongAfter: number;
 }
+
+const LEARNING_PARTS: readonly (keyof LearningDesign)[] = ["baseline", "sitesPerGroup", "followUp", "similarity"];
 
 export type PlanChoices = Omit<LabPlan, "name" | "timing">;
 
@@ -96,7 +101,7 @@ export interface LabEdit {
   readonly base: string;
 }
 
-export type ExampleKey = UnknownKey | "promise" | "running";
+export type ExampleKey = UnknownKey | "promise" | "running" | "opening" | "arrivals" | "learning";
 
 export interface LabState {
   /** Null means the lab follows the scenario applied in Strategy Lab. */
@@ -113,6 +118,10 @@ export interface LabState {
   readonly staffing: StaffingPattern;
   /** Share of the plan's places opened each month, when set by hand. */
   readonly drawn: readonly number[] | null;
+  /** The plan's places before months were drawn, so that drawing back also shrinks the plan back. */
+  readonly drawnFrom: number | null;
+  /** The last split of running cost, for when running cost itself passes through zero. */
+  readonly coreShare: number | null;
   readonly learning: LearningDesign;
   readonly learningPeople: number | null;
   readonly game: Game | null;
@@ -143,7 +152,7 @@ export function defaultAlternatives(): LabOption[] {
 export function initialLabState(): LabState {
   return {
     edit: null, ranges: {}, promise: DEFAULT_PROMISE, kept: [], answers: [], rule: null, alternatives: defaultAlternatives(),
-    arrivals: "even", staffing: "even", drawn: null, learning: DEFAULT_LEARNING, learningPeople: null,
+    arrivals: "even", staffing: "even", drawn: null, drawnFrom: null, coreShare: null, learning: DEFAULT_LEARNING, learningPeople: null,
     game: null, agreed: null, decision: null
   };
 }
@@ -179,7 +188,7 @@ export interface LabInputs {
   /** True when the applied scenario was changed after the lab's plan was edited. */
   readonly moved: boolean;
   /** Which numbers are still the lab's examples rather than the analyst's own. */
-  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[]; readonly running: boolean; readonly learning: boolean };
+  readonly examples: { readonly promise: readonly PromisePart[]; readonly ranges: readonly UnknownKey[]; readonly running: boolean; readonly timing: readonly ("opening" | "arrivals")[]; readonly learning: readonly (keyof LearningDesign)[] };
   /** True while the months drawn by hand fit the plan's length and are in use. */
   readonly byHand: boolean;
   readonly problem: string | null;
@@ -212,10 +221,11 @@ export function labInputs(current: LabState, scenario: Scenario): LabInputs {
     differs: scenarioKey(scenarioFromLab(scenario, { plan, world })) !== scenarioKey(scenario),
     moved: edit !== null && edit.base !== scenarioKey(scenario),
     examples: {
-      promise: current.promise === DEFAULT_PROMISE && !current.kept.includes("promise"),
+      promise: current.kept.includes("promise") ? [] : PROMISE_PARTS.filter(part => current.promise[part] !== null && current.promise[part] === DEFAULT_PROMISE[part]),
       ranges: UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined && !current.kept.includes(key)),
       running: !current.kept.includes("running"),
-      learning: current.learning === DEFAULT_LEARNING
+      timing: (["opening", "arrivals"] as const).filter(key => !current.kept.includes(key)),
+      learning: current.kept.includes("learning") ? [] : LEARNING_PARTS.filter(part => current.learning[part] === DEFAULT_LEARNING[part])
     },
     byHand: drawn !== null,
     problem: labInputProblem(plan, world)

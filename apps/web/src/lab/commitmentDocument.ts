@@ -1,10 +1,10 @@
 import { answerChallenge, answerCommitment, answerFirstQuestion, answerLearning, rangeText, spreadSentence } from "./answers.ts";
 import { AT_ONCE, conditionPhrase, reliesOn, watchPhrase } from "./challengeGame.ts";
 import type { KnownFact } from "./evidence.ts";
-import { ARRIVAL_LABELS, BASIS_LABELS, BREAK_REASONS, OPENING_LABELS, UNKNOWN_LABELS, UNKNOWN_OWNERS, askFor, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "./format.ts";
+import { ARRIVAL_LABELS, BASIS_LABELS, BREAK_REASONS, OPENING_LABELS, UNKNOWN_LABELS, UNKNOWN_OWNERS, askFor, count, joinWords, lowerFirst, money, percent, promisePartText, unknownValue, upperFirst } from "./format.ts";
 import { inputSignature, type DecisionValue, type LabInputs, type LabState } from "./labStore.ts";
 import type { CorridorMonth } from "./model/commitment.ts";
-import { PROMISE_PARTS, UNKNOWN_KEYS, evaluate } from "./model/plan.ts";
+import { PROMISE_PARTS, UNKNOWN_KEYS, coreShare, evaluate } from "./model/plan.ts";
 
 /** The commitment as data, so the page and both downloads say exactly the same thing. */
 
@@ -23,7 +23,6 @@ export interface CommitmentDocument {
   readonly plan: string;
   readonly expected: string;
   readonly promise: readonly string[];
-  readonly promiseIsExample: boolean;
   readonly unknown: readonly string[];
   readonly conditions: readonly string[];
   readonly watch: readonly string[];
@@ -67,10 +66,9 @@ export function buildCommitment(inputs: LabInputs, state: LabState, known: reado
   return {
     decision: decision === null ? "Not decided" : DECISIONS[decision],
     known: known.map(fact => `${fact.text}. ${fact.caution} Source: ${fact.source}`),
-    plan: `${count(plan.places)} places over ${count(plan.months)} months, ${money(plan.fixedCost)} to run plus ${money(plan.costPerPerson)} per person, ${inputs.byHand ? "opened month by month as set by hand" : lowerFirst(OPENING_LABELS[state.staffing])}`,
+    plan: `${count(plan.places)} places over ${count(plan.months)} months, ${money(plan.fixedCost)} to run plus ${money(plan.costPerPerson)} per person, ${inputs.byHand ? "opened month by month as set by hand" : lowerFirst(OPENING_LABELS[state.staffing])}${examples.timing.includes("opening") ? " (example)" : ""}. Of the running cost, ${percent(coreShare(plan))} is the same at any size${examples.running ? " (example)" : ""}`,
     expected: `${count(outcome.demand)} people come forward, ${count(outcome.served)} are served${outcome.left >= 0.5 ? ` and ${count(outcome.left)} are left without a place` : ""}, for ${money(outcome.cost)}`,
-    promise: PROMISE_PARTS.flatMap(part => (promise[part] === null ? [] : [upperFirst(promisePartText(part, promise[part]))])),
-    promiseIsExample: examples.promise,
+    promise: PROMISE_PARTS.flatMap(part => (promise[part] === null ? [] : [`${upperFirst(promisePartText(part, promise[part]))}${examples.promise.includes(part) ? " (example)" : ""}`])),
     unknown: UNKNOWN_KEYS.map(key => {
       const answer = [...state.answers].reverse().find(item => item.key === key);
       const basis = examples.ranges.includes(key) ? "example range, not yet ours" : answer ? `from ${BASIS_LABELS[answer.basis]}, ${answer.on}, not reviewed` : "our guess";
@@ -86,11 +84,11 @@ export function buildCommitment(inputs: LabInputs, state: LabState, known: reado
       ? `${upperFirst(askFor(first, "and"))}. Ask: ${joinWords(first.map(key => lowerFirst(UNKNOWN_OWNERS[key])))}`
       : "Nothing outstanding changes the choice",
     checkIns: lines ? checkInMonths(lines.months).map(checkInText) : [],
-    checkInsAssume: !lines ? "" : `These limits assume people come forward ${lowerFirst(ARRIVAL_LABELS[state.arrivals])}, and that eligibility, staffing and cost turn out at our best guesses. ${
+    checkInsAssume: !lines ? "" : `These limits assume people come forward ${lowerFirst(ARRIVAL_LABELS[state.arrivals])}${examples.timing.includes("arrivals") ? " (example)" : ""}, and that eligibility, staffing and cost turn out at our best guesses. ${
       lines.safe ? "" : "If staffing and cost both turn out at the worst end of our ranges, no turnout keeps the promise. "
     }Early counts also vary by chance, so a near miss is a reason to look, not a verdict.`,
     teach: answerLearning(inputs, state).sentence,
-    teachIsExample: examples.learning
+    teachIsExample: examples.learning.length > 0
   };
 }
 
@@ -102,7 +100,7 @@ export function commitmentMarkdown(document: CommitmentDocument, exportedAt: str
     `**Decision:** ${document.decision}`,
     "## What we know", list(document.known, "No reviewed evidence is cited"),
     "## The plan", `- ${document.plan}\n- If the best guesses are right: ${document.expected}`,
-    `## We promise to${document.promiseIsExample ? " (example values, not yet ours)" : ""}`, list(document.promise, "No promise set"),
+    "## We promise to", list(document.promise, "No promise set"),
     "## We do not know", list(document.unknown, "Nothing listed"),
     "## Before we start", list(document.conditions, "No conditions set"),
     "## While it runs", list([...document.watch, ...document.checkIns], "No level of turnout keeps the promise"),
@@ -110,7 +108,7 @@ export function commitmentMarkdown(document: CommitmentDocument, exportedAt: str
     "## We accept that this could happen", list(document.acceptedRisks, "No risks accepted yet"),
     "## How sturdy it is", `- ${document.strength}\n- ${document.spread}`,
     "## Find out first", `- ${document.findOutFirst}`,
-    `## What the pilot could show${document.teachIsExample ? " (example measurement plan, not yet ours)" : ""}`, document.teach,
+    `## What the pilot could show${document.teachIsExample ? " (rests on example numbers)" : ""}`, document.teach,
     `_Made in the Diagnostic Odyssey Strategy Lab concepts, ${exportedAt.slice(0, 10)}. Kept only in this file._`
   ].join("\n\n") + "\n";
 }

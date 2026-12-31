@@ -95,6 +95,10 @@ export const BREAK_REASONS: Readonly<Record<PromisePart, string>> = {
   maxBudget: "Over budget"
 };
 
+export const PROMISE_LABELS: Readonly<Record<PromisePart, string>> = {
+  minPeople: "Serve at least", maxLeft: "Leave without a place", maxCostPerPerson: "Cost per person served", maxBudget: "Total cost"
+};
+
 export function promisePartText(part: PromisePart, value: number): string {
   switch (part) {
     case "minPeople": return `serve at least ${people(value)}`;

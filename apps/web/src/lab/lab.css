@@ -45,6 +45,12 @@
 .lab-inputs .lab-select select { width: 100%; font-weight: 600; }
 .lab-inputs .is-unknown .lab-select select { border-style: dashed; border-color: var(--do-assumption-text); }
 .lab-split { display: grid; gap: 5px; }
+.lab-fold { grid-column: 1 / -1; min-width: 0; border-top: 1px solid var(--do-border); }
+.lab-fold summary { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.88rem; font-weight: 600; cursor: pointer; list-style: none; }
+.lab-fold summary::-webkit-details-marker { display: none; }
+.lab-fold summary::before { content: "+"; width: 14px; color: var(--do-text-muted); font-size: 1.1rem; text-align: center; }
+.lab-fold[open] summary::before { content: "−"; }
+.lab-fold > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: 8px; }
 .lab-example { display: inline-flex; align-items: center; gap: 6px; color: var(--do-text-muted); font-size: 0.8rem; font-weight: 450; }
 .lab-page .lab-example .text-button, .atlas-drawer .lab-example .text-button { min-height: 44px; margin-block: -12px; padding: 0 6px; font-size: 0.8rem; }
 .lab-unknown { display: grid; gap: 6px; }

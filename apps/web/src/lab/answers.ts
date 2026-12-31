@@ -52,8 +52,8 @@ export interface QuestionAnswer { readonly sentence: string; readonly doubt: Dou
 /** Says how much of the range fails beside whether the best guess works, so neither hides the other. */
 export function spreadSentence({ plan, world, promise }: LabInputs, doubt: Doubt, whose: "your" | "our" = "your"): string {
   const works = keepsPromise(plan, world, promise);
-  const broken = outOfHundred(doubt.none, doubt.tested);
-  return `${upperFirst(whose)} best guess ${works ? "keeps" : "breaks"} the promise${works === (doubt.none * 2 < doubt.tested) ? ", and" : ", but"} it is broken in ${broken} of every 100 combinations inside ${whose} ranges. That is a count, not a chance.`;
+  const broken = outOfHundred(doubt.broken, doubt.tested);
+  return `${upperFirst(whose)} best guess ${works ? "keeps" : "breaks"} the promise${works === (doubt.broken * 2 < doubt.tested) ? ", and" : ", but"} it is broken in ${broken} of every 100 combinations inside ${whose} ranges. That is a count, not a chance.`;
 }
 
 /** Tested combinations as "n in 100", never rounded to 0 or 100 unless exact. */

@@ -2,26 +2,34 @@ import { useId, useMemo } from "react";
 import { answerLearning } from "../answers";
 import { Handle, Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
-import { NumberField } from "../components/LabInputsEditor";
-import { count, money, percent, plural, points } from "../format";
+import { Example, NumberField } from "../components/LabInputsEditor";
+import { count, joinWords, money, percent, plural, points } from "../format";
+import { keepExample } from "../labEdits";
 import { labStore } from "../labStore";
 import { CONFIDENCE, detectable, type LearningDesign } from "../model/learning";
 import { evaluate } from "../model/plan";
 import type { Lab } from "../useLab";
 
+const MEASURE_LABELS: Readonly<Record<keyof LearningDesign, string>> = {
+  baseline: "today’s share", sitesPerGroup: "sites", followUp: "results recorded", similarity: "alikeness"
+};
+
 export function LearningPage({ lab }: { lab: Lab }) {
   const { state, plan, world } = lab;
   const design = state.learning;
+  const examples = lab.examples.learning;
   const { sentence, people, seen } = useMemo(() => answerLearning(lab, lab.state, lab.state.learningPeople), [lab]);
   const served = Math.round(evaluate(plan, world).served);
   const setDesign = (patch: Partial<LearningDesign>) => labStore.set({ learning: { ...design, ...patch } });
+  // Serving someone costs their share of places as well as the cost per person.
+  const each = plan.costPerPerson * world.unitCost + (world.delivery > 0 ? plan.rate / world.delivery : 0);
   const alike = Math.min(1, Math.max(0.05, design.similarity * 2.5));
   const rows = [
     { name: "This plan", cost: `${count(people)} people at ${plural(design.sitesPerGroup, "site")}, and as many again to compare with`, result: seen, now: true },
-    { name: "Twice as many people", cost: `about ${money(people * plan.costPerPerson * world.unitCost)} more`, result: detectable(people * 2, design) },
+    { name: "Twice as many people", cost: `about ${money(people * each)} more`, result: detectable(people * 2, design) },
     { name: "Twice as many sites", cost: "same number of people", result: detectable(people, { ...design, sitesPerGroup: design.sitesPerGroup * 2 }) },
     { name: "A result recorded for everyone", cost: "more follow-up work", result: detectable(people, { ...design, followUp: 1 }) },
-    { name: "Half as many people", cost: `about ${money((people / 2) * plan.costPerPerson * world.unitCost)} less`, result: detectable(people / 2, design) },
+    { name: "Half as many people", cost: `about ${money((people / 2) * each)} less`, result: detectable(people / 2, design) },
     { name: `People at a site more alike (${alike})`, cost: "not a choice: this is how it could turn out", result: detectable(people, { ...design, similarity: alike }) }
   ];
 
@@ -66,7 +74,10 @@ export function LearningPage({ lab }: { lab: Lab }) {
         <NumberField label="Sites with the program" value={design.sitesPerGroup} min={1} max={500} onCommit={value => setDesign({ sitesPerGroup: Math.round(value ?? 1) })} />
         <NumberField label="Results recorded for" unit="%" value={design.followUp * 100} min={1} max={100} onCommit={value => setDesign({ followUp: (value ?? 100) / 100 })} />
         <NumberField label="Alikeness within a site (0 to 1)" value={design.similarity} min={0} max={1} onCommit={value => setDesign({ similarity: value ?? 0 })} />
-        <p className="lab-inputs-note">All four are examples until you change them. Completing a referral stands in for whatever step you agree to measure; none of the reviewed evidence gives its rate today.</p>
+        {examples.length > 0 && (
+          <p className="lab-inputs-note">{examples.length === 4 ? "All four are examples." : `Still ${examples.length === 1 ? "an example" : "examples"}: ${joinWords(examples.map(part => MEASURE_LABELS[part]))}.`} <Example bare name="how you would measure" onKeep={() => keepExample("learning")} /></p>
+        )}
+        <p className="lab-inputs-note">Completing a referral stands in for whatever step you agree to measure; none of the reviewed evidence gives its rate today.</p>
       </fieldset>
     </LabPage>
   );

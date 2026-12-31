@@ -4,8 +4,8 @@ import { answerCalendar, answerLimits, type CalendarAnswer } from "../answers";
 import { Handle, Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { ARRIVAL_LABELS, OPENING_LABELS, count, money, people, percent, plural } from "../format";
-import { placesFor, setMonthlyPlaces } from "../labEdits";
-import { labInputs, labStore } from "../labStore";
+import { chooseArrivals, chooseOpening, placesFor, setMonthlyPlaces } from "../labEdits";
+import { labInputs } from "../labStore";
 import { clearTheLine, type ArrivalPattern, type StaffingPattern } from "../model/calendar";
 import { withPlaces } from "../model/plan";
 import type { Lab } from "../useLab";
@@ -18,7 +18,7 @@ export function ArrivalsChoice({ lab }: { lab: Lab }) {
     <fieldset className="lab-choice">
       <legend>People come forward</legend>
       {ARRIVALS.map(([value, label]) => (
-        <label key={value}><input type="radio" name="lab-arrivals" checked={lab.state.arrivals === value} onChange={() => labStore.set({ arrivals: value })} /><span>{label}</span></label>
+        <label key={value}><input type="radio" name="lab-arrivals" checked={lab.state.arrivals === value} onChange={() => chooseArrivals(value)} /><span>{label}</span></label>
       ))}
     </fieldset>
   );
@@ -54,7 +54,7 @@ export function CalendarPage({ lab }: { lab: Lab }) {
         <fieldset className="lab-choice has-effects">
           <legend>Places are</legend>
           {outcomes.map(({ staffing, label, effect }) => (
-            <label key={staffing}><input type="radio" name="lab-staffing" checked={!lab.byHand && state.staffing === staffing} onChange={() => labStore.set({ staffing, drawn: null })} /><span>{label}<small>{effect}</small></span></label>
+            <label key={staffing}><input type="radio" name="lab-staffing" checked={!lab.byHand && state.staffing === staffing} onChange={() => chooseOpening(lab, staffing)} /><span>{label}<small>{effect}</small></span></label>
           ))}
           {lab.byHand && <span className="lab-choice-note">Set by hand</span>}
         </fieldset>

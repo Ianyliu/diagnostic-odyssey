@@ -162,17 +162,31 @@ export type PlacesCover =
 const MOST_PLACES = 1e8;
 
 /**
+ * The engine rounds to whole people and places. For a two-place program that can halve the cost per
+ * person on paper, so sizes are compared with everything a million times larger, where it cannot matter.
+ */
+const SCALE = 1e6;
+
+/**
  * The numbers of places at which the promise holds across the whole range of one unknown. More places
  * help serve people and hurt the budget. Cost per person first falls, as the fixed part is shared, and
  * then rises, as places go unused, so it can set both a least and a most.
  */
 export function placesCovering(plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, range: Range): PlacesCover {
   let needs: Pinch | null = null, allows: Pinch | null = null;
+  const scaled: PlanPromise = {
+    ...promise,
+    minPeople: promise.minPeople === null ? null : promise.minPeople * SCALE,
+    maxBudget: promise.maxBudget === null ? null : promise.maxBudget * SCALE
+  };
   for (const part of PROMISE_PARTS) for (const end of ["low", "high"] as const) {
     if (promise[part] === null) continue;
     const there = withUnknown(world, key, range[end]);
-    const at = (places: number) => evaluate(withPlaces(plan, places), there);
-    const holds = (places: number) => holdsPart(part, at(places), promise);
+    const at = (places: number) => {
+      const sized = withPlaces(plan, places);
+      return evaluate({ ...sized, places: places * SCALE, fixedCost: sized.fixedCost * SCALE }, { ...there, eligible: there.eligible * SCALE });
+    };
+    const holds = (places: number) => holdsPart(part, at(places), scaled);
     const smallest = there.delivery > 0 ? 1 / there.delivery : 1;
     const best = part === "maxBudget" ? smallest : part === "maxCostPerPerson" ? cheapestSize(at, smallest) : MOST_PLACES;
     if (!holds(best)) return { kind: "hopeless", end, breaks: part };
@@ -185,7 +199,11 @@ export function placesCovering(plan: LabPlan, world: World, promise: PlanPromise
       if (!allows || most < allows.places) allows = { end, breaks: part, places: Math.floor(most + 1e-6) };
     }
   }
-  if (needs && allows && needs.places > allows.places) return { kind: "conflict", needs, allows };
+  if (needs && allows && needs.places > allows.places) {
+    // One reason at one end, seen from both sides, is not a trade-off: nothing works there.
+    if (needs.end === allows.end && needs.breaks === allows.breaks) return { kind: "hopeless", end: needs.end, breaks: needs.breaks };
+    return { kind: "conflict", needs, allows };
+  }
   return { kind: "covers", low: needs?.places ?? 0, high: allows?.places ?? null };
 }
 

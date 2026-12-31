@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { focusTarget } from "../../data/fragmentNavigation";
 import { answerChallenge } from "../answers";
-import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, newGame, playRound, reliesOn, replyText, roundText, roundsKey } from "../challengeGame";
+import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, limitsMoved, newGame, playRound, reliesOn, replyText, roundText, roundsKey } from "../challengeGame";
 import { scale, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { BREAK_REASONS, UNKNOWN_LABELS, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "../format";
@@ -29,7 +29,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
   const show = (next: Game) => { labStore.set({ game: next }); toHeading(); };
   const answerWith = (reply: Reply) => { if (attack) show(playRound(game, attack, reply)); };
   const keep = () => {
-    const result = agreementFrom(game, attack);
+    const result = agreementFrom(game);
     const { places, fixedCost, costPerPerson, core, rate } = game.state.plan;
     // Leave an unchanged plan unpinned, so it keeps following Strategy Lab.
     if (places !== lab.plan.places || fixedCost !== lab.plan.fixedCost || costPerPerson !== lab.plan.costPerPerson) {
@@ -58,7 +58,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
                 {attack.keys.length === 1 ? "What if " : "What if, all at once, "}{attackText(attack, game.state.world, game.state.plan.costPerPerson, "breaking")}? {BREAK_REASONS[attack.part]}.
               </p>
               <p className="lab-lead">
-                Your range goes further, to where {attackText(attack, game.state.world, game.state.plan.costPerPerson, "worst")}. {consequence(attack)} {lab.examples.promise ? "The example promise is" : "You promised"} to {promisePartText(attack.part, game.state.promise[attack.part]!)}.
+                Your range goes further, to where {attackText(attack, game.state.world, game.state.plan.costPerPerson, "worst")}. {consequence(attack)} {lab.examples.promise.includes(attack.part) ? "The example promise is" : "You promised"} to {promisePartText(attack.part, game.state.promise[attack.part]!)}.
               </p>
               <div className="lab-tracks">
                 {attack.keys.map(key => <AttackTrack key={key} unknown={key} attack={attack} state={game.state} />)}
@@ -104,6 +104,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
               return <li key={index}><span>{roundText(round)}</span><strong>{text.title}.</strong> {text.detail}.</li>;
             })}
           </ol>
+          {limitsMoved(game) && <p className="lab-note">Later decisions moved some of these limits. The commitment uses the limits of the plan you ended with.</p>}
           <Change lab={lab} game={game} />
           <div className="lab-actions">
             <button type="button" className="text-button" onClick={() => labStore.set({ game: null })}>Start again</button>

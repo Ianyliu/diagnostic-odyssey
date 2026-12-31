@@ -20,7 +20,7 @@ export function PlanLine({ lab }: { lab: Lab }) {
         <p>
           <strong>{count(plan.places)} places</strong> over {count(plan.months)} months, {lab.byHand ? "opened as set by hand" : lowerFirst(OPENING_LABELS[lab.state.staffing])}. {money(plan.fixedCost)} to run, plus {money(plan.costPerPerson)} per person.{" "}
           <span className="lab-assumed">You expect {count(outcome.demand)} people, {percent(world.uptake)} of {count(world.eligible)}, coming {lowerFirst(ARRIVAL_LABELS[lab.state.arrivals])}.</span>{" "}
-          {examples.promise ? "The example promise is" : "You promise"} to {promiseSentence(promise)}.
+          {examples.promise.length === 4 ? "The example promise is" : "You promise"} to {promiseSentence(promise)}.
         </p>
         <Examples lab={lab} />
         <Moved lab={lab} />
@@ -36,11 +36,12 @@ export function PlanLine({ lab }: { lab: Lab }) {
 
 /** Example numbers never pass for the analyst's own until they say so. */
 export function Examples({ lab }: { lab: Lab }) {
-  const { promise, ranges, running } = lab.examples;
-  if (!promise && !running && ranges.length === 0) return null;
+  const { promise, ranges, running, timing } = lab.examples;
+  if (promise.length === 0 && !running && ranges.length === 0 && timing.length === 0) return null;
   const what = [
-    ...(promise ? ["the promise"] : []),
+    ...(promise.length === 0 ? [] : [promise.length === 4 ? "the promise" : "part of the promise"]),
     ...(ranges.length === 4 ? ["the ranges"] : ranges.map(key => `the range for ${lowerFirst(UNKNOWN_LABELS[key])}`)),
+    ...(timing.length === 2 ? ["the timing"] : timing.map(key => (key === "opening" ? "when places open" : "when people arrive"))),
     ...(running ? ["how running cost splits"] : [])
   ];
   return (

@@ -178,6 +178,12 @@ test("part of running cost stays the same at any size and the rest comes with ea
   assert.deepEqual(splitRunningCost(300_000, 0, 0.5), { core: 300_000, rate: 0 }, "with no places there is no cost per place to make up");
 });
 
+test("when no size works at one end, the advice says so instead of inventing a trade-off", () => {
+  const flat: LabPlan = { ...plan, ...splitRunningCost(plan.fixedCost, plan.places, 0) };
+  const cover = placesCovering(flat, world, { minPeople: null, maxLeft: null, maxCostPerPerson: 399.99, maxBudget: null }, "uptake", { low: 0.25, high: 0.25 });
+  assert.equal(cover.kind, "hopeless");
+});
+
 test("too small a program can cost too much per person, and so can too large a one", () => {
   const cover = placesCovering(plan, world, { minPeople: null, maxLeft: null, maxCostPerPerson: 420, maxBudget: null }, "uptake", { low: 0.25, high: 0.25 });
   assert.ok(cover.kind === "covers" && cover.low > 1000 && cover.high !== null && cover.high > 3000 && cover.high < 4500, JSON.stringify(cover));
@@ -213,6 +219,12 @@ test("more answers never leave more wrong choices, and the best sets really are 
   assert.equal(known.tested, 9 ** 3);
   assert.equal(known.alone.uptake, known.wrongNow);
   assert.ok(known.idle.includes("uptake"));
+});
+
+test("how much of the range breaks the plan is about the plan, whatever it is compared with", () => {
+  const alone = measureDoubt([regional], world, ranges, DEFAULT_PROMISE, null);
+  assert.equal(alone.broken, alone.tested - [...Array(1)].reduce(() => alone.leading === null ? alone.wrongNow : alone.tested - alone.wrongNow, 0));
+  for (const rule of ["cheapest", "most-people"] as const) assert.equal(measureDoubt([regional, clinic], world, ranges, DEFAULT_PROMISE, rule).broken, alone.broken);
 });
 
 test("an unknown is called idle only if leaving it out causes no wrong choice at all", () => {

@@ -77,7 +77,7 @@ export function CommitmentPage({ lab }: { lab: Lab }) {
           </div>
           <Term name="The plan">{paper.plan}.</Term>
           <Term name="If our best guesses are right" assumed>{paper.expected}.</Term>
-          <Term name={paper.promiseIsExample ? "We promise to (example)" : "We promise to"} items={paper.promise} empty="Nothing yet" />
+          <Term name="We promise to" items={paper.promise} empty="Nothing yet" />
           <Term name="We do not know" items={paper.unknown} assumed />
           <Term name="Before we start" items={paper.conditions} empty={<>No conditions set. <Link to="/lab/challenge">Find some in the challenge</Link></>} />
           <Term name="While it runs" items={[...paper.watch, ...paper.checkIns]} empty="No level of turnout keeps the promise" />

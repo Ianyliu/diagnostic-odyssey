@@ -68,8 +68,8 @@ export interface QuestionSet { readonly keys: readonly UnknownKey[]; readonly wr
 
 export interface Doubt {
   readonly tested: number;
-  /** Combinations in which nothing keeps the promise. */
-  readonly none: number;
+  /** Combinations in which the first option, the analyst's own plan, breaks the promise. */
+  readonly broken: number;
   /** Combinations in which the best single choice made today would be the wrong one. */
   readonly wrongNow: number;
   /** The choice that is right most often if nothing more is known; null means not going ahead. */
@@ -106,6 +106,7 @@ export function measureDoubt(
   const tested = sizes.reduce((a, b) => a * b, 1);
   // Position 0 is "do not go ahead"; option n is position n + 1.
   const picks = new Uint8Array(tested);
+  let broken = 0;
   const digits = (cell: number): number[] => {
     const result: number[] = [];
     for (let index = sizes.length - 1; index >= 0; index--) { result[index] = cell % sizes[index]!; cell = Math.floor(cell / sizes[index]!); }
@@ -115,6 +116,7 @@ export function measureDoubt(
     const [a, b, c, d] = digits(cell) as [number, number, number, number];
     const there = { ...world, [UNKNOWN_KEYS[0]!]: values[0]![a]!, [UNKNOWN_KEYS[1]!]: values[1]![b]!, [UNKNOWN_KEYS[2]!]: values[2]![c]!, [UNKNOWN_KEYS[3]!]: values[3]![d]! };
     const pick = pickOption(options, there, promise, rule);
+    if ((rule === null ? pick : pickOption(options, there, promise, null)) === null) broken += 1;
     picks[cell] = pick === null ? 0 : ids.indexOf(pick) + 1;
   }
 
@@ -140,7 +142,7 @@ export function measureDoubt(
   const wrongOf = (keys: readonly UnknownKey[]) => sets.find(set => set.keys.length === keys.length && keys.every(key => set.keys.includes(key)))!.wrong;
   return {
     tested,
-    none: totals[0]!,
+    broken,
     wrongNow: tested - Math.max(...totals),
     leading: leading === 0 ? null : ids[leading - 1]!,
     best: [1, 2, 3, 4].map(size => sets.filter(set => set.keys.length === size).reduce((a, b) => (b.wrong < a.wrong ? b : a))),

@@ -1,6 +1,7 @@
 import { BREAK_REASONS, count, joinWords, money, percent, unknownValue } from "./format.ts";
 import { inputSignature, type Agreed, type ChallengeRound, type Condition, type Game, type LabInputs } from "./labStore.ts";
-import type { Attack, GameState, Reply, ReplyKind } from "./model/challenge.ts";
+import { findAttack, roundCondition, type Attack, type GameState, type Reply, type ReplyKind } from "./model/challenge.ts";
+import { holdInterval } from "./model/limits.ts";
 import type { PromisePart, Ranges, UnknownKey } from "./model/plan.ts";
 
 /** The words and bookkeeping of the challenge, apart from how it is drawn. */
@@ -126,18 +127,39 @@ export function reliesOn({ conditions, watch, acceptedRisks }: Pick<Agreed, "con
 }
 
 /**
+ * The limits a finished game leaves behind, worked out again for the plan it ended with. Adding places in
+ * a later round moves a turnout limit set in an earlier one, and a limit the range no longer reaches is
+ * not worth agreeing.
+ */
+export function finalLimits(game: Game, kind: "confirm-first" | "watch"): Condition[] {
+  const { plan, world, promise } = game.state;
+  const before = rangesBefore(game);
+  return conditionsFrom(game.rounds, kind).flatMap(({ key, end }) => {
+    const hold = holdInterval(plan, world, promise, key);
+    const limit = end === "low" ? (hold?.lowBreaks ? hold.low : null) : (hold?.highBreaks ? hold.high : null);
+    if (limit === null || (end === "low" ? before[key].low >= limit : before[key].high <= limit)) return [];
+    return [{ key, end, value: roundCondition(key, limit, end) }];
+  });
+}
+
+/**
  * What the game settled, tied to the plan it was settled for. The analyst's ranges stay as wide as
  * they were: agreeing to find something out is not the same as knowing it.
  */
-export function agreementFrom(game: Game, next: Attack | null): { readonly agreed: Agreed; readonly game: Game } {
+export function agreementFrom(game: Game): { readonly agreed: Agreed; readonly game: Game } {
   const { plan, world, promise, accepted } = game.state;
-  const signature = inputSignature({ plan, world, promise, ranges: rangesBefore(game) });
+  const before = rangesBefore(game);
+  const conditions = finalLimits(game, "confirm-first"), watch = finalLimits(game, "watch");
+  const ranges = [...conditions, ...watch].reduce<Ranges>((all, { key, end, value }) => ({ ...all, [key]: { ...all[key], [end]: value } }), before);
+  const next = findAttack({ ...game.state, ranges });
+  const signature = inputSignature({ plan, world, promise, ranges: before });
   return {
-    agreed: {
-      signature, rounds: roundsKey(game.rounds),
-      conditions: conditionsFrom(game.rounds, "confirm-first"), watch: conditionsFrom(game.rounds, "watch"),
-      acceptedRisks: accepted, takes: next ? next.keys.length : null
-    },
+    agreed: { signature, rounds: roundsKey(game.rounds), conditions, watch, acceptedRisks: accepted, takes: next ? next.keys.length : null },
     game: { ...game, signature }
   };
+}
+
+/** True when a later decision moved a limit that an earlier one set, so the page can say so. */
+export function limitsMoved(game: Game): boolean {
+  return (["confirm-first", "watch"] as const).some(kind => JSON.stringify(conditionsFrom(game.rounds, kind)) !== JSON.stringify(finalLimits(game, kind)));
 }

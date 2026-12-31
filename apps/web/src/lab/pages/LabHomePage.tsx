@@ -49,7 +49,7 @@ export function LabHomePage({ lab }: { lab: Lab }) {
         </div>
         <aside aria-label="The plan">
           <Examples lab={lab} />
-          <LabInputsEditor lab={lab} />
+          <LabInputsEditor lab={lab} brief />
           <PlanSource lab={lab} />
           <button type="button" className="text-button" onClick={() => labStore.reset()}>Reset the lab</button>
         </aside>

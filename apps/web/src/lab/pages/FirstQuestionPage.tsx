@@ -35,9 +35,9 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
         <h2 id="fq-doubt">How far each answer gets you</h2>
         <p className="lab-lead">
           {comparing
-            ? leading === null ? <>“None of them works” comes out more often than any single option. So today’s choice would be <strong>none of them</strong>.</> : <>The option picked more often than any other is <strong>{leading}</strong>. So that would be today’s choice.</>
-            : <>{spreadSentence(lab, doubt)} If each counted equally, the better bet today would be <strong>{leading === null ? "not to go ahead" : "to go ahead"}</strong>.</>}
-          {" "}The bars show how many of every 100 combinations would make that the wrong choice.
+            ? <>Your rule comes out at <strong>{leading ?? "none of them"}</strong> more often than at anything else.</>
+            : spreadSentence(lab, doubt)}
+          {" "}The bars show the doubt left: if you decided now and treated every combination alike, how many of every 100 would prove that decision wrong.
         </p>
         <ol className="lab-stairs">
           <Stair label="Knowing nothing more" wrong={doubt.wrongNow} tested={doubt.tested} />
@@ -65,11 +65,12 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
             <ul>{state.answers.map(answer => (
               <li key={`${answer.key}${answer.on}${answer.after.low}`}>
                 <strong>{UNKNOWN_LABELS[answer.key]}</strong> was {rangeText(answer.key, answer.before, answer.unit)} and is now {rangeText(answer.key, answer.after, answer.unit)}, based on {BASIS_LABELS[answer.basis]} ({answer.on}).{" "}
-                {answer.choiceBefore === answer.choiceAfter
-                  ? <>When it came in, the choice stayed “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations instead of {outOfHundred(answer.wrongBefore, 1)}.</>
-                  : <>When it came in, the choice went from “{answer.choiceBefore}” to “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations.</>}
+                {answer.breaksBefore
+                  ? answer.breaksAfter ? "By itself it can still break the plan." : "By itself it can no longer break the plan."
+                  : answer.breaksAfter ? "By itself it can now break the plan." : "By itself it could not break the plan before either."}{" "}
+                When it came in, the doubt over all four together went from {outOfHundred(answer.wrongBefore, 1)} to {outOfHundred(answer.wrongAfter, 1)} of 100.
                 {answer.wrongAfter > answer.wrongBefore && answer.after.low >= answer.before.low && answer.after.high <= answer.before.high
-                  && " The doubt went up because the answer ruled out combinations where the choice was easy."}
+                  && " It went up because the answer ruled out combinations where the decision was easy."}
               </li>
             ))}</ul>
           </div>
