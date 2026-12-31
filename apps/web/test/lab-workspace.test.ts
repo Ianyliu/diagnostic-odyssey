@@ -174,7 +174,7 @@ test("the concepts are off unless the build turns them on, and never on by defau
   assert.equal(labConceptsEnabled, false, "no build flag, no concepts");
   const config = readFileSync(fileURLToPath(new URL("../vite.config.ts", import.meta.url)), "utf8");
   assert.match(config, /__DO_STRATEGY_LAB_CONCEPTS__: JSON\.stringify\(\s*process\.env\.VITE_STRATEGY_LAB_CONCEPTS === "on" \|\|\s*\(process\.env\.VITE_STRATEGY_LAB_CONCEPTS !== "off" && process\.env\.VERCEL_ENV !== "production"\)/);
-  assert.match(read("App.tsx"), /const LabRoute = labConceptsEnabled \? lazy\(\(\) => import\("\.\/lab\/LabRoute"\)\) : null;/);
+  assert.match(read("App.tsx"), /const LabRoute = __DO_STRATEGY_LAB_CONCEPTS__ \? lazy\(\(\) => import\("\.\/lab\/LabRoute"\)\) : null;/);
   assert.match(read("pages/PilotPage.tsx"), /\{labConceptsEnabled && <Link/);
 });
 

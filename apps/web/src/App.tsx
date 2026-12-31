@@ -4,7 +4,6 @@ import { AppShell } from "./components/AppShell";
 import { ArtifactState } from "./components/ArtifactState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ArtifactProvider } from "./data/ArtifactContext";
-import { labConceptsEnabled } from "./data/labConcepts";
 import { MismatchFlagsProvider } from "./data/MismatchFlagsContext";
 import { ScenarioLibraryProvider } from "./data/ScenarioLibraryContext";
 import { UncertaintyLensProvider } from "./components/UncertaintyLens";
@@ -25,8 +24,10 @@ const FutureAIExperiencePage = import.meta.env.VITE_FUTURE_AI_EXPERIENCE_DEMO !=
 // Analytical tools load on demand: the county candidate and plotting code stay out of the main bundle.
 const SynthesisPage = lazy(() => import("./pages/SynthesisPage"));
 const CountyMapPage = lazy(() => import("./pages/CountyMapPage"));
-// Experimental Strategy Lab concepts; absent from production builds (see vite.config.ts).
-const LabRoute = labConceptsEnabled ? lazy(() => import("./lab/LabRoute")) : null;
+// Experimental Strategy Lab concepts. The build constant is tested here, not through an import, so the
+// bundler can drop the whole chunk from production (see vite.config.ts).
+declare const __DO_STRATEGY_LAB_CONCEPTS__: boolean;
+const LabRoute = __DO_STRATEGY_LAB_CONCEPTS__ ? lazy(() => import("./lab/LabRoute")) : null;
 // Boardroom mode renders without the application chrome, so it sits beside the shell, not inside it.
 const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
 const toolFallback = <p className="page" role="status">Opening…</p>;
