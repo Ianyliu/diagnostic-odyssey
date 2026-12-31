@@ -12,12 +12,10 @@ export default function DesignLayer({ children }: { children: ReactNode }) {
       {children}
       {design && (
         <aside className="design-bar" aria-label="Design comparison">
-          <label>
-            <span>Design</span>
-            <select value={design} onChange={event => { designStore.choose(parseDesign(event.target.value)); window.scrollTo(0, 0); }}>
-              {DESIGN_CANDIDATES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>
+          <label htmlFor="design-choice">Design</label>
+          <select id="design-choice" value={design} onChange={event => { designStore.choose(parseDesign(event.target.value)); window.scrollTo(0, 0); }}>
+            {DESIGN_CANDIDATES.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
           <Link to="/designs">Compare</Link>
           <button type="button" onClick={() => designStore.choose(null)}>Stop comparing</button>
         </aside>

@@ -1,0 +1,34 @@
+/* The design comparison (/designs). Pictures lead; words stay short. */
+.designs-page { gap: clamp(48px, 7vw, 88px); }
+.designs-page > section { display: grid; gap: 20px; }
+.designs-page h2 { margin: 0; font-family: var(--do-font-display); font-size: var(--do-display-s); font-weight: 500; }
+.designs-page h3 { margin: 0; font-size: 1.12rem; }
+.designs-page p { max-width: 76ch; margin: 0; line-height: 1.55; }
+.designs-page a { color: var(--do-text); text-underline-offset: 3px; }
+.designs-meta { color: var(--do-text-muted); font-size: 0.9rem; }
+.designs-page ol, .designs-pages { margin: 0; padding: 0; list-style: none; }
+.designs-page img { display: block; width: 100%; height: auto; border: 1px solid var(--do-border); border-radius: 6px; background: var(--do-surface); }
+
+.designs-shots { display: grid; grid-template-columns: minmax(0, 3.46fr) minmax(0, 1fr); align-items: start; gap: 12px; }
+.designs-candidates { display: grid; gap: 48px; }
+.designs-candidates li { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(240px, 1fr); align-items: center; gap: 20px 36px; }
+.designs-candidates li > div:last-child { display: grid; gap: 10px; }
+.designs-candidates h3 { font-family: var(--do-font-display); font-size: 1.7rem; font-weight: 500; }
+.designs-candidates .is-active { outline: 2px solid var(--do-accent); outline-offset: 16px; border-radius: 4px; }
+.designs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; }
+
+.designs-history { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 40px 32px; }
+.designs-history li { display: grid; align-content: start; gap: 7px; }
+.designs-history li p { font-size: 0.95rem; }
+.designs-open { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+
+.designs-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.designs-tabs button { min-height: 44px; padding: 0 16px; border: 1px solid var(--do-control-border); border-radius: var(--do-radius-control); background: var(--do-surface); color: var(--do-text); font: inherit; font-weight: 600; cursor: pointer; }
+.designs-tabs button[aria-pressed="true"] { border-color: var(--do-text); background: var(--do-text); color: var(--do-canvas); }
+.designs-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 24px 20px; }
+.designs-pages li { display: grid; align-content: start; gap: 8px; font-size: 0.92rem; }
+.designs-pages .is-candidate img { border: 2px solid var(--do-text); }
+
+@media (max-width: 860px) {
+  .designs-candidates li { grid-template-columns: minmax(0, 1fr); }
+}

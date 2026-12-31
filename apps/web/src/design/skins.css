@@ -24,7 +24,7 @@
 
 /* --- The comparison bar ------------------------------------------------------------------------- */
 .design-bar { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 4px 14px; padding: 5px 14px; border: 1px solid #7f92b5; border-radius: 10px; background: #101b32; color: #f5f7ff; font-family: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif; font-size: 0.84rem; box-shadow: 0 8px 28px rgb(16 27 50 / 28%); }
-.design-bar label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.design-bar label { margin-right: -6px; font-weight: 600; }
 .design-bar select { min-height: 36px; padding: 0 8px; border: 1px solid #7f92b5; border-radius: 6px; background: #17233f; color: #f5f7ff; font: inherit; }
 .design-bar a, .design-bar button { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #f5f7ff; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .design-bar :is(a, button, select):focus-visible { outline: 2px solid #c1b5ff; outline-offset: 2px; }

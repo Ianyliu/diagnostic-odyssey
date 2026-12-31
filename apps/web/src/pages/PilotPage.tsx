@@ -10,7 +10,7 @@ import { ResultsPanel } from "./pilot/ResultsPanel"; // PilotDecisionVisuals
 import { SensitivityExplorer } from "../components/SensitivityExplorer";
 import { FlagPilotDrawer } from "../components/FlagMismatch";
 import { useArtifact } from "../data/ArtifactContext";
-import { LAB_HOME, labConceptsEnabled } from "../data/labConcepts";
+import { LAB_ROUTE, labConceptsEnabled } from "../data/labConcepts";
 import {
   createSensitivityDataRequest,
   getSensitivityDataRequestStatus,
@@ -198,7 +198,7 @@ function PilotPlannerWorkspace({
           <p>Adjust reach, capacity, and costs to see what the pilot would require under your assumptions. These calculations cannot predict effectiveness or savings.</p>
         </header>
         <div className="atlas-page-top-actions">
-          {labConceptsEnabled && <Link className="text-button" to={LAB_HOME}>Before you commit</Link>}
+          {labConceptsEnabled && <Link className="text-button" to={LAB_ROUTE.to}>{LAB_ROUTE.label}</Link>}
           <button
             type="button"
             className="text-button"

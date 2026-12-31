@@ -1,5 +1,6 @@
 import { canExportEstimate, type ArtifactBundle, type LocalContextArtifact } from "@diagnostic-odyssey/contracts";
-import { LAB_CONCEPTS, LAB_HOME, labConceptsEnabled } from "./labConcepts.ts";
+import { designCandidatesEnabled } from "../design/designStore.ts";
+import { LAB_CONCEPTS, LAB_HOME, LAB_ROUTE, labConceptsEnabled } from "./labConcepts.ts";
 import { pilotInputFields } from "./pilotInputDraft.ts";
 
 /** Routes of the per-domain ledgers, shared with the evidence coverage matrix. */
@@ -52,11 +53,15 @@ export function buildPaletteCommands(input: {
   }
   if (labConceptsEnabled) {
     commands.push(
+      { id: `go:${LAB_ROUTE.to}`, group: "Go to", label: LAB_ROUTE.label, hint: "Strategy Lab concept", keywords: "lab plan question ask first turnout uncertainty", run: { type: "navigate", to: LAB_ROUTE.to } },
       { id: `go:${LAB_HOME}`, group: "Go to", label: "Before you commit", hint: "Strategy Lab concept", keywords: "lab plan questions promise unknown", run: { type: "navigate", to: LAB_HOME } },
       ...LAB_CONCEPTS.map(concept => ({
         id: `go:${concept.to}`, group: "Go to" as const, label: concept.question, hint: "Strategy Lab concept", keywords: `lab ${concept.label}`, run: { type: "navigate" as const, to: concept.to }
       }))
     );
+  }
+  if (designCandidatesEnabled) {
+    commands.push({ id: "go:/designs", group: "Go to", label: "Design comparison", hint: "Every design, past and proposed", keywords: "theme look history homepage", run: { type: "navigate", to: "/designs" } });
   }
   commands.push(
     { id: "action:lens", group: "Actions", label: "Toggle uncertainty lens", hint: "Lead with intervals instead of point estimates", keywords: "confidence interval ci range", run: { type: "action", action: "toggle-uncertainty-lens" } },

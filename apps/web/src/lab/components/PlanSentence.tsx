@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { choosePlaces, editPlan } from "../labEdits";
 import { labStore } from "../labStore";
 import type { PlanPromise } from "../model/plan";
@@ -27,6 +27,7 @@ const tidy = (value: number) => Number(value.toFixed(2));
 export function InlineNumber({ label, kind, value, min, max, step, prefix = "", suffix = "", onCommit }: InlineNumberProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
+  const entering = useRef(false);
   const shown = tidy(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const parse = (text: string) => {
     const parsed = text.trim() === "" ? Number.NaN : Number(text.replaceAll(",", ""));
@@ -53,7 +54,10 @@ export function InlineNumber({ label, kind, value, min, max, step, prefix = "", 
         value={text}
         aria-invalid={invalid || undefined}
         aria-describedby={invalid ? id : undefined}
-        onFocus={event => { setDraft(String(tidy(value))); const field = event.currentTarget; requestAnimationFrame(() => field.select()); }}
+        // The whole number is selected on the way in, so typing replaces it. The text must not change at
+        // that moment, or the selection is lost and the first keys are added to the old number.
+        onFocus={event => { setDraft(shown); entering.current = true; event.currentTarget.select(); }}
+        onMouseUp={event => { if (entering.current) event.preventDefault(); entering.current = false; }}
         onBlur={() => setDraft(null)}
         onKeyDown={onKeyDown}
         onChange={event => {

@@ -5,9 +5,9 @@ import { useArtifact } from "../../data/ArtifactContext";
 import { LAB_ROUTE, labConceptsEnabled } from "../../data/labConcepts";
 import { formatEstimateInterval } from "../../data/formatEstimateValue";
 import { InlineNumber } from "../../lab/components/PlanSentence";
-import { UNKNOWN_CLAUSES, count, money, promiseSentence } from "../../lab/format";
+import { BREAK_REASONS, UNKNOWN_CLAUSES, count, lowerFirst, money, promiseSentence } from "../../lab/format";
 import { choosePlaces, editPlan } from "../../lab/labEdits";
-import { evaluate } from "../../lab/model/plan";
+import { brokenParts, evaluate } from "../../lab/model/plan";
 import { routeFor, routeOrder, turnoutText } from "../../lab/routeWords";
 import { useLab } from "../../lab/useLab";
 import "../../lab/lab.css";
@@ -61,7 +61,7 @@ function Pilot({ scenario }: { scenario: Scenario }) {
   const route = useMemo(() => routeFor(lab, lab.state, order), [lab, order]);
   const outcome = evaluate(plan, world);
   const { end } = route;
-  const works = end !== null && world.uptake >= end.low && world.uptake <= end.high;
+  const broken = brokenParts(outcome, promise)[0];
   const next = route.stops.find(stop => !stop.answered && stop.matters);
   const example = lab.examples.promise.length === 4;
   return (
@@ -72,10 +72,10 @@ function Pilot({ scenario }: { scenario: Scenario }) {
         <InlineNumber kind="chosen" label="Places" value={plan.places} min={0} max={1e8} step={50} onCommit={value => choosePlaces(lab, value)} /> places
         would serve <output>{count(outcome.served)}</output> of them for <output>{money(outcome.cost)}</output>.
       </p>
-      <p className={works ? "dh-verdict" : "dh-verdict is-broken"} aria-live="polite">
-        {lab.problem ?? (end === null ? "It cannot work at any level of turnout."
-          : `${works ? "It works" : "That does not work. It would"}${works ? " as long as" : " need"} ${turnoutText(end)}${works ? " come forward" : " to come forward"}.`)}
-        {works && next && ` The guess to check first is ${UNKNOWN_CLAUSES[next.key]}.`}
+      <p className={broken ? "dh-verdict is-broken" : "dh-verdict"} aria-live="polite">
+        {lab.problem ?? (!broken && end ? `It works as long as ${turnoutText(end)} come forward.`
+          : `That does not work: ${lowerFirst(BREAK_REASONS[broken ?? "minPeople"])}. ${end ? `This plan needs ${turnoutText(end)} to come forward.` : "No level of turnout would fix it."}`)}
+        {!broken && next && ` The guess to check first is ${UNKNOWN_CLAUSES[next.key]}.`}
       </p>
       <p className="dh-note">
         Type over any underlined number. Solid ones are choices, dashed ones are guesses. To work, the plan has to {promiseSentence(promise)}{example ? "; those are example terms" : ""}.{" "}
