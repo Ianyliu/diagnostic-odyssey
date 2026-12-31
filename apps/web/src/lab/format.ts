@@ -16,6 +16,10 @@ export function percent(share: number): string {
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
 }
 
+/** Limits are rounded towards the safe side: a plan that breaks at 31.25% must not be said to hold at 31.3%. */
+export const percentUp = (share: number): string => percent(Math.ceil(share * 1000 - 1e-6) / 1000);
+export const percentDown = (share: number): string => percent(Math.floor(share * 1000 + 1e-6) / 1000);
+
 export const points = (share: number): string => plural(Math.round(share * 100), "point");
 
 export const UNKNOWN_LABELS: Readonly<Record<UnknownKey, string>> = {

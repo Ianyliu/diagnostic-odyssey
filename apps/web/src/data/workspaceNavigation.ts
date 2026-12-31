@@ -77,13 +77,12 @@ const LAB_CONCEPT_VIEWS: StageViews = {
   ]
 };
 
-/** The integrated page needs no list of the concepts it replaces, only the way to them. */
+/** The integrated page needs no list of the experiments it replaces. They are linked once, at its foot. */
 const LAB_ROUTE_VIEWS: StageViews = {
   label: "Strategy Lab concepts",
   views: [
     {to: "/pilot", label: "Strategy Lab", kind: "place"},
-    {...LAB_ROUTE, kind: "place", tag: "concept"},
-    {to: LAB_HOME, label: "Separate concepts", kind: "place"}
+    {...LAB_ROUTE, kind: "place", tag: "concept"}
   ]
 };
 

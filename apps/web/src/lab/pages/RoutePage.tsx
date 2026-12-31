@@ -10,10 +10,11 @@ import { LimitsMap } from "../components/LimitsMap";
 import { PlanSentence } from "../components/PlanSentence";
 import { buildCommitment, checkInMonths, checkInText } from "../commitmentDocument";
 import { UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS, lowerFirst } from "../format";
+import { pinned } from "../labEdits";
 import { keptPlans, type KeptPlan } from "../labKeep";
 import { labStore } from "../labStore";
 import type { AskKey, DecisionRoute, RouteStop } from "../model/route";
-import { answerLog, answerRule, questionText, routeAnswer, routeFor, routeOrder, stopEffect } from "../routeWords";
+import { answerLog, answerRule, questionText, routeAnswer, routeFor, routeOrder, stopEffect, turnoutText } from "../routeWords";
 import { useLabHandoff, type Lab } from "../useLab";
 import { ArrivalsChoice } from "./CalendarPage";
 import { CommitmentPaper, CorridorFigure } from "./CommitmentPage";
@@ -47,11 +48,11 @@ export function RoutePage({ lab }: { lab: Lab }) {
       <div className="lab-route-plan">
         <PlanSentence lab={lab} />
         <div className="lab-route-plan-foot">
-          <p className="lab-quiet"><span className="lab-inline-key is-chosen">You choose</span> <span className="lab-inline-key is-assumed">You assume</span> <span className="lab-inline-key is-promised">It has to</span></p>
+          <p className="lab-quiet"><span className="lab-inline-key is-chosen">You choose</span> <span className="lab-inline-key is-assumed">You guess</span></p>
           <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setEditing(true)}>All inputs and ranges</button>
           <Keep lab={lab} />
         </div>
-        <Examples lab={lab} />
+        <Examples lab={lab} terms="the terms" />
         <Moved lab={lab} />
         <DetailDrawer open={editing} eyebrow="Strategy Lab" title="The plan" onClose={() => setEditing(false)}>
           <LabInputsEditor lab={lab} />
@@ -62,10 +63,12 @@ export function RoutePage({ lab }: { lab: Lab }) {
       <figure className="lab-figure lab-route-figure">
         <ChannelFigure route={route} turnout={lab.ranges.uptake} guess={lab.world.uptake} />
         <figcaption>
-          <span className="lab-key is-sure">Turnout that works, whatever you still have to find out</span>
-          <span className="lab-key is-possible">Turnout that could work, depending on it</span>
-          <span className="lab-key is-plan">Your best guess for turnout</span>
+          <span className="lab-key is-sure">Holds, whatever you still have to find out</span>
+          <span className="lab-key is-possible">Could hold, depending on what you find out</span>
+          <span className="lab-key is-plan">Your best guess</span>
+          <span className="lab-key is-spread">Your range</span>
           {trying && <button type="button" className="text-button" onClick={() => setTried({})}>Go back to your best guesses</button>}
+          <p>Drawn as if each answer matches {trying ? "the ones you are trying" : "your best guess"}; drag one below to see what a different answer would do. The band shows limits, not a confidence interval: wider does not mean likelier.</p>
         </figcaption>
       </figure>
 
@@ -73,7 +76,7 @@ export function RoutePage({ lab }: { lab: Lab }) {
         {route.stops.map((stop, index) => (
           <Stop
             key={stop.key} lab={lab} route={route} stop={stop} index={index}
-            value={trial[stop.key] ?? lab.world[stop.key]} onTry={value => setTried(current => ({ ...current, [stop.key]: value }))}
+            value={trial[stop.key] ?? lab.world[stop.key]} tried={stop.key in trial} onTry={value => setTried(current => ({ ...current, [stop.key]: value }))}
           />
         ))}
       </ol>
@@ -91,15 +94,9 @@ export function RoutePage({ lab }: { lab: Lab }) {
         <Row title="Put it in writing" answer={writingAnswer(lab)}><CommitmentPaper lab={lab} /></Row>
       </div>
 
-      <div className="lab-limits">
-        <h2>How to read this</h2>
-        <p>Three things can be found out before a pilot starts. How many people come forward cannot, so the figure shows how much turnout the plan could take, and how each answer changes that. The questions are ordered so that each one leaves the least undecided even if its answer is the least helpful.</p>
-        <p>Every range is yours, and nothing here says which answers are likely. The limits follow from the plan and the promise by arithmetic. They are not a forecast, an effect or a saving.</p>
-      </div>
-      <nav className="lab-next" aria-label="Continue">
-        <Link to="/lab">The separate concepts</Link>
-        <Link to="/pilot">Strategy Lab today</Link>
-      </nav>
+      <p className="lab-route-note">
+        A plan holds when it meets the terms above. That says nothing about whether the program helps people. Every range is yours, and nothing here says which answers are likely: the limits follow by arithmetic, and are not a forecast, an effect or a saving. <Link to="/lab">The six experiments this page grew out of</Link>
+      </p>
     </section>
   );
 }
@@ -120,8 +117,8 @@ function Row({ title, answer, children }: { title: string; answer: string; child
 }
 
 function ChangePlan({ lab }: { lab: Lab }) {
-  const { sentence, axis } = useMemo(() => answerLimits(lab, "uptake"), [lab]);
-  return <Row title="Or change the plan" answer={sentence}><LimitsMap lab={lab} unknown="uptake" axis={axis} compact /></Row>;
+  const { axis, hold } = useMemo(() => answerLimits(lab, "uptake"), [lab]);
+  return <Row title="Or change the plan" answer={hold ? `At your best guesses it holds while ${turnoutText(hold)} come forward. A different size holds elsewhere.` : "At this size it breaks at every level of turnout. Try another."}><LimitsMap lab={lab} unknown="uptake" axis={axis} compact /></Row>;
 }
 
 function OnceItStarts({ lab }: { lab: Lab }) {
@@ -130,7 +127,7 @@ function OnceItStarts({ lab }: { lab: Lab }) {
   const assumes = useMemo(() => buildCommitment(lab, lab.state, lab.known).checkInsAssume, [lab]);
   const first = lines ? checkInMonths(lines.months)[0] : undefined;
   return (
-    <Row title="Once it starts" answer={first ? `${checkInText(first)}.` : "No level of turnout keeps the promise, so there is nothing to check against."}>
+    <Row title="Once it starts" answer={first ? `${checkInText(first)}.` : "The plan breaks at every level of turnout, so there is nothing to check against."}>
       <ArrivalsChoice lab={lab} />
       {lines && <CorridorFigure lines={lines} assumes={assumes} />}
       <p className="lab-lead">{calendar.sentence} <Link to="/lab/calendar">See it month by month</Link></p>
@@ -138,8 +135,8 @@ function OnceItStarts({ lab }: { lab: Lab }) {
   );
 }
 
-function Stop({ lab, route, stop, index, value, onTry }: {
-  lab: Lab; route: DecisionRoute; stop: RouteStop; index: number; value: number; onTry: (value: number) => void;
+function Stop({ lab, route, stop, index, value, tried, onTry }: {
+  lab: Lab; route: DecisionRoute; stop: RouteStop; index: number; value: number; tried: boolean; onTry: (value: number) => void;
 }) {
   const [open, setOpen] = useState<"answer" | "ask" | null>(null);
   const { requestStatus, createRequest } = useLabHandoff(lab);
@@ -149,12 +146,12 @@ function Stop({ lab, route, stop, index, value, onTry }: {
   const firstOpen = route.stops.findIndex(item => !item.answered) === index;
   return (
     <li className={answered ? "lab-stop is-answered" : "lab-stop"}>
-      <p className="lab-stop-when">{answered ? "Answered" : !matters ? "No need to ask" : firstOpen ? "Ask first" : "Then ask"}</p>
+      <p className="lab-stop-when">{answered ? "Answered" : !matters ? "Not needed yet" : firstOpen ? "Ask first" : "Then ask"}</p>
       <h2>{UNKNOWN_QUESTIONS[key]}</h2>
       <p className="lab-quiet">{UNKNOWN_OWNERS[key]}</p>
       <AnswerTrack lab={lab} unknown={key} works={stop.works} value={value} onTry={answered ? null : onTry} />
-      <p className="lab-stop-rule">{matters ? rule.text : "No answer in your range would change anything."}</p>
-      <p className="lab-stop-effect" aria-live="polite">{stopEffect(lab, route, index)}</p>
+      <p className="lab-stop-rule">{matters ? rule.text : "At your current guesses, no answer in your range would change anything."}</p>
+      <p className="lab-stop-effect" aria-live="polite">{(tried || answered) && stopEffect(lab, route, index)}</p>
       <div className="lab-actions">
         <button type="button" className="text-button" aria-expanded={open === "answer"} onClick={() => setOpen(open === "answer" ? null : "answer")}>{open === "answer" ? "Close" : answered ? "Change the answer" : "I have an answer"}</button>
         {!answered && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setOpen("ask")}>Write the question</button>}
@@ -191,7 +188,7 @@ function Keep({ lab }: { lab: Lab }) {
   const [kept, setKept] = useState<KeptPlan | null>(() => keptPlans.read());
   const [message, setMessage] = useState("");
   const keep = () => {
-    const done = keptPlans.keep(lab.state, today());
+    const done = keptPlans.keep(pinned(lab), today());
     setKept(keptPlans.read());
     setMessage(done ? "Kept on this device." : "This browser would not store it.");
   };

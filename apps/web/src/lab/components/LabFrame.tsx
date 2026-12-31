@@ -35,11 +35,11 @@ export function PlanLine({ lab }: { lab: Lab }) {
 }
 
 /** Example numbers never pass for the analyst's own until they say so. */
-export function Examples({ lab }: { lab: Lab }) {
+export function Examples({ lab, terms = "the promise" }: { lab: Lab; terms?: string }) {
   const { promise, ranges, running, timing } = lab.examples;
   if (promise.length === 0 && !running && ranges.length === 0 && timing.length === 0) return null;
   const what = [
-    ...(promise.length === 0 ? [] : [promise.length === 4 ? "the promise" : "part of the promise"]),
+    ...(promise.length === 0 ? [] : [promise.length === 4 ? terms : `some of ${terms}`]),
     ...(ranges.length === 4 ? ["the ranges"] : ranges.map(key => `the range for ${lowerFirst(UNKNOWN_LABELS[key])}`)),
     ...(timing.length === 2 ? ["the timing"] : timing.map(key => (key === "opening" ? "when places open" : "when people arrive"))),
     ...(running ? ["how running cost splits"] : [])

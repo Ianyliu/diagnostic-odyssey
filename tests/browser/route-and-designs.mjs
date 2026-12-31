@@ -13,7 +13,7 @@ const output = process.env.QA_OUTPUT ?? "/tmp/route-and-designs";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch(process.env.QA_CHROME ? { executablePath: process.env.QA_CHROME } : { channel: "chrome" });
 const results = [];
-const DESIGNS = ["midnight", "clarity", "channel", "sentence"];
+const DESIGNS = ["midnight", "clarity", "channel", "sentence", "night"];
 const PAGES = ["/", "/burden", "/local-context", "/pilot", "/brief", "/data-requests", "/lab/route"];
 
 async function open(path, { width = 1440, theme = "light", permissions = [] } = {}) {
@@ -55,7 +55,7 @@ await check("route: trying an answer moves the channel, and nothing is recorded"
   assert.match(await answer(page), /^Find out how many people are eligible first\./);
   const figure = page.locator(".lab-channel svg");
   const before = await figure.getAttribute("aria-label");
-  assert.match(before, /After People eligible: 9\.6% to 31\.3% could work, none for certain\./);
+  assert.match(before, /After People eligible: it could hold at 9\.7% to 31\.2%, at none for certain\./);
   assert.match(before, /Your best guess, 25%, fits all the way\./);
   const staffed = slider(page, "places actually staffed");
   await staffed.focus();
@@ -88,7 +88,7 @@ await check("route: a recorded answer settles its question, changes the advice a
   await first.getByLabel("Where it comes from").selectOption("records");
   await first.getByRole("button", { name: "Use this answer" }).click();
   await page.locator(".lab-stop.is-answered").getByText("Answered").waitFor();
-  assert.match(await answer(page), /^Find out what each person will cost first\./);
+  assert.match(await answer(page), /^Find out how many places can be staffed first\. If your other guesses are right, less than [\d.]+% of the places staffed would break the plan\./);
   assert.match(await page.locator(".lab-log").innerText(), /People eligible: 7,200 to 16,800 became 11,000 to 13,000, from a count from our own records/);
   await go(page, "/brief");
   assert.equal(await page.getByText("11,000").count(), 0, "the Brief does not change");
@@ -112,7 +112,7 @@ await check("route: numbers in the sentence can be typed over, and an unusable o
 
 await check("route: the question is written out for someone else, and copied only on request", async () => {
   const page = await open("/lab/route", { permissions: ["clipboard-read", "clipboard-write"] });
-  await page.locator(".lab-stop").nth(1).getByRole("button", { name: "Write the question" }).click();
+  await page.locator(".lab-stop", { hasText: "What will each person really cost?" }).getByRole("button", { name: "Write the question" }).click();
   const dialog = page.getByRole("dialog");
   const text = await dialog.getByRole("textbox").inputValue();
   assert.match(text, /finance lead/);
@@ -137,6 +137,15 @@ await check("route: a plan is kept only when asked, opens only when asked, and c
   assert.equal(await places.inputValue(), "2,500");
   await page.getByRole("button", { name: "Forget it" }).click();
   assert.equal(await stored(), null);
+  await go(page, "/pilot");
+  await page.getByRole("button", { name: /Focused Clinic Pilot/ }).first().click();
+  await page.getByRole("link", { name: "Route to a decision", exact: true }).click();
+  assert.equal(await places.inputValue(), "600");
+  await page.getByRole("button", { name: "Keep this plan on this device" }).click();
+  await go(page, "/lab/route");
+  await page.getByRole("button", { name: "Open it" }).click();
+  assert.equal(await places.inputValue(), "600", "an unedited plan keeps its own numbers");
+  await page.getByRole("button", { name: "Forget it" }).click();
   await page.evaluate(() => localStorage.setItem("diagnostic-odyssey.lab-plan.v1", '{"version":1,"on":"2026-12-31","state":{"edit":"<b>x</b>"}}'));
   await go(page, "/lab/route");
   assert.equal(await page.getByRole("button", { name: "Open it" }).count(), 0, "a damaged one is ignored");
@@ -177,7 +186,7 @@ await check("designs: choosing, switching, sharing by link and stopping", async 
   await page.reload();
   await page.getByRole("heading", { level: 1, name: "Know what to ask before you spend." }).waitFor();
   await page.getByLabel("Design", { exact: true }).selectOption("sentence");
-  await page.getByRole("heading", { level: 1, name: "A pilot, in one sentence" }).waitFor();
+  await page.getByRole("heading", { level: 1, name: "A Long COVID pilot, in one sentence" }).waitFor();
   await page.getByRole("button", { name: "Stop comparing" }).click();
   await page.getByRole("heading", { level: 1, name: /What does chronic illness/ }).waitFor();
   assert.equal(await page.locator(".design-bar").count(), 0);
@@ -215,7 +224,7 @@ await check("designs: no design changes the Planning Brief that is exported", as
 
 await check("Channel: the first screen is a working plan", async () => {
   const page = await open("/?design=channel");
-  await page.getByText("The best guess, 25%, fits.").waitFor();
+  await page.getByText(/With these answers, the plan holds while.*The best guess, 25%, fits\./).waitFor();
   const people = slider(page, "people eligible");
   await people.focus();
   await page.keyboard.press("End");
@@ -231,12 +240,12 @@ await check("Channel: the first screen is a working plan", async () => {
 await check("Plain sentence: the numbers can be typed over, and it says when the plan stops working", async () => {
   const page = await open("/?design=sentence");
   await page.getByRole("textbox", { name: "Share who come forward, percent" }).fill("40");
-  await page.getByText("That does not work: too many left without a place. This plan needs 12.5% to 31.3% of eligible people to come forward.").waitFor();
+  await page.getByText("This plan breaks: too many left without a place. It needs 12.5% to 31.2% of eligible people to come forward.").waitFor();
   await page.getByRole("textbox", { name: "Places", exact: true }).fill("5000");
-  await page.getByText(/^That does not work: over budget\./).waitFor();
+  await page.getByText(/^This plan breaks: over budget\./).waitFor();
   await page.getByRole("textbox", { name: "Share who come forward, percent" }).fill("30");
-  await page.getByText(/^It works as long as/).waitFor();
-  await page.getByRole("link", { name: "Set your own, and see what to ask" }).click();
+  await page.getByText(/^If your other guesses are right, this plan holds while/).waitFor();
+  await page.getByRole("link", { name: "See what to ask, and why" }).click();
   assert.equal(await page.getByRole("textbox", { name: "Places", exact: true }).inputValue(), "5,000", "the plan goes along");
   assert.deepEqual(page.problems, []);
 });

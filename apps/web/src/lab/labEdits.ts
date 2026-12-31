@@ -13,6 +13,13 @@ export type Editable = LabInputs & { readonly state: LabState; readonly scenario
 const choicesOf = ({ places, fixedCost, costPerPerson, months, core, rate }: PlanChoices): PlanChoices =>
   ({ places, fixedCost, costPerPerson, months, core, rate });
 
+/**
+ * The state with its plan written out. An untouched plan follows Strategy Lab, which starts from its
+ * defaults in a new tab, so a plan kept for later has to carry its own numbers.
+ */
+export const pinned = (lab: Editable): LabState =>
+  ({ ...lab.state, edit: lab.state.edit ?? { plan: choicesOf(lab.plan), world: lab.world, base: scenarioKey(lab.scenario) } });
+
 /** Every edit pins the whole plan, together with the scenario it started from. */
 export function editPlan(lab: Editable, patch: { readonly plan?: Partial<PlanChoices>; readonly world?: Partial<World> }): void {
   const typed = { ...choicesOf(lab.plan), ...patch.plan };

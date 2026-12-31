@@ -336,12 +336,13 @@
 .lab-inline input[aria-invalid] { border-bottom-color: var(--do-error-text); }
 .lab-inline.is-assumed { color: var(--do-assumption-text); }
 .lab-inline.is-assumed input { border-bottom: 2px dashed var(--do-assumption-text); }
-.lab-inline.is-promised input { border-bottom: 4px double var(--do-text); }
 .lab-inline-error { margin-left: 8px; color: var(--do-error-text); font-family: var(--do-font-body); font-size: 0.8rem; font-weight: 600; }
 .lab-inline-key { margin-right: 18px; padding-bottom: 2px; border-bottom: 2px solid var(--do-text); }
 .lab-inline-key.is-assumed { border-bottom: 2px dashed var(--do-assumption-text); color: var(--do-assumption-text); }
-.lab-inline-key.is-promised { border-bottom: 4px double var(--do-text); }
 .lab-sentence { display: grid; gap: 10px; }
+.lab-sentence .lab-terms-line { color: var(--do-text-muted); font-size: 0.98rem; line-height: 1.7; }
+.lab-terms-line .lab-inline { color: var(--do-text); font-weight: 550; }
+.lab-terms-line .lab-inline input { border-bottom-width: 1px; }
 .lab-sentence p { max-width: 74ch; margin: 0; font-size: clamp(1.05rem, 1.6vw, 1.22rem); line-height: 1.75; }
 .lab-route-plan { display: grid; gap: 10px; padding-block: 18px 12px; border-block: 1px solid var(--do-border); }
 .lab-route-plan-foot, .lab-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
@@ -349,6 +350,7 @@
 
 .lab-channel svg { display: block; max-width: 100%; overflow: visible; }
 .lab-channel-possible { fill: color-mix(in srgb, var(--do-accent) 13%, var(--do-canvas)); }
+.lab-hatch-possible { stroke: color-mix(in srgb, var(--do-accent) 20%, transparent); }
 .lab-channel-sure { fill: color-mix(in srgb, var(--do-accent) 42%, var(--do-canvas)); }
 .lab-channel-edge { fill: none; stroke: var(--do-accent); stroke-width: 2; stroke-linecap: round; }
 .lab-channel-stage { stroke: var(--do-text); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.45; }
@@ -359,9 +361,15 @@
 .lab-channel-stop.is-past { fill: var(--do-assumption-text); }
 .lab-channel-out { fill: none; stroke: var(--do-error-text); stroke-width: 3; stroke-linecap: round; }
 .lab-page svg .lab-channel-question { fill: var(--do-text); font-size: 13px; font-weight: 650; }
+.lab-page svg .lab-channel-reason { fill: var(--do-error-text); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--do-canvas); stroke-width: 4px; }
+.lab-key.is-spread::before { width: 5px; height: 16px; border-radius: 0; background: var(--do-assumption-text); opacity: 0.5; }
+.lab-route-note { max-width: 86ch; margin: 0; color: var(--do-text-muted); font-size: 0.92rem; line-height: 1.6; }
+.lab-route-note a { color: var(--do-text); }
+.lab-stop-effect:empty { display: none; }
 .lab-page svg .lab-channel-limit { fill: var(--do-text); font-size: 13px; font-weight: 700; }
 .lab-key.is-sure::before { background: color-mix(in srgb, var(--do-accent) 42%, var(--do-canvas)); }
-.lab-key.is-possible::before { border: 1.5px solid var(--do-accent); background: color-mix(in srgb, var(--do-accent) 13%, var(--do-canvas)); }
+.lab-key.is-possible::before { border: 1.5px solid var(--do-accent); background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--do-accent) 30%, var(--do-canvas)) 0 2px, color-mix(in srgb, var(--do-accent) 13%, var(--do-canvas)) 2px 5px); }
+.lab-route-figure figcaption p { flex-basis: 100%; max-width: 100ch; margin: 0; }
 
 .lab-stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0 64px 0 56px; list-style: none; }
 .lab-stop { display: grid; align-content: start; gap: 8px; min-width: 0; padding-top: 14px; border-top: 2px dashed var(--do-control-border); }

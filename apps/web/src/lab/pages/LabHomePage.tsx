@@ -21,7 +21,7 @@ export function LabHomePage({ lab }: { lab: Lab }) {
     <section className="page page-stack lab-page is-home">
       <header className="page-heading lab-heading">
         <h1>Before you commit</h1>
-        <p>One plan, six questions. Change a number, or drag the line, and every answer follows.</p>
+        <p>One plan, six questions. Change a number, or drag the line, and every answer follows. The <Link to="/lab/route">Route to a decision</Link> replaces this page. It orders the questions by which answers could break the plan, so its advice can differ.</p>
       </header>
       <div className="lab-home-line"><PlanLine lab={lab} /></div>
       <div className="lab-home">

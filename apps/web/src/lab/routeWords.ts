@@ -1,14 +1,17 @@
 import { rangeProblem } from "./answers.ts";
 import {
   BASIS_LABELS, BREAK_REASONS, UNKNOWN_CLAUSES, UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS,
-  count, lowerFirst, money, percent, promiseSentence, unknownValue
+  count, lowerFirst, money, percent, percentDown, percentUp, promiseSentence, unknownValue
 } from "./format.ts";
 import type { LabInputs, LabState } from "./labStore.ts";
 import { holdInterval, type HoldInterval } from "./model/limits.ts";
-import { brokenParts, evaluate } from "./model/plan.ts";
-import { ASK_KEYS, askingOrder, decisionRoute, standing, type AskKey, type DecisionRoute, type GivenAnswer } from "./model/route.ts";
+import { brokenParts, evaluate, type Range } from "./model/plan.ts";
+import { ASK_KEYS, askingOrder, couldBreak, decisionRoute, standing, type AskKey, type DecisionRoute, type GivenAnswer } from "./model/route.ts";
 
-/** Plain words for the route to a decision, written from the same numbers the figure draws. */
+/**
+ * Plain words for the route to a decision, written from the same numbers the figure draws. A plan "holds"
+ * when it meets the terms its planner set. It never "works", which could be heard as helping people.
+ */
 
 export function givenAnswers(state: LabState): GivenAnswer[] {
   return state.answers.flatMap(answer => (answer.key === "uptake" ? [] : [{ key: answer.key, before: answer.before }]));
@@ -30,53 +33,75 @@ export function routeAnswer(inputs: LabInputs, route: DecisionRoute): string {
   const broken = brokenParts(evaluate(plan, world), promise);
   if (broken.length > 0) return `Change the plan first. Even if every best guess is right, it breaks: ${lowerFirst(BREAK_REASONS[broken[0]!])}.`;
   const now = route.stops.filter(stop => stop.answered).at(-1)?.channel ?? route.start;
-  if (now.sure && now.sure.low <= ranges.uptake.low && now.sure.high >= ranges.uptake.high) return "Nothing you think possible breaks this plan. You have what you need to decide.";
-  const next = route.stops.find(stop => !stop.answered && stop.matters);
-  if (next) return `Find out ${UNKNOWN_CLAUSES[next.key]} first. Whatever the answer, it settles more than the others would.`;
-  const { end } = route;
-  if (!end) return "No level of turnout keeps the promise. Change the plan first.";
-  return `Your questions are answered. The plan works if ${turnoutText(end)} come forward. Only starting settles that, so agree now when you will check.`;
+  if (now.sure && now.sure.low <= ranges.uptake.low && now.sure.high >= ranges.uptake.high) return "Nothing inside your ranges breaks this plan. If the ranges are right, there is nothing left to ask.";
+  const open = route.stops.filter(stop => !stop.answered);
+  const next = open.find(stop => stop.matters);
+  if (next) {
+    const ask = `Find out ${UNKNOWN_CLAUSES[next.key]} first.`;
+    const breaking = breakingAnswer(inputs, next.key, next.works);
+    if (breaking) return `${ask} If your other guesses are right, ${breaking} would break the plan.`;
+    return open.length > 1 ? `${ask} No single answer breaks the plan, and even at its least helpful this one leaves no more open than the others.`
+      : `${ask} It is the last thing you can settle before starting.`;
+  }
+  if (!now.sure) return "Your answers are still too wide apart: the plan holds for certain at no level of turnout. Narrow one, or change the plan.";
+  return `${open.length > 0 ? "At your current guesses, nothing else you could ask changes the picture" : "Your questions are answered"}. Wherever in their ranges the answers fall, the plan holds while ${bandText(now.sure)} of eligible people come forward. Only starting settles that, so agree now when you will check.`;
 }
+
+/** Turnout limits, rounded inwards. */
+export const bandText = ({ low, high }: Range): string => `${percentUp(low)} to ${percentDown(high)}`;
 
 export function turnoutText(hold: HoldInterval): string {
-  if (hold.lowBreaks && hold.highBreaks) return `${percent(hold.low)} to ${percent(hold.high)} of eligible people`;
-  if (hold.lowBreaks) return `at least ${percent(hold.low)} of eligible people`;
-  return hold.highBreaks ? `no more than ${percent(hold.high)} of eligible people` : "any number of people";
+  if (hold.lowBreaks && hold.highBreaks) return `${bandText(hold)} of eligible people`;
+  if (hold.lowBreaks) return `at least ${percentUp(hold.low)} of eligible people`;
+  return hold.highBreaks ? `no more than ${percentDown(hold.high)} of eligible people` : "any number of people";
 }
 
-/** A limit on people is rounded to three figures, always towards the safe side: 15,002 is no real number. */
+/** One limit on an answer, always rounded towards the safe side, and people to three figures. */
 export function limitText(key: AskKey, value: number, side: "low" | "high", costPerPerson: number): string {
-  if (key !== "eligible" || value < 1000) return unknownValue(key, value, costPerPerson);
-  const size = 10 ** (Math.floor(Math.log10(value)) - 2);
-  return count((side === "high" ? Math.floor(value / size) : Math.ceil(value / size)) * size);
+  const inward = (number: number, size: number) => (side === "high" ? Math.floor(number / size + 1e-6) : Math.ceil(number / size - 1e-6)) * size;
+  if (key === "delivery") return side === "high" ? percentDown(value) : percentUp(value);
+  if (key === "unitCost") return money(inward(value * costPerPerson, value * costPerPerson >= 20 ? 1 : 0.01));
+  return count(value < 1000 ? inward(value, 1) : inward(value, 10 ** (Math.floor(Math.log10(value)) - 2)));
 }
 
-/** What was agreed before asking: which answers mean carry on, and which mean change the plan. */
+/** "more than 15,000", "less than 80% of the places staffed", or both. Null when no answer in the range breaks the plan. */
+function breakingAnswer(inputs: LabInputs, key: AskKey, holds: HoldInterval | null): string | null {
+  const range = inputs.ranges[key];
+  if (!holds || !couldBreak(holds, range)) return null;
+  const limit = (side: "low" | "high") => limitText(key, holds[side], side, inputs.plan.costPerPerson);
+  const less = key === "eligible" ? "fewer" : "less";
+  const unit = key === "delivery" ? " of the places staffed" : "";
+  const below = range.low < holds.low ? `${less} than ${limit("low")}` : null;
+  const above = range.high > holds.high ? `more than ${limit("high")}` : null;
+  return `${[below, above].filter(Boolean).join(" or ")}${unit}`;
+}
+
+/** What an answer would mean, fixed before it arrives. It always says that it leans on the other guesses. */
 export function answerRule(inputs: LabInputs, key: AskKey, works: HoldInterval | null): { readonly text: string; readonly problem: ReturnType<typeof rangeProblem> } {
-  const limit = (side: "low" | "high") => limitText(key, works![side], side, inputs.plan.costPerPerson);
-  const less = key === "eligible" ? "fewer" : "less", Less = key === "eligible" ? "Fewer" : "Less";
   const problem = rangeProblem(works, inputs.ranges[key]);
-  if (!works || problem === "always-broken") return { problem: "always-broken", text: "No answer in your range keeps the promise, with the rest at your best guess." };
+  if (!works || problem === "always-broken") return { problem: "always-broken", text: "If your other guesses are right, the plan breaks at every answer in your range." };
+  if (problem === "none") return { problem, text: "If your other guesses are right, no answer in your range breaks the plan." };
+  const limit = (side: "low" | "high") => limitText(key, works[side], side, inputs.plan.costPerPerson);
+  const less = key === "eligible" ? "Fewer" : "Less", staffed = key === "delivery" ? " staffed" : "";
   const why = (part: HoldInterval["lowBreaks"]) => (part ? lowerFirst(BREAK_REASONS[part]) : "it breaks");
-  if (problem === "none") return { problem, text: "Any answer in your range works, with the rest at your best guess." };
-  if (problem === "high") return { problem, text: `${limit("high")} or ${less}: carry on. More: change the plan, because it means ${why(works.highBreaks)}.` };
-  if (problem === "low") return { problem, text: `${limit("low")} or more: carry on. ${Less}: change the plan, because it means ${why(works.lowBreaks)}.` };
-  return { problem, text: `${limit("low")} to ${limit("high")}: carry on. ${Less} means ${why(works.lowBreaks)}, more means ${why(works.highBreaks)}.` };
+  if (problem === "high") return { problem, text: `If your other guesses are right, the plan can take up to ${limit("high")}${staffed}. More means ${why(works.highBreaks)}.` };
+  if (problem === "low") return { problem, text: `If your other guesses are right, the plan needs at least ${limit("low")}${staffed}. ${less} means ${why(works.lowBreaks)}.` };
+  return { problem, text: `If your other guesses are right, the plan holds from ${limit("low")} to ${limit("high")}${staffed}. ${less} means ${why(works.lowBreaks)}. More means ${why(works.highBreaks)}.` };
 }
 
 /** The effect of one answer on turnout, in one sentence. */
 export function stopEffect(inputs: LabInputs, route: DecisionRoute, index: number): string {
   const { channel } = route.stops[index]!;
   const before = index === 0 ? route.start : route.stops[index - 1]!.channel;
-  if (!channel.possible) return "No level of turnout would work after this answer.";
+  if (!channel.possible) return "After this answer the plan breaks at every level of turnout.";
   const fits = standing(channel, inputs.world.uptake);
-  const text = `${percent(channel.possible.low)} to ${percent(channel.possible.high)}`;
-  if (fits === "out") return `Turnout would have to be ${text}. Your best guess, ${percent(inputs.world.uptake)}, no longer fits.`;
-  if (channel.sure && Math.abs(channel.sure.low - channel.possible.low) + Math.abs(channel.sure.high - channel.possible.high) < 1e-3) return `The plan then works at ${text} turnout${index < route.stops.length - 1 ? ", whatever else you learn before starting" : ""}.`;
-  if (!before.possible) return `The plan could then work at ${text} turnout.`;
+  const text = bandText(channel.possible);
+  if (fits === "out") return `The plan would then need ${text} turnout. Your best guess, ${percent(inputs.world.uptake)}, no longer fits.`;
+  if (channel.sure && Math.abs(channel.sure.low - channel.possible.low) + Math.abs(channel.sure.high - channel.possible.high) < 1e-3) return `The plan then holds at ${text} turnout${index < route.stops.length - 1 ? ", whatever else you learn before starting" : ""}.`;
+  if (!before.possible) return `The plan could then hold at ${text} turnout.`;
   return channel.sure
-    ? `Turnout of ${text} could still work, and ${percent(channel.sure.low)} to ${percent(channel.sure.high)} works for certain.`
-    : `Turnout of ${text} could still work, but none for certain yet.`;
+    ? `The plan could hold at ${text} turnout, and at ${bandText(channel.sure)} for certain.`
+    : `The plan could hold at ${text} turnout, but at none for certain yet.`;
 }
 
 /**
@@ -93,8 +118,8 @@ export function questionText(inputs: LabInputs, key: AskKey): string {
     `We are planning a pilot with ${count(plan.places)} places over ${count(plan.months)} months. Before we start, we need to know:`,
     UNKNOWN_QUESTIONS[key],
     `Today we assume ${show(world[key])}, and think it could be anywhere from ${show(ranges[key].low)} to ${show(ranges[key].high)}.${example ? " That range is only an example." : ""}`,
-    `What we agreed to do with your answer: ${rule.text}`,
-    `This follows from what the pilot has to do: ${promiseSentence(promise)}.`,
+    `What your answer would tell us: ${rule.text.replaceAll("your", "our")}`,
+    `The plan holds if it can ${promiseSentence(promise)}.${inputs.examples.promise.length > 0 ? " Some or all of those terms are only examples." : ""}`,
     "Please send a lowest, a best and a highest figure, and say where they come from: your records, a similar program, or an estimate.",
     "This is a planning question. Please do not send names or any information about individual patients."
   ].join("\n\n");

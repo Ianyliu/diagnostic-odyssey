@@ -29,6 +29,7 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
       limits={<>
         <p>The lab tries {count(doubt.tested)} combinations, evenly spread across your ranges, and checks each one against the promise. A choice made today is wrong wherever the combination would have called for another.</p>
         <p>These counts compare questions with each other. They are not chances: nothing here says which combinations are likely, a near miss counts as much as a disaster, and wider ranges count for more. So the order is only as good as your ranges.</p>
+        <p>The newer <Link to="/lab/route">Route to a decision</Link> does not count combinations. It starts with the answers that could break the plan, so the two pages can name different questions.</p>
       </>}
     >
       <section className="lab-section" aria-labelledby="fq-doubt">

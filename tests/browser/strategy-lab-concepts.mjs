@@ -90,7 +90,7 @@ await check("the overview answers move with the plan, and nothing outside the la
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Strategy Lab/ }).click();
   await page.getByRole("link", { name: "Route to a decision", exact: true }).click();
   await heading(page, "The route to a decision");
-  await bar(page, "Separate concepts");
+  await page.getByRole("link", { name: "The six experiments this page grew out of" }).click();
   await heading(page, "Before you commit");
   const limits = page.locator(".lab-home-map .lab-answer");
   assert.match(await limits.innerText(), /fewer than 12\.5% or more than 31\.3%/);
@@ -345,7 +345,7 @@ await check("commitment: check-in, downloads, and the one deliberate way into St
   await page.getByRole("button", { name: /^Focused Clinic Pilot/ }).click();
   await page.getByRole("link", { name: "Route to a decision", exact: true }).click();
   await heading(page, "The route to a decision");
-  await bar(page, "Separate concepts");
+  await page.getByRole("link", { name: "The six experiments this page grew out of" }).click();
   await heading(page, "Before you commit");
   await bar(page, "Limits");
   await page.getByText(/scenario in Strategy Lab has changed since you edited this plan/).waitFor();

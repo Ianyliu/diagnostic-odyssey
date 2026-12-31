@@ -11,8 +11,8 @@ import { withUnknown, type LabPlan, type PlanPromise, type Range, type Ranges, t
  *
  * At every point on the route there are two bands of turnout. `possible` is where the promise can still
  * be kept, for at least one set of the answers still open. `sure` is where it is kept whatever those
- * answers turn out to be. As answers arrive the first can only shrink and the second can only grow, until
- * both are the plan's own limits. Nothing here says how likely any answer is.
+ * answers turn out to be. While answers fall inside their ranges the first can only shrink and the second
+ * can only grow, until both are the plan's own limits. Nothing here says how likely any answer is.
  */
 
 export type AskKey = Exclude<UnknownKey, "uptake">;
@@ -30,7 +30,7 @@ export interface RouteStop {
   readonly channel: Channel;
   /** The values of this answer that keep the promise when everything else is at its best guess. */
   readonly works: HoldInterval | null;
-  /** False when no answer inside the range would move either band: there is no reason to ask. */
+  /** False when no answer inside the range would move either band, with the answers before it as assumed. */
   readonly matters: boolean;
 }
 
@@ -48,22 +48,18 @@ const point = (value: number): Range => ({ low: value, high: value });
 const width = (band: Range | null, within: Range): number =>
   band ? Math.max(0, Math.min(band.high, within.high) - Math.max(band.low, within.low)) : 0;
 
-/** Turnouts at which some set of answers inside the ranges keeps the promise. They always form one band. */
+/**
+ * Turnouts at which some set of answers inside the ranges keeps the promise. They always form one band, so
+ * its edges can be found by asking whether anything holds below a turnout, and above it. That is exact and
+ * cannot step over a narrow band.
+ */
 function possibleBand(plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise): Range | null {
-  const holds = (uptake: number) =>
-    verdictWithin(plan, withUnknown(world, "uptake", uptake), { ...ranges, uptake: point(uptake) }, promise) !== "never";
-  const best = holdInterval(plan, world, promise, "uptake");
-  let inside = best ? (best.low + best.high) / 2 : null;
-  if (inside === null || !holds(inside)) {
-    inside = null;
-    // A narrow band can sit between even steps, so small turnouts are searched more closely.
-    for (let step = 0; step <= 120 && inside === null; step++) {
-      const uptake = (step / 120) ** 2;
-      if (holds(uptake)) inside = uptake;
-    }
-  }
-  if (inside === null) return null;
-  return { low: holds(0) ? 0 : boundary(holds, 0, inside), high: holds(1) ? 1 : boundary(holds, 1, inside) };
+  const holdsBetween = (low: number, high: number) => verdictWithin(plan, world, { ...ranges, uptake: { low, high } }, promise) !== "never";
+  if (!holdsBetween(0, 1)) return null;
+  return {
+    low: holdsBetween(0, 0) ? 0 : boundary(uptake => holdsBetween(0, uptake), 0, 1),
+    high: holdsBetween(1, 1) ? 1 : boundary(uptake => holdsBetween(uptake, 1), 1, 0)
+  };
 }
 
 export function channelFor(plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise): Channel {
@@ -80,20 +76,31 @@ function undecided(channel: Channel, turnout: Range): number {
 const same = (a: Range | null, b: Range | null) =>
   a === b || (a !== null && b !== null && Math.abs(a.low - b.low) < 5e-4 && Math.abs(a.high - b.high) < 5e-4);
 
+/** Whether some answer inside the range would break the plan by itself, with the rest at the best guess. */
+export function couldBreak(works: HoldInterval | null, range: Range): boolean {
+  return works !== null && (range.low < works.low || range.high > works.high);
+}
+
+/** Answers tried for each question. The least helpful one can lie inside the range, not only at its ends. */
+const SAMPLES = 9;
+
 /**
- * The order to ask in: next is always the question that leaves the least undecided even if its answer is
- * the least helpful one. That needs no view on which answers are likely.
+ * The order to ask in. A question whose answer could break the plan comes before one whose answer could
+ * not. Among those, next is the one that leaves the least undecided even at its least helpful answer.
+ * Neither rule needs a view on which answers are likely.
  */
 export function askingOrder(plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise, open: readonly AskKey[]): AskKey[] {
   const left = [...open], order: AskKey[] = [];
   let current = ranges;
   while (left.length > 1) {
     const scored = left.map(key => {
-      const after = [ranges[key].low, world[key], ranges[key].high]
+      const { low, high } = ranges[key];
+      const after = [world[key], ...Array.from({ length: SAMPLES }, (_, index) => low + ((high - low) * index) / (SAMPLES - 1))]
         .map(value => undecided(channelFor(plan, withUnknown(world, key, value), { ...current, [key]: point(value) }, promise), ranges.uptake));
-      return { key, worst: Math.max(...after), sum: after.reduce((a, b) => a + b, 0) };
+      const breaks = couldBreak(holdInterval(plan, world, promise, key), ranges[key]);
+      return { key, breaks, worst: Math.max(...after), sum: after.reduce((a, b) => a + b, 0) };
     });
-    scored.sort((a, b) => (Math.abs(a.worst - b.worst) > 1e-4 ? a.worst - b.worst : a.sum - b.sum));
+    scored.sort((a, b) => Number(b.breaks) - Number(a.breaks) || (Math.abs(a.worst - b.worst) > 1e-4 ? a.worst - b.worst : a.sum - b.sum));
     const next = scored[0]!.key;
     order.push(next);
     left.splice(left.indexOf(next), 1);

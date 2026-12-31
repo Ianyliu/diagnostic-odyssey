@@ -1,5 +1,6 @@
 import type { Answer, ExampleKey, LabState } from "./labStore.ts";
 import type { ArrivalPattern, StaffingPattern } from "./model/calendar.ts";
+import { DOMAINS } from "./model/limits.ts";
 import { UNKNOWN_KEYS, labInputProblem, type PlanPromise, type Range, type UnknownKey } from "./model/plan.ts";
 
 /**
@@ -16,24 +17,25 @@ const ARRIVALS: readonly ArrivalPattern[] = ["even", "slow-start", "early-rush"]
 const STAFFING: readonly StaffingPattern[] = ["even", "build-up", "late-opening"];
 const BASES: readonly Answer["basis"][] = ["estimate", "similar", "records"];
 
-export type KeptState = Pick<LabState, "edit" | "ranges" | "promise" | "kept" | "answers" | "arrivals" | "staffing" | "coreShare">;
+export type KeptState = Pick<LabState, "edit" | "ranges" | "promise" | "kept" | "answers" | "arrivals" | "staffing" | "drawn" | "drawnFrom" | "coreShare">;
 export interface KeptPlan { readonly on: string; readonly state: KeptState }
 
 export function writeKept(state: LabState, on: string): string {
-  const { edit, ranges, promise, kept, answers, arrivals, staffing, coreShare } = state;
-  return JSON.stringify({ version: 1, on, state: { edit, ranges, promise, kept, answers, arrivals, staffing, coreShare } });
+  const { edit, ranges, promise, kept, answers, arrivals, staffing, drawn, drawnFrom, coreShare } = state;
+  return JSON.stringify({ version: 1, on, state: { edit, ranges, promise, kept, answers, arrivals, staffing, drawn, drawnFrom, coreShare } });
 }
 
 type Fields = Record<string, unknown>;
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null && !Array.isArray(value);
 const amount = (value: unknown, most = 1e12): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= most;
-const isRange = (value: unknown): value is Range => isFields(value) && amount(value.low) && amount(value.high) && value.low <= value.high;
-const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const isRange = (key: UnknownKey, value: unknown): value is Range => isFields(value) && amount(value.low, DOMAINS[key].high) && amount(value.high, DOMAINS[key].high) && value.low <= value.high;
+const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
 const isUnknown = (value: unknown): value is UnknownKey => (UNKNOWN_KEYS as readonly unknown[]).includes(value);
 const oneOf = <T,>(list: readonly T[], value: unknown): value is T => (list as readonly unknown[]).includes(value);
 
 function isAnswer(value: unknown): value is Answer {
-  return isFields(value) && isUnknown(value.key) && oneOf(BASES, value.basis) && isDay(value.on) && isRange(value.before) && isRange(value.after)
+  return isFields(value) && isUnknown(value.key) && oneOf(BASES, value.basis) && isDay(value.on) && isRange(value.key, value.before) && isRange(value.key, value.after)
     && amount(value.unit) && typeof value.breaksBefore === "boolean" && typeof value.breaksAfter === "boolean" && amount(value.wrongBefore, 1) && amount(value.wrongAfter, 1);
 }
 
@@ -43,7 +45,6 @@ function isPromise(value: unknown): value is PlanPromise {
 }
 
 function readEdit(value: unknown): LabState["edit"] | undefined {
-  if (value === null) return null;
   if (!isFields(value) || !isFields(value.plan) || !isFields(value.world) || typeof value.base !== "string" || value.base.length > 200) return undefined;
   const { places, fixedCost, costPerPerson, months, core, rate } = value.plan;
   const { eligible, uptake, delivery, unitCost } = value.world;
@@ -58,17 +59,21 @@ export function readKept(text: string | null): KeptPlan | null {
   let parsed: unknown;
   try { parsed = JSON.parse(text); } catch { return null; }
   if (!isFields(parsed) || parsed.version !== 1 || !isDay(parsed.on) || !isFields(parsed.state)) return null;
-  const { ranges, promise, kept, answers, arrivals, staffing, coreShare } = parsed.state;
+  const { ranges, promise, kept, answers, arrivals, staffing, drawn, drawnFrom, coreShare } = parsed.state;
   const edit = readEdit(parsed.state.edit);
   if (edit === undefined || !isPromise(promise) || !oneOf(ARRIVALS, arrivals) || !oneOf(STAFFING, staffing)) return null;
-  if (!isFields(ranges) || !Object.entries(ranges).every(([key, range]) => isUnknown(key) && isRange(range))) return null;
+  if (!isFields(ranges) || !Object.entries(ranges).every(([key, range]) => isUnknown(key) && isRange(key, range))) return null;
   if (!Array.isArray(kept) || !kept.every(item => oneOf(EXAMPLES, item))) return null;
   if (!Array.isArray(answers) || answers.length > UNKNOWN_KEYS.length || !answers.every(isAnswer)) return null;
   if (new Set(answers.map(answer => answer.key)).size !== answers.length) return null;
+  // An answer without the range it left behind would claim a source for a number that is still an example.
+  if (!answers.every(answer => ranges[answer.key] !== undefined)) return null;
+  if (drawn !== null && !(Array.isArray(drawn) && drawn.length > 0 && drawn.length <= 60 && drawn.every(share => amount(share, 1)))) return null;
+  if (drawnFrom !== null && !amount(drawnFrom, 1e8)) return null;
   if (coreShare !== null && !amount(coreShare, 1)) return null;
   return {
     on: parsed.on,
-    state: { edit, ranges: ranges as KeptState["ranges"], promise, kept: [...new Set(kept)], answers, arrivals, staffing, coreShare: coreShare as number | null }
+    state: { edit, ranges: ranges as KeptState["ranges"], promise, kept: [...new Set(kept)], answers, arrivals, staffing, drawn, drawnFrom, coreShare }
   };
 }
 

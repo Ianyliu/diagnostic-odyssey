@@ -1,116 +1,146 @@
-import { UNKNOWN_SHORT, percent } from "../format";
+import { useId } from "react";
+import { BREAK_REASONS, UNKNOWN_LABELS, UNKNOWN_SHORT, percent, percentDown, percentUp } from "../format";
 import { standing, type Channel, type DecisionRoute } from "../model/route";
 import type { Range } from "../model/plan";
-import { scale, ticks, useWidth } from "./figure";
+import { Hatch, scale, ticks, useWidth } from "./figure";
 
 /**
  * The signature figure. Left to right, the questions; bottom to top, how many people come forward. The
- * channel is the turnout the plan can take: pale where it depends on answers still open, solid where it
- * holds whatever they are. The planner's best guess is a line that has to fit through.
+ * channel is the turnout the plan can take: pale where that depends on answers still open, solid where it
+ * holds whatever they are. It changes in steps, at each question, because nothing happens in between: this
+ * is not a forecast narrowing over time. The planner's best guess is a line that has to fit through.
  */
-export function ChannelFigure({ route, turnout, guess, height: wanted = 360, stageLabels = true }: {
-  route: DecisionRoute; turnout: Range; guess: number; height?: number; stageLabels?: boolean;
+export function ChannelFigure({ route, turnout, guess, height: wanted = 380 }: {
+  route: DecisionRoute; turnout: Range; guess: number; height?: number;
 }) {
+  const id = useId();
   const [ref, width] = useWidth();
   const narrow = width < 620;
-  const height = narrow ? Math.min(wanted, 300) : wanted;
-  const left = narrow ? 40 : 56, right = width - (narrow ? 46 : 64), top = stageLabels ? 40 : 14, bottom = height - (stageLabels ? 34 : 16);
+  const height = narrow ? Math.min(wanted, 330) : wanted;
+  const left = narrow ? 40 : 56, right = width - (narrow ? 46 : 64), top = 54, bottom = height - 30;
   const stages = [route.start, ...route.stops.map(stop => stop.channel)];
   const highest = Math.max(turnout.high, guess, ...stages.map(stage => stage.possible?.high ?? 0));
   const most = Math.min(1, Math.ceil(highest * 1.12 * 20) / 20);
   const y = scale({ low: 0, high: most }, bottom, top);
-  const gap = (right - left) / Math.max(1, stages.length - 1);
-  const xs = stages.map((_, index) => Math.round((left + gap * index) * 10) / 10);
-  const answered = route.stops.filter(stop => stop.answered).length;
+  // One column per question; the channel changes in the middle of each.
+  const column = (right - left) / Math.max(1, route.stops.length);
+  const asked = route.stops.map((_, index) => Math.round((left + column * (index + 0.5)) * 10) / 10);
+  const ease = Math.min(34, column * 0.2);
   const last = stages.at(-1)!;
   const outAt = stages.findIndex(stage => standing(stage, guess) === "out");
-  const lineEnd = outAt < 0 ? right : xs[outAt]!;
+  const lineEnd = outAt < 0 ? right : outAt === 0 ? left : asked[outAt - 1]!;
   const guessY = y.at(guess);
+  const shape = { asked, ease, left, right, at: y.at };
+  const possible = stages.map(stage => stage.possible), sure = stages.map(stage => stage.sure);
+  // What is certain at the end is what counts. While answers are still ranges it is narrower than what is possible.
+  const limits = last.sure ?? last.possible;
+  const upper = limits && route.end?.highBreaks ? y.at(limits.high) : null;
+  const lower = limits && route.end?.lowBreaks ? y.at(limits.low) : null;
 
   const spoken = [
-    ...stages.map((stage, index) => `${index === 0 ? "Now" : `After ${UNKNOWN_SHORT[route.stops[index - 1]!.key]}`}: ${describe(stage)}`),
+    ...stages.map((stage, index) => `${index === 0 ? "Before asking" : `After ${UNKNOWN_SHORT[route.stops[index - 1]!.key]}`}: ${describe(stage)}`),
     outAt < 0 ? `Your best guess, ${percent(guess)}, fits all the way.` : `Your best guess, ${percent(guess)}, stops fitting ${outAt === 0 ? "before anything is asked" : `after ${UNKNOWN_SHORT[route.stops[outAt - 1]!.key]}`}.`
   ].join(" ");
 
   return (
     <div ref={ref} className="lab-channel">
-      <svg width={width} height={height} role="img" aria-label={`Turnout this plan can take. ${spoken}`}>
+      <svg width={width} height={height} role="img" aria-label={`${UNKNOWN_LABELS.uptake} at which the plan holds. ${spoken}`}>
+        <text className="lab-axis-title" x={0} y={12}>{UNKNOWN_LABELS.uptake}</text>
         {ticks({ low: 0, high: most }, narrow ? 4 : 5).map(value => (
           <g key={value}>
             <line className="lab-grid" x1={left} x2={right} y1={y.at(value)} y2={y.at(value)} />
             <text className="lab-tick" x={left - 8} y={y.at(value) + 4} textAnchor="end">{percent(value)}</text>
           </g>
         ))}
-        <path className="lab-channel-possible" d={band(stages.map(stage => stage.possible), xs, y.at)} />
-        <path className="lab-channel-sure" d={band(stages.map(stage => stage.sure), xs, y.at)} />
-        {(["low", "high"] as const).map(end => <path key={end} className="lab-channel-edge" d={edge(stages.map(stage => stage.possible), xs, y.at, end)} />)}
+        <defs><Hatch id={`${id}h`} className="lab-hatch-possible" /></defs>
+        <path className="lab-channel-possible" d={band(possible, shape)} />
+        <path d={band(possible, shape)} fill={`url(#${id}h)`} />
+        <path className="lab-channel-sure" d={band(sure, shape)} />
+        {(["low", "high"] as const).map(end => <path key={end} className="lab-channel-edge" d={edge(possible, shape, end)} />)}
 
-        {xs.map((x, index) => <line key={x} className={index <= answered ? "lab-channel-stage is-past" : "lab-channel-stage"} x1={x} x2={x} y1={top} y2={bottom} />)}
-        {stageLabels && route.stops.map((stop, index) => (
-          <text key={stop.key} className="lab-channel-question" x={xs[index]! + gap / 2} y={top - 16} textAnchor="middle">
-            {narrow ? index + 1 : `${index + 1}. ${UNKNOWN_SHORT[stop.key]}`}
-          </text>
+        {route.stops.map((stop, index) => (
+          <g key={stop.key}>
+            <line className={stop.answered ? "lab-channel-stage is-past" : "lab-channel-stage"} x1={asked[index]} x2={asked[index]} y1={top - 8} y2={bottom} />
+            <text className="lab-channel-question" x={asked[index]} y={top - 16} textAnchor="middle">{narrow ? index + 1 : `${index + 1}. ${UNKNOWN_SHORT[stop.key]}`}</text>
+          </g>
         ))}
-
-        {stageLabels && <>
-          <text className="lab-axis-title" x={left} y={bottom + 24} textAnchor="start">Today</text>
-          <text className="lab-axis-title" x={right} y={bottom + 24} textAnchor="end">Start</text>
-        </>}
+        <text className="lab-tick" x={left} y={bottom + 22}>{narrow ? "Before asking" : "Before asking anything"}</text>
+        <text className="lab-tick" x={right} y={bottom + 22} textAnchor="end">{narrow ? "All answered" : "Once all are answered"}</text>
 
         <line className="lab-channel-spread" x1={left} x2={left} y1={y.at(turnout.low)} y2={y.at(Math.min(most, turnout.high))} />
         <line className="lab-channel-guess" x1={left} x2={lineEnd} y1={guessY} y2={guessY} />
-        {xs.map((x, index) => (outAt >= 0 && index >= outAt ? null : <circle key={x} className={index <= answered && answered > 0 ? "lab-channel-stop is-past" : "lab-channel-stop"} cx={x} cy={guessY} r={index === 0 ? 6 : 5} />))}
+        <circle className="lab-channel-stop" cx={left} cy={guessY} r={6} />
+        {route.stops.map((stop, index) => (outAt >= 0 && index >= outAt - 1 ? null : <circle key={stop.key} className={stop.answered ? "lab-channel-stop is-past" : "lab-channel-stop"} cx={asked[index]} cy={guessY} r={5} />))}
         {outAt >= 0 && <path className="lab-channel-out" d={`M${lineEnd - 7} ${guessY - 7}l14 14m0 -14l-14 14`} />}
 
-        {last.possible && <>
-          <text className="lab-channel-limit" x={right + 8} y={y.at(last.possible.high) + 4}>{percent(last.possible.high)}</text>
-          {last.possible.low > 0 && <text className="lab-channel-limit" x={right + 8} y={y.at(last.possible.low) + 4}>{percent(last.possible.low)}</text>}
+        {upper !== null && limits && <>
+          <text className="lab-channel-limit" x={right + 8} y={upper + 4}>{percentDown(limits.high)}</text>
+          {upper - top > 24 && <text className="lab-channel-reason" x={right - 6} y={upper - 9} textAnchor="end">{BREAK_REASONS[route.end!.highBreaks!]}</text>}
         </>}
+        {lower !== null && limits && <>
+          <text className="lab-channel-limit" x={right + 8} y={lower + 4}>{percentUp(limits.low)}</text>
+          {bottom - lower > 22 && <text className="lab-channel-reason" x={right - 6} y={lower + 18} textAnchor="end">{BREAK_REASONS[route.end!.lowBreaks!]}</text>}
+        </>}
+        {!last.possible && <text className="lab-channel-reason" x={right - 6} y={(top + bottom) / 2} textAnchor="end">{narrow ? "Never holds" : "The plan breaks at every turnout"}</text>}
       </svg>
     </div>
   );
 }
 
 function describe(stage: Channel): string {
-  if (!stage.possible) return "no turnout keeps the promise.";
-  const could = `${percent(stage.possible.low)} to ${percent(stage.possible.high)} could work`;
-  if (!stage.sure) return `${could}, none for certain.`;
+  if (!stage.possible) return "the plan breaks at every turnout.";
+  const could = `it could hold at ${percentUp(stage.possible.low)} to ${percentDown(stage.possible.high)}`;
+  if (!stage.sure) return `${could}, at none for certain.`;
   return Math.abs(stage.sure.low - stage.possible.low) + Math.abs(stage.sure.high - stage.possible.high) < 1e-3
-    ? `${percent(stage.sure.low)} to ${percent(stage.sure.high)} works.`
-    : `${could}, ${percent(stage.sure.low)} to ${percent(stage.sure.high)} for certain.`;
+    ? `it holds at ${percentUp(stage.sure.low)} to ${percentDown(stage.sure.high)}.`
+    : `${could}, and holds for certain at ${percentUp(stage.sure.low)} to ${percentDown(stage.sure.high)}.`;
 }
 
 type Bands = readonly (Range | null)[];
+interface Shape { readonly asked: readonly number[]; readonly ease: number; readonly left: number; readonly right: number; readonly at: (value: number) => number }
 
-/** One smooth band. Where it opens or closes, it tapers to a point halfway between the two stages. */
-function band(bands: Bands, xs: readonly number[], at: (value: number) => number): string {
+/** The level stretch belonging to one stage: from just after the question before it to just before the next. */
+const from = (index: number, { asked, ease, left }: Shape) => (index === 0 ? left : asked[index - 1]! + ease);
+const until = (index: number, { asked, ease, right }: Shape) => (index === asked.length ? right : asked[index]! - ease);
+
+/** One band per unbroken run of stages. It opens and closes at the question that opens or closes it. */
+function band(bands: Bands, shape: Shape): string {
   const shapes: string[] = [];
-  for (let index = 0; index < bands.length; index++) {
-    const here = bands[index];
-    if (!here || (index > 0 && bands[index - 1])) continue;
-    let end = index;
-    while (bands[end + 1]) end += 1;
-    const run = xs.slice(index, end + 1).map((x, offset) => ({ x, band: bands[index + offset]! }));
-    const first = run[0]!, final = run.at(-1)!;
-    if (index > 0) run.unshift({ x: (xs[index - 1]! + first.x) / 2, band: pinch(first.band) });
-    if (end < bands.length - 1) run.push({ x: (final.x + xs[end + 1]!) / 2, band: pinch(final.band) });
-    shapes.push(`${curve(run.map(point => [point.x, at(point.band.high)]), "M")}${curve([...run].reverse().map(point => [point.x, at(point.band.low)]), "L")}Z`);
+  for (let first = 0; first < bands.length; first++) {
+    if (!bands[first] || (first > 0 && bands[first - 1])) continue;
+    let final = first;
+    while (bands[final + 1]) final += 1;
+    const line = (end: "low" | "high") => {
+      const points: [number, number][] = [];
+      if (first > 0) points.push([until(first - 1, shape), shape.at(middle(bands[first]!))]);
+      for (let index = first; index <= final; index++) for (const x of [from(index, shape), until(index, shape)]) points.push([x, shape.at(bands[index]![end])]);
+      if (final < bands.length - 1) points.push([from(final + 1, shape), shape.at(middle(bands[final]!))]);
+      return points;
+    };
+    shapes.push(`${curve(line("high"), "M")}${curve(line("low").reverse(), "L")}Z`);
   }
   return shapes.join("");
 }
 
-function edge(bands: Bands, xs: readonly number[], at: (value: number) => number, end: "low" | "high"): string {
-  const run = bands.flatMap((item, index) => (item ? [[xs[index]!, at(item[end])] as [number, number]] : []));
-  return curve(run, "M");
+function edge(bands: Bands, shape: Shape, end: "low" | "high"): string {
+  let path = "";
+  bands.forEach((item, index) => {
+    if (!item) return;
+    const points: [number, number][] = [[from(index, shape), shape.at(item[end])], [until(index, shape), shape.at(item[end])]];
+    const before = index > 0 ? bands[index - 1] : null;
+    path += curve(before ? [[until(index - 1, shape), shape.at(before[end])], ...points] : points, "M");
+  });
+  return path;
 }
 
-const pinch = (range: Range): Range => { const middle = (range.low + range.high) / 2; return { low: middle, high: middle }; };
+const middle = (range: Range) => (range.low + range.high) / 2;
 
 function curve(points: readonly (readonly [number, number])[], start: "M" | "L"): string {
   return points.map(([x, y], index) => {
     if (index === 0) return `${start}${x} ${y}`;
     const [px, py] = points[index - 1]!;
-    const middle = Math.round(((px + x) / 2) * 10) / 10;
-    return `C${middle} ${py} ${middle} ${y} ${x} ${y}`;
+    if (py === y) return `L${x} ${y}`;
+    const half = Math.round(((px + x) / 2) * 10) / 10;
+    return `C${half} ${py} ${half} ${y} ${x} ${y}`;
   }).join("");
 }

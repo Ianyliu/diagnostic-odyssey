@@ -4,7 +4,8 @@ import { labStore } from "../labStore";
 import type { PlanPromise } from "../model/plan";
 import type { Lab } from "../useLab";
 
-export type NumberKind = "chosen" | "assumed" | "promised";
+/** Two kinds only: what the planner decides, and what the planner guesses. */
+export type NumberKind = "chosen" | "assumed";
 
 interface InlineNumberProps {
   readonly label: string;
@@ -72,15 +73,15 @@ export function InlineNumber({ label, kind, value, min, max, step, prefix = "", 
   );
 }
 
-/** The plan and what it has to do, as sentences whose numbers can be typed over. */
+/** The plan, and the terms it has to meet, as sentences whose numbers can be typed over. */
 export function PlanSentence({ lab }: { lab: Lab }) {
   const { plan, world, promise } = lab;
   const promised = (part: keyof PlanPromise, value: number) => labStore.set({ promise: { ...labStore.get().promise, [part]: value } });
   const parts = [
-    promise.minPeople !== null && <>serve at least <InlineNumber key="p" kind="promised" label="Serve at least, people" value={promise.minPeople} min={0} max={1e8} step={50} onCommit={value => promised("minPeople", value)} /> people</>,
-    promise.maxLeft !== null && <>leave no more than <InlineNumber key="l" kind="promised" label="Leave without a place, percent" suffix="%" value={promise.maxLeft * 100} min={0} max={100} step={1} onCommit={value => promised("maxLeft", value / 100)} /> without a place</>,
-    promise.maxCostPerPerson !== null && <>cost no more than <InlineNumber key="c" kind="promised" label="Cost per person served" prefix="$" value={promise.maxCostPerPerson} min={0} max={1e9} step={10} onCommit={value => promised("maxCostPerPerson", value)} /> for each person served</>,
-    promise.maxBudget !== null && <>cost no more than <InlineNumber key="b" kind="promised" label="Total cost" prefix="$" value={promise.maxBudget} min={0} max={1e12} step={50_000} onCommit={value => promised("maxBudget", value)} /> in all</>
+    promise.minPeople !== null && <>serve at least <InlineNumber key="p" kind="chosen" label="Serve at least, people" value={promise.minPeople} min={0} max={1e8} step={50} onCommit={value => promised("minPeople", value)} /> people</>,
+    promise.maxLeft !== null && <>leave no more than <InlineNumber key="l" kind="chosen" label="Leave without a place, percent" suffix="%" value={promise.maxLeft * 100} min={0} max={100} step={1} onCommit={value => promised("maxLeft", value / 100)} /> without a place</>,
+    promise.maxCostPerPerson !== null && <>cost no more than <InlineNumber key="c" kind="chosen" label="Cost per person served" prefix="$" value={promise.maxCostPerPerson} min={0} max={1e9} step={10} onCommit={value => promised("maxCostPerPerson", value)} /> for each person served</>,
+    promise.maxBudget !== null && <>cost no more than <InlineNumber key="b" kind="chosen" label="Total cost" prefix="$" value={promise.maxBudget} min={0} max={1e12} step={50_000} onCommit={value => promised("maxBudget", value)} /> in all</>
   ].filter(part => part !== false);
   return (
     <div className="lab-sentence">
@@ -93,8 +94,8 @@ export function PlanSentence({ lab }: { lab: Lab }) {
         <InlineNumber kind="assumed" label="People eligible" value={world.eligible} min={0} max={1e8} step={500} onCommit={value => editPlan(lab, { world: { eligible: value } })} /> eligible people to come forward.
       </p>
       {parts.length > 0 && (
-        <p>
-          It has to {parts.map((part, index) => <span key={index}>{index === 0 ? "" : index === parts.length - 1 ? " and " : ", "}{part}</span>)}.
+        <p className="lab-terms-line">
+          To hold, it has to {parts.map((part, index) => <span key={index}>{index === 0 ? "" : index === parts.length - 1 ? " and " : ", "}{part}</span>)}.
         </p>
       )}
     </div>
