@@ -1,33 +1,45 @@
 import type { Scenario } from "@diagnostic-odyssey/contracts";
-import { labInputs, labStore, scenarioKey, type Answer, type LabInputs, type LabState, type PlanChoices } from "./labStore.ts";
+import { labInputs, labStore, scenarioKey, type Answer, type ExampleKey, type LabInputs, type LabState, type PlanChoices } from "./labStore.ts";
 import { measureDoubt } from "./model/firstQuestion.ts";
-import { ratePerPlace, withPlaces, type Range, type UnknownKey, type World } from "./model/plan.ts";
+import { coreShare, splitRunningCost, withPlaces, type Range, type UnknownKey, type World } from "./model/plan.ts";
 
 /** Every way the analyst can change the lab's plan. Kept apart from the pages so each rule can be tested. */
 
 export type Editable = LabInputs & { readonly state: LabState; readonly scenario: Scenario };
 
-const choicesOf = ({ places, fixedCost, costPerPerson, months, grows, rate }: PlanChoices): PlanChoices =>
-  ({ places, fixedCost, costPerPerson, months, grows, rate });
+const choicesOf = ({ places, fixedCost, costPerPerson, months, core, rate }: PlanChoices): PlanChoices =>
+  ({ places, fixedCost, costPerPerson, months, core, rate });
 
 /** Every edit pins the whole plan, together with the scenario it started from. */
 export function editPlan(lab: Editable, patch: { readonly plan?: Partial<PlanChoices>; readonly world?: Partial<World> }): void {
-  const plan = { ...choicesOf(lab.plan), ...patch.plan };
+  const typed = { ...choicesOf(lab.plan), ...patch.plan };
   const world = { ...lab.world, ...patch.world };
-  // Setting the running cost, or tying it to places again, fixes the cost per place from here on.
-  const rate = patch.plan?.rate === undefined && (patch.plan?.fixedCost !== undefined || patch.plan?.grows) && plan.places > 0
-    ? ratePerPlace(plan.fixedCost, plan.places) : plan.rate;
+  // A running cost typed by hand keeps the split between its fixed part and its part per place.
+  const plan = patch.plan?.fixedCost !== undefined && patch.plan.core === undefined
+    ? { ...typed, ...splitRunningCost(typed.fixedCost, typed.places, coreShare(lab.plan)) } : typed;
   // An answer covers its best guess too, and a cost was reported against the planned cost of the time.
   const stands = (key: UnknownKey) => world[key] === lab.world[key] && (key !== "unitCost" || plan.costPerPerson === lab.plan.costPerPerson);
   labStore.set({
-    edit: { plan: { ...plan, rate }, world, base: lab.state.edit?.base ?? scenarioKey(lab.scenario) },
+    edit: { plan, world, base: lab.state.edit?.base ?? scenarioKey(lab.scenario) },
     answers: lab.state.answers.filter(answer => stands(answer.key))
   });
 }
 
-/** Changing the number of places carries the running cost with it when the plan says it moves. */
+/** Changing the number of places changes the part of running cost that comes with them. */
 export function choosePlaces(lab: Editable, places: number): void {
-  editPlan(lab, { plan: { places, fixedCost: withPlaces(lab.plan, places).fixedCost, rate: lab.plan.rate } });
+  const { fixedCost, core, rate } = withPlaces(lab.plan, places);
+  editPlan(lab, { plan: { places, fixedCost, core, rate } });
+}
+
+/** How much of the running cost is the same at any size. Saying so makes it the analyst's own number. */
+export function setCoreShare(lab: Editable, share: number): void {
+  editPlan(lab, { plan: splitRunningCost(lab.plan.fixedCost, lab.plan.places, share) });
+  keepExample("running");
+}
+
+export function keepExample(key: ExampleKey): void {
+  const { kept } = labStore.get();
+  if (!kept.includes(key)) labStore.set({ kept: [...kept, key] });
 }
 
 /** A range changed by hand is a guess again, whatever answer it came from. */

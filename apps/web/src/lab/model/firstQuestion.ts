@@ -68,6 +68,8 @@ export interface QuestionSet { readonly keys: readonly UnknownKey[]; readonly wr
 
 export interface Doubt {
   readonly tested: number;
+  /** Combinations in which nothing keeps the promise. */
+  readonly none: number;
   /** Combinations in which the best single choice made today would be the wrong one. */
   readonly wrongNow: number;
   /** The choice that is right most often if nothing more is known; null means not going ahead. */
@@ -138,6 +140,7 @@ export function measureDoubt(
   const wrongOf = (keys: readonly UnknownKey[]) => sets.find(set => set.keys.length === keys.length && keys.every(key => set.keys.includes(key)))!.wrong;
   return {
     tested,
+    none: totals[0]!,
     wrongNow: tested - Math.max(...totals),
     leading: leading === 0 ? null : ids[leading - 1]!,
     best: [1, 2, 3, 4].map(size => sets.filter(set => set.keys.length === size).reduce((a, b) => (b.wrong < a.wrong ? b : a))),

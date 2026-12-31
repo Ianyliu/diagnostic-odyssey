@@ -2,9 +2,9 @@ import { useMemo, useState } from "react";
 import { answerLimits, rangeProblem, rangeText } from "../answers";
 import { LabPage } from "../components/LabFrame";
 import { LimitsMap } from "../components/LimitsMap";
-import { BREAK_REASONS, UNKNOWN_LABELS, count, lowerFirst, unknownValue } from "../format";
+import { BREAK_REASONS, UNKNOWN_LABELS, count, lowerFirst, percent, unknownValue } from "../format";
 import { placesCovering } from "../model/limits";
-import { UNKNOWN_KEYS, type UnknownKey } from "../model/plan";
+import { UNKNOWN_KEYS, coreShare, type UnknownKey } from "../model/plan";
 import type { Lab } from "../useLab";
 
 const VERDICTS = {
@@ -24,7 +24,7 @@ export function LimitsPage({ lab }: { lab: Lab }) {
       id="limits" lab={lab} answer={current.sentence}
       limits={<>
         <p>The open area is every combination of places and {lowerFirst(UNKNOWN_LABELS[key])} that keeps the promise, with the other unknowns at your best guess. Moving those moves the area.</p>
-        <p>Your range is a guess, so how much of it is covered is not a chance of success.{plan.grows ? " Running cost moves in step with places; you can turn that off in the plan." : " Running cost stays the same however many places you add; you can change that in the plan."}</p>
+        <p>Your range is a guess, so how much of it is covered is not a chance of success. When places change, {percent(coreShare(plan))} of the running cost stays the same and the rest moves with them; you can change that in the plan.</p>
       </>}
     >
       <fieldset className="lab-choice">

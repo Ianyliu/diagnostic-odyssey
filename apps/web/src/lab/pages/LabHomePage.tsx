@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { LAB_CONCEPTS } from "../../data/labConcepts";
-import { answerLimits, answerSentence } from "../answers";
+import { answerFirstQuestion, answerLimits, answerSentence, spreadSentence } from "../answers";
 import { Examples, PlanLine, PlanSource } from "../components/LabFrame";
 import { LabInputsEditor } from "../components/LabInputsEditor";
 import { LimitsMap } from "../components/LimitsMap";
@@ -15,6 +15,7 @@ export function LabHomePage({ lab }: { lab: Lab }) {
   const settled = useDeferredValue(lab);
   const limits = useMemo(() => answerLimits(lab, "uptake"), [lab]);
   const answers = useMemo(() => LAB_CONCEPTS.slice(1).map(concept => ({ concept, answer: answerSentence(concept.id, settled, settled.state) })), [settled]);
+  const spread = useMemo(() => spreadSentence(settled, answerFirstQuestion(settled, settled.state).doubt), [settled]);
   const [first] = LAB_CONCEPTS;
   return (
     <section className="page page-stack lab-page is-home">
@@ -29,6 +30,7 @@ export function LabHomePage({ lab }: { lab: Lab }) {
             <h2 id="lab-home-limits"><Link to={first!.to}>{first!.question}</Link></h2>
             <p className="lab-answer" aria-live="polite">{limits.sentence}</p>
             <LimitsMap lab={lab} unknown="uptake" axis={limits.axis} compact />
+            <p className="lab-lead">{spread}</p>
           </section>
           <ol className="lab-questions">
             {answers.map(({ concept, answer }) => (

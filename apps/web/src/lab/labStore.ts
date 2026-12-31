@@ -5,12 +5,13 @@ import type { AcceptedRisk, Attack, GameState, ReplyKind } from "./model/challen
 import type { ChoiceRule, LabOption } from "./model/firstQuestion.ts";
 import { DEFAULT_LEARNING, type LearningDesign } from "./model/learning.ts";
 import {
+  DEFAULT_CORE_SHARE,
   DEFAULT_PROMISE,
   UNKNOWN_KEYS,
   defaultRange,
   labInputProblem,
   planFromScenario,
-  ratePerPlace,
+  splitRunningCost,
   rangeAround,
   worldFromScenario,
   type LabPlan,
@@ -38,6 +39,8 @@ export interface ChallengeRound {
   /** Cost per person and best guesses when the round was played, so its wording never changes later. */
   readonly unit: number;
   readonly best: World;
+  /** Running cost after the reply. */
+  readonly running: number;
 }
 
 export interface Game {
@@ -93,13 +96,15 @@ export interface LabEdit {
   readonly base: string;
 }
 
+export type ExampleKey = UnknownKey | "promise" | "running";
+
 export interface LabState {
   /** Null means the lab follows the scenario applied in Strategy Lab. */
   readonly edit: LabEdit | null;
   readonly ranges: Partial<Readonly<Record<UnknownKey, Range>>>;
   readonly promise: PlanPromise;
-  /** True once the analyst has said the example ranges and promise are theirs. */
-  readonly confirmed: boolean;
+  /** Example numbers the analyst has looked at and chosen to keep, one by one. */
+  readonly kept: readonly ExampleKey[];
   readonly answers: readonly Answer[];
   /** Null until the analyst chooses to compare options and says how to choose between them. */
   readonly rule: ChoiceRule | null;
@@ -121,7 +126,7 @@ const preset = (id: string): LabOption => {
   const { values } = found;
   return {
     id, name: found.label, places: values.capacity, fixedCost: values.fixed_cost, costPerPerson: values.per_participant_cost,
-    months: values.horizon_months, grows: true, rate: ratePerPlace(values.fixed_cost, values.capacity), timing: null
+    months: values.horizon_months, ...splitRunningCost(values.fixed_cost, values.capacity, DEFAULT_CORE_SHARE), timing: null
   };
 };
 
@@ -137,7 +142,7 @@ export function defaultAlternatives(): LabOption[] {
 
 export function initialLabState(): LabState {
   return {
-    edit: null, ranges: {}, promise: DEFAULT_PROMISE, confirmed: false, answers: [], rule: null, alternatives: defaultAlternatives(),
+    edit: null, ranges: {}, promise: DEFAULT_PROMISE, kept: [], answers: [], rule: null, alternatives: defaultAlternatives(),
     arrivals: "even", staffing: "even", drawn: null, learning: DEFAULT_LEARNING, learningPeople: null,
     game: null, agreed: null, decision: null
   };
@@ -174,7 +179,7 @@ export interface LabInputs {
   /** True when the applied scenario was changed after the lab's plan was edited. */
   readonly moved: boolean;
   /** Which numbers are still the lab's examples rather than the analyst's own. */
-  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[]; readonly learning: boolean };
+  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[]; readonly running: boolean; readonly learning: boolean };
   /** True while the months drawn by hand fit the plan's length and are in use. */
   readonly byHand: boolean;
   readonly problem: string | null;
@@ -200,16 +205,16 @@ export function labInputs(current: LabState, scenario: Scenario): LabInputs {
     option.places === plan.places && option.fixedCost === plan.fixedCost && option.costPerPerson === plan.costPerPerson;
   // Alternatives run for as long as the plan and open the same way, so only their size and cost differ.
   const alternatives = current.rule === null ? [] : current.alternatives.filter(option => !sameAsPlan(option))
-    .map(option => ({ ...option, months: plan.months, grows: plan.grows, timing }));
+    .map(option => ({ ...option, months: plan.months, timing }));
   return {
     plan, world, ranges, promise: current.promise,
     options: [{ ...plan, id: "yours" }, ...alternatives],
     differs: scenarioKey(scenarioFromLab(scenario, { plan, world })) !== scenarioKey(scenario),
     moved: edit !== null && edit.base !== scenarioKey(scenario),
     examples: {
-      promise: !current.confirmed && current.promise === DEFAULT_PROMISE,
-      ranges: current.confirmed ? [] : UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined),
-      // Confirming the plan says nothing about how it would be measured.
+      promise: current.promise === DEFAULT_PROMISE && !current.kept.includes("promise"),
+      ranges: UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined && !current.kept.includes(key)),
+      running: !current.kept.includes("running"),
       learning: current.learning === DEFAULT_LEARNING
     },
     byHand: drawn !== null,
@@ -240,7 +245,7 @@ export function scenarioFromLab(scenario: Scenario, { plan, world }: Pick<LabInp
 export function inputSignature(inputs: Pick<LabInputs, "plan" | "world" | "ranges" | "promise">): string {
   const { plan, world, ranges, promise } = inputs;
   return JSON.stringify([
-    plan.places, cents(plan.fixedCost), plan.costPerPerson, plan.months, plan.grows, plan.timing,
+    plan.places, cents(plan.fixedCost), plan.costPerPerson, plan.months, cents(plan.core), plan.timing,
     ...UNKNOWN_KEYS.map(key => [world[key], ranges[key].low, ranges[key].high]),
     promise.minPeople, promise.maxLeft, promise.maxCostPerPerson, promise.maxBudget
   ]);

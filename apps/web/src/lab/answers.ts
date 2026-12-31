@@ -1,5 +1,5 @@
 import type { LabConceptId } from "../data/labConcepts.ts";
-import { BREAK_REASONS, UNKNOWN_CLAUSES, count, joinWords, lowerFirst, plural, points, unknownValue } from "./format.ts";
+import { BREAK_REASONS, askFor, count, joinWords, lowerFirst, plural, points, unknownValue, upperFirst } from "./format.ts";
 import type { LabInputs, LabState } from "./labStore.ts";
 import { arrivalShares, openingShares, runCalendar, type CalendarResult } from "./model/calendar.ts";
 import { brokenAsPlanned, findAttack, type Attack } from "./model/challenge.ts";
@@ -7,7 +7,7 @@ import { corridor, type Corridor } from "./model/commitment.ts";
 import { measureDoubt, type Doubt } from "./model/firstQuestion.ts";
 import { detectable, type Detectable } from "./model/learning.ts";
 import { axisFor, holdInterval, verdictWithin, type HoldInterval, type Verdict } from "./model/limits.ts";
-import { UNKNOWN_KEYS, evaluate, type PromisePart, type Range, type UnknownKey } from "./model/plan.ts";
+import { UNKNOWN_KEYS, evaluate, keepsPromise, type PromisePart, type Range, type UnknownKey } from "./model/plan.ts";
 
 /**
  * One plain sentence per question, written from the same numbers the figures draw. Shared by the
@@ -49,6 +49,13 @@ export function rangeProblem(hold: HoldInterval | null, range: Range): "low" | "
 
 export interface QuestionAnswer { readonly sentence: string; readonly doubt: Doubt; readonly first: readonly UnknownKey[] }
 
+/** Says how much of the range fails beside whether the best guess works, so neither hides the other. */
+export function spreadSentence({ plan, world, promise }: LabInputs, doubt: Doubt, whose: "your" | "our" = "your"): string {
+  const works = keepsPromise(plan, world, promise);
+  const broken = outOfHundred(doubt.none, doubt.tested);
+  return `${upperFirst(whose)} best guess ${works ? "keeps" : "breaks"} the promise${works === (doubt.none * 2 < doubt.tested) ? ", and" : ", but"} it is broken in ${broken} of every 100 combinations inside ${whose} ranges. That is a count, not a chance.`;
+}
+
 /** Tested combinations as "n in 100", never rounded to 0 or 100 unless exact. */
 export function outOfHundred(part: number, whole: number): string {
   if (whole === 0 || part === 0) return "0";
@@ -71,7 +78,7 @@ export function answerFirstQuestion(inputs: LabInputs, state: LabState): Questio
   if (!worthwhile(single.wrong)) {
     const together = doubt.best.find(set => worthwhile(set.wrong))!;
     return {
-      sentence: `No single answer settles much. Find out ${joinWords(together.keys.map(key => UNKNOWN_CLAUSES[key]))}, together.`,
+      sentence: `No single answer settles much. ${upperFirst(askFor(together.keys, "and"))}, together.`,
       doubt, first: together.keys
     };
   }
@@ -80,8 +87,8 @@ export function answerFirstQuestion(inputs: LabInputs, state: LabState): Questio
   const first = [...single.keys, ...tied];
   return {
     sentence: tied.length > 0
-      ? `Find out ${joinWords(first.map(key => UNKNOWN_CLAUSES[key]), "or")}. Each does about as much to settle ${choice}.`
-      : `Find out ${UNKNOWN_CLAUSES[single.keys[0]!]}. No other single answer does more to settle ${choice}.`,
+      ? `${upperFirst(askFor(first, "or"))}. Each does about as much to settle ${choice}.`
+      : `${upperFirst(askFor(first, "or"))}. No other single answer does more to settle ${choice}.`,
     doubt, first
   };
 }

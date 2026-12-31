@@ -1,5 +1,6 @@
 import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNumberFormatting.ts";
 import type { Basis } from "./labStore.ts";
+import type { ArrivalPattern, StaffingPattern } from "./model/calendar.ts";
 import type { PlanPromise, PromisePart, UnknownKey } from "./model/plan.ts";
 
 export const count = (value: number): string => formatPlanningNumber(Math.round(value));
@@ -37,6 +38,22 @@ export const UNKNOWN_CLAUSES: Readonly<Record<UnknownKey, string>> = {
   eligible: "how many people are eligible",
   delivery: "how many places can be staffed",
   unitCost: "what each person will cost"
+};
+
+/** Turnout can be narrowed down before a pilot, but only running it settles it. The rest can be found out. */
+export function askFor(keys: readonly UnknownKey[], word: "and" | "or"): string {
+  const settle = keys.filter(key => key !== "uptake").map(key => UNKNOWN_CLAUSES[key]);
+  return joinWords([
+    ...(keys.includes("uptake") ? [`narrow down ${UNKNOWN_CLAUSES.uptake}`] : []),
+    ...(settle.length > 0 ? [`find out ${joinWords(settle, word)}`] : [])
+  ], word);
+}
+
+export const OPENING_LABELS: Readonly<Record<StaffingPattern, string>> = {
+  even: "All open from day one", "build-up": "Built up over four months", "late-opening": "Opened in month four"
+};
+export const ARRIVAL_LABELS: Readonly<Record<ArrivalPattern, string>> = {
+  even: "Evenly", "slow-start": "Slowly at first", "early-rush": "Mostly early"
 };
 
 /** Who could answer. These are roles to ask, not confirmed data sources. */

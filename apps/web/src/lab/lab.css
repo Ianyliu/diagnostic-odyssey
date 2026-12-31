@@ -20,6 +20,7 @@
 .lab-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; }
 .lab-page .lab-examples .text-button { min-height: 40px; }
 .lab-examples span { padding-left: 10px; border-left: 2px dashed var(--do-assumption-text); color: var(--do-text); font-size: 0.88rem; font-weight: 600; }
+.lab-examples .lab-quiet { padding-left: 0; border-left: 0; color: var(--do-text-muted); font-weight: 450; }
 .lab-quiet { margin: 0; color: var(--do-text-muted); font-size: 0.86rem; }
 
 /* --- Inputs, sorted by kind ------------------------------------------------------------------ */
@@ -40,9 +41,12 @@
 .lab-field-error { color: var(--do-error-text); font-size: 0.78rem; font-weight: 600; }
 .lab-field-fixed { display: flex; align-items: center; min-height: 44px; padding-left: 11px; font-size: 0.95rem; font-weight: 600; }
 .is-unknown .lab-field-input { border-style: dashed; border-color: var(--do-assumption-text); }
-.lab-check-field { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.86rem; }
-.lab-check-field input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--do-text); }
-.lab-check-field label { display: flex; align-items: center; min-height: 44px; }
+.lab-inputs .lab-select, .lab-split { grid-column: 1 / -1; }
+.lab-inputs .lab-select select { width: 100%; font-weight: 600; }
+.lab-inputs .is-unknown .lab-select select { border-style: dashed; border-color: var(--do-assumption-text); }
+.lab-split { display: grid; gap: 5px; }
+.lab-example { display: inline-flex; align-items: center; gap: 6px; color: var(--do-text-muted); font-size: 0.8rem; font-weight: 450; }
+.lab-page .lab-example .text-button, .atlas-drawer .lab-example .text-button { min-height: 44px; margin-block: -12px; padding: 0 6px; font-size: 0.8rem; }
 .lab-unknown { display: grid; gap: 6px; }
 .lab-unknown-name { font-size: 0.9rem; font-weight: 650; }
 .lab-unknown-name small { color: var(--do-text-muted); font-size: 0.8rem; font-weight: 450; }
@@ -218,6 +222,8 @@
 .lab-stair-track { fill: var(--do-border); }
 .lab-stair-fill { fill: var(--do-gap-border); }
 .lab-asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+.lab-asks h4 { margin: 0; font-size: 0.98rem; font-weight: 650; }
+.lab-section > h3 { color: var(--do-text-muted); font-weight: 600; }
 .lab-asks > li { display: grid; align-content: start; gap: 4px; padding-block: 16px 8px; border-top: 1px solid var(--do-border); }
 .lab-asks p { margin: 0; color: var(--do-text-muted); font-size: 0.92rem; line-height: 1.55; }
 .lab-answer-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 4px 0 12px; padding: 16px; border: 1px dashed var(--do-assumption-text); border-radius: var(--do-radius-control); }

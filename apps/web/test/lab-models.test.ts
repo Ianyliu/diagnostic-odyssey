@@ -11,7 +11,7 @@ import { DEFAULT_LEARNING, detectable } from "../src/lab/model/learning.ts";
 import { DOMAINS, axisFor, holdInterval, placesCovering, strictInterval, verdictWithin } from "../src/lab/model/limits.ts";
 import {
   BAD_END, DEFAULT_PROMISE, PROMISE_PARTS, UNKNOWN_KEYS, defaultRange, evaluate, holdsPart, keepsPromise,
-  labInputProblem, planFromScenario, ratePerPlace, withPlaces, withUnknown, worldFromScenario,
+  coreShare, labInputProblem, planFromScenario, splitRunningCost, withPlaces, withUnknown, worldFromScenario,
   type LabPlan, type PlanPromise, type Ranges, type UnknownKey, type World
 } from "../src/lab/model/plan.ts";
 
@@ -36,8 +36,8 @@ function randomCases(count: number, seed: number, timed = true) {
     const months = one([1, 3, 6, 12, 18]);
     const places = Math.round(between(0, 5000)), fixedCost = Math.round(between(0, 500_000));
     const casePlan: LabPlan = {
-      name: "case", places, fixedCost, rate: ratePerPlace(fixedCost, places), costPerPerson: Math.round(between(0, 600)), months,
-      grows: random() < 0.5, timing: timed ? planTiming(one(["even", "slow-start", "early-rush"]), one(["even", "build-up", "late-opening"]), null, months) : null
+      name: "case", places, fixedCost, ...splitRunningCost(fixedCost, places, one([0, 0.3, 0.5, 1])), costPerPerson: Math.round(between(0, 600)), months,
+      timing: timed ? planTiming(one(["even", "slow-start", "early-rush"]), one(["even", "build-up", "late-opening"]), null, months) : null
     };
     const caseWorld: World = { eligible: Math.round(between(1, 20_000)), uptake: between(0.01, 0.6), delivery: between(0.6, 1), unitCost: between(0.8, 1.2) };
     const maybe = (value: number) => (random() < 0.2 ? null : value);
@@ -149,13 +149,13 @@ test("the advice about places agrees with trying every number of places", () => 
     }
   }
   assert.deepEqual([...kinds].sort(), ["conflict", "covers", "hopeless"]);
-  // More places cost more: the low end caps them and the high end needs them.
+  // The low end caps the places and the high end needs them.
   const pinch = placesCovering(plan, world, DEFAULT_PROMISE, "uptake", { low: 0.1, high: 0.35 });
-  assert.deepEqual(pinch, { kind: "conflict", needs: { end: "high", breaks: "maxLeft", places: 3360 }, allows: { end: "low", breaks: "maxCostPerPerson", places: 2400 } });
+  assert.deepEqual(pinch, { kind: "conflict", needs: { end: "high", breaks: "maxLeft", places: 3360 }, allows: { end: "low", breaks: "maxCostPerPerson", places: 1800 } });
 });
 
 test("a small program that works is found even when people arrive slowly", () => {
-  const small: LabPlan = { ...plan, places: 100, fixedCost: 10_000, rate: 100, timing: planTiming("slow-start", "even", null, 12) };
+  const small: LabPlan = { ...plan, places: 100, fixedCost: 10_000, core: 0, rate: 100, timing: planTiming("slow-start", "even", null, 12) };
   const there: World = { eligible: 100, uptake: 1, delivery: 1, unitCost: 1 };
   const promise: PlanPromise = { minPeople: null, maxLeft: null, maxCostPerPerson: 420, maxBudget: null };
   const cover = placesCovering(small, there, promise, "uptake", { low: 1, high: 1 });
@@ -168,11 +168,19 @@ test("a promise met exactly is kept, although timed totals are fractional", () =
   assert.equal(keepsPromise(timed, { ...world, eligible: 2000, uptake: 0.25 }, { minPeople: 500, maxLeft: null, maxCostPerPerson: null, maxBudget: null }), true);
 });
 
-test("running cost follows places only when the plan says so", () => {
-  assert.equal(withPlaces(plan, 6000).fixedCost, plan.fixedCost * 2);
-  assert.equal(withPlaces({ ...plan, grows: false }, 6000).fixedCost, plan.fixedCost);
+test("part of running cost stays the same at any size and the rest comes with each place", () => {
+  assert.deepEqual([plan.core, plan.rate, coreShare(plan)], [150_000, 50, 0.5]);
+  assert.equal(withPlaces(plan, 6000).fixedCost, 450_000);
+  assert.equal(withPlaces(plan, 0).fixedCost, 150_000);
   assert.equal(withPlaces(withPlaces(plan, 0), 3000).fixedCost, plan.fixedCost, "passing through zero loses nothing");
-  assert.equal(withPlaces({ ...plan, places: 0, rate: 0 }, 100).fixedCost, plan.fixedCost, "no cost per place is known, so none is made up");
+  assert.equal(withPlaces({ ...plan, ...splitRunningCost(plan.fixedCost, plan.places, 1) }, 6000).fixedCost, plan.fixedCost);
+  assert.equal(withPlaces({ ...plan, ...splitRunningCost(plan.fixedCost, plan.places, 0) }, 6000).fixedCost, plan.fixedCost * 2);
+  assert.deepEqual(splitRunningCost(300_000, 0, 0.5), { core: 300_000, rate: 0 }, "with no places there is no cost per place to make up");
+});
+
+test("too small a program can cost too much per person, and so can too large a one", () => {
+  const cover = placesCovering(plan, world, { minPeople: null, maxLeft: null, maxCostPerPerson: 420, maxBudget: null }, "uptake", { low: 0.25, high: 0.25 });
+  assert.ok(cover.kind === "covers" && cover.low > 1000 && cover.high !== null && cover.high > 3000 && cover.high < 4500, JSON.stringify(cover));
 });
 
 test("with one option the choice is to go ahead or not; with more, only the analyst's rule decides", () => {

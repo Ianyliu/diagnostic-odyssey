@@ -22,9 +22,8 @@ export interface LabPlan {
   readonly fixedCost: number;
   readonly costPerPerson: number;
   readonly months: number;
-  /** Whether running cost moves in step when the lab considers more or fewer places. */
-  readonly grows: boolean;
-  /** Running cost per place, remembered so that passing through zero places does not lose it. */
+  /** The part of running cost that is the same at any size, and the part that comes with each place. */
+  readonly core: number;
   readonly rate: number;
   /** When places open and people arrive. Null compares yearly totals, exactly as Strategy Lab does. */
   readonly timing: Timing | null;
@@ -86,7 +85,15 @@ const DEFAULT_SPREAD: Readonly<Record<UnknownKey, readonly [number, number]>> = 
 const MAX_COUNT = 1e8;
 const MAX_MONEY = 1e12;
 
-export const ratePerPlace = (fixedCost: number, places: number): number => (places > 0 ? fixedCost / places : 0);
+/** An example, like the ranges: nothing in the application says how running cost splits. */
+export const DEFAULT_CORE_SHARE = 0.5;
+
+/** Split a running cost for a given number of places. With no places there is nothing to spread it over. */
+export function splitRunningCost(fixedCost: number, places: number, coreShare: number): { readonly core: number; readonly rate: number } {
+  return places > 0 ? { core: fixedCost * coreShare, rate: (fixedCost * (1 - coreShare)) / places } : { core: fixedCost, rate: 0 };
+}
+
+export const coreShare = ({ core, fixedCost }: Pick<LabPlan, "core" | "fixedCost">): number => (fixedCost > 0 ? core / fixedCost : DEFAULT_CORE_SHARE);
 
 export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPlan {
   return {
@@ -95,8 +102,7 @@ export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPla
     fixedCost: scenario.fixed_cost,
     costPerPerson: scenario.per_participant_cost,
     months: scenario.horizon_months,
-    grows: true,
-    rate: ratePerPlace(scenario.fixed_cost, scenario.capacity),
+    ...splitRunningCost(scenario.fixed_cost, scenario.capacity, DEFAULT_CORE_SHARE),
     timing: null
   };
 }
@@ -126,7 +132,7 @@ export function toScenario(plan: LabPlan, world: World): Scenario {
 
 /** The same plan with a different number of places, and the running cost that goes with it. */
 export function withPlaces(plan: LabPlan, places: number): LabPlan {
-  return { ...plan, places, fixedCost: plan.grows && plan.rate > 0 ? plan.rate * places : plan.fixedCost };
+  return { ...plan, places, fixedCost: plan.core + plan.rate * places };
 }
 
 export function evaluate(plan: LabPlan, world: World): Outcome {

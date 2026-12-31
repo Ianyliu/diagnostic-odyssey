@@ -8,11 +8,11 @@ import { PILOT_STRATEGY_PRESETS, createPlanningScenarioDefaults } from "../src/d
 import { loadReviewedMepsArtifact } from "../src/data/reviewedArtifact.ts";
 import { loadReviewedWvLocalContextArtifact } from "../src/data/reviewedLocalContext.ts";
 import { activeStageView, pageTitleForPath, stageViewsForPath, workspaceStageForPath } from "../src/data/workspaceNavigation.ts";
-import { answerCalendar, answerChallenge, answerCommitment, answerFirstQuestion, answerLearning, answerLimits, answerSentence, outOfHundred, rangeProblem } from "../src/lab/answers.ts";
+import { answerCalendar, answerChallenge, answerCommitment, answerFirstQuestion, answerLearning, answerLimits, answerSentence, outOfHundred, rangeProblem, spreadSentence } from "../src/lab/answers.ts";
 import { agreementFrom, newGame, playRound, rangesBefore, replyText, roundText, roundsKey } from "../src/lab/challengeGame.ts";
 import { COMMITMENT_STATEMENT, buildCommitment, commitmentJson, commitmentMarkdown } from "../src/lab/commitmentDocument.ts";
 import { knownFacts } from "../src/lab/evidence.ts";
-import { choosePlaces, editPlan, followScenario, placesFor, recordAnswer, setMonthlyPlaces, setRange, type Editable } from "../src/lab/labEdits.ts";
+import { choosePlaces, editPlan, followScenario, placesFor, recordAnswer, setCoreShare, setMonthlyPlaces, setRange, type Editable } from "../src/lab/labEdits.ts";
 import { initialLabState, inputSignature, labInputs, labStore, scenarioFromLab, scenarioKey, type LabState } from "../src/lab/labStore.ts";
 import { clearTheLine } from "../src/lab/model/calendar.ts";
 import { findAttack, repliesTo, type ReplyKind } from "../src/lab/model/challenge.ts";
@@ -28,11 +28,11 @@ const PRESETS = [scenario, ...PILOT_STRATEGY_PRESETS.map(preset => ({ ...scenari
 
 const edited = (state: LabState, patch: { places?: number; uptake?: number; fixedCost?: number }): LabState => {
   const { plan, world } = labInputs(state, scenario);
-  const { places, fixedCost, costPerPerson, months, grows, rate } = plan;
+  const { places, fixedCost, costPerPerson, months, core, rate } = plan;
   return {
     ...state,
     edit: {
-      plan: { places: patch.places ?? places, fixedCost: patch.fixedCost ?? fixedCost, costPerPerson, months, grows, rate },
+      plan: { places: patch.places ?? places, fixedCost: patch.fixedCost ?? fixedCost, costPerPerson, months, core, rate },
       world: { ...world, uptake: patch.uptake ?? world.uptake }, base: scenarioKey(scenario)
     }
   };
@@ -64,10 +64,11 @@ test("an edited plan stays whole when Strategy Lab changes underneath it, and sa
 
 test("examples are called examples until the analyst changes or confirms them", () => {
   const state = initialLabState();
-  assert.deepEqual(labInputs(state, scenario).examples, { promise: true, ranges: ["uptake", "eligible", "delivery", "unitCost"], learning: true });
+  assert.deepEqual(labInputs(state, scenario).examples, { promise: true, ranges: ["uptake", "eligible", "delivery", "unitCost"], running: true, learning: true });
   const partly = labInputs({ ...state, ranges: { uptake: { low: 0.1, high: 0.4 } }, promise: { ...state.promise, minPeople: 600 } }, scenario);
-  assert.deepEqual(partly.examples, { promise: false, ranges: ["eligible", "delivery", "unitCost"], learning: true });
-  assert.deepEqual(labInputs({ ...state, confirmed: true }, scenario).examples, { promise: false, ranges: [], learning: true }, "confirming the plan does not confirm how it would be measured");
+  assert.deepEqual(partly.examples, { promise: false, ranges: ["eligible", "delivery", "unitCost"], running: true, learning: true });
+  // Each example is kept on its own; there is no way to adopt them all at once.
+  assert.deepEqual(labInputs({ ...state, kept: ["promise", "eligible"] }, scenario).examples, { promise: false, ranges: ["uptake", "delivery", "unitCost"], running: true, learning: true });
   const paper = buildCommitment(labInputs(state, scenario), state, []);
   assert.ok(paper.unknown.every(line => /example range, not yet ours/.test(line)));
   assert.match(commitmentMarkdown(paper, NOW), /We promise to \(example values, not yet ours\)[\s\S]*What the pilot could show \(example measurement plan, not yet ours\)/);
@@ -127,6 +128,16 @@ test("counts of combinations never round to certainty, and near ties are all nam
   }
 });
 
+test("turnout is only ever narrowed down, and the spread is a count beside the best guess", () => {
+  const state = initialLabState();
+  for (const applied of PRESETS) {
+    const inputs = labInputs(state, applied);
+    const { sentence, doubt } = answerFirstQuestion(inputs, state);
+    assert.doesNotMatch(sentence, /find out how many will come forward/i);
+    assert.match(spreadSentence(inputs, doubt), /^Your best guess (?:keeps|breaks) the promise, (?:and|but) it is broken in \S+ of every 100 combinations inside your ranges\. That is a count, not a chance\.$/);
+  }
+});
+
 test("the learning answer describes the plan, names the comparison sites and does not call a miss chance", () => {
   const state: LabState = { ...initialLabState(), learningPeople: 40_000 };
   const inputs = labInputs(state, scenario);
@@ -155,7 +166,7 @@ test("keeping a challenge records what is still open, and never claims more than
   assert.ok(agreed.conditions.every(item => item.key !== "uptake"), "and never confirmed in advance");
   for (const round of game.rounds) {
     assert.match(roundText(round), /^(?:Too|Over)/);
-    assert.match(replyText({ ...round, grows: true }).detail, /^(?:Start only once you know|You can’t confirm this before you start)/);
+    assert.match(replyText(round).detail, /^(?:Start only once you know|You can’t confirm this before you start)/);
   }
   const after: LabState = { ...state, agreed, game };
   const paper = buildCommitment(labInputs(after, scenario), after, []);
@@ -236,7 +247,11 @@ test("typing a number of places, zero included, never corrupts the running cost"
   assert.deepEqual([live().plan.places, live().plan.fixedCost, live().differs], [3000, 300_000, false]);
   editPlan(live(), { plan: { fixedCost: 240_000 } });
   choosePlaces(live(), 6000);
-  assert.equal(live().plan.fixedCost, 480_000, "a running cost typed by hand sets the new cost per place");
+  assert.equal(live().plan.fixedCost, 360_000, "a running cost typed by hand keeps its split");
+  setCoreShare(live(), 1);
+  choosePlaces(live(), 100);
+  assert.equal(live().plan.fixedCost, 360_000);
+  assert.equal(live().examples.running, false, "saying how it splits makes it the analyst's own");
   labStore.reset();
 });
 
@@ -249,7 +264,7 @@ test("opening more places in any month makes a bigger program, at its cost", () 
   assert.equal(size, 3420);
   setMonthlyPlaces(live(), cleared);
   const after = live();
-  assert.deepEqual([after.plan.places, after.plan.fixedCost, after.byHand], [3420, 342_000, true]);
+  assert.deepEqual([after.plan.places, after.plan.fixedCost, after.byHand], [3420, 321_000, true]);
   assert.equal(answerCalendar(after).result.stillWaiting, 0);
   answerCalendar(after).places.forEach((value, index) => assert.ok(Math.abs(value - cleared[index]!) < 1e-6));
   // Opening fewer than planned in a month loses those places and saves nothing.

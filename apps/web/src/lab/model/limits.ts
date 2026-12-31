@@ -7,6 +7,7 @@ import {
   withPlaces,
   withUnknown,
   type LabPlan,
+  type Outcome,
   type PlanPromise,
   type PromisePart,
   type Range,
@@ -162,26 +163,41 @@ const MOST_PLACES = 1e8;
 
 /**
  * The numbers of places at which the promise holds across the whole range of one unknown. More places
- * help serve people and hurt the budget. They hurt the cost per person when running cost grows with
- * them and help it when it does not.
+ * help serve people and hurt the budget. Cost per person first falls, as the fixed part is shared, and
+ * then rises, as places go unused, so it can set both a least and a most.
  */
 export function placesCovering(plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, range: Range): PlacesCover {
   let needs: Pinch | null = null, allows: Pinch | null = null;
   for (const part of PROMISE_PARTS) for (const end of ["low", "high"] as const) {
+    if (promise[part] === null) continue;
     const there = withUnknown(world, key, range[end]);
-    const holds = (places: number) => holdsPart(part, evaluate(withPlaces(plan, places), there), promise);
-    const perPerson = part === "maxCostPerPerson" && plan.grows && plan.rate > 0;
-    const moreHurts = part === "maxBudget" || perPerson;
-    // Cost per person is lowest while every place is used, so look for a small program that works.
-    const fewest = perPerson && there.delivery > 0
-      ? [1, 2, 5, 10, 20, 50, 100].map(size => size / there.delivery).find(holds) ?? 1 / there.delivery : 1;
-    const [good, bad] = moreHurts ? [fewest, MOST_PLACES] : [MOST_PLACES, 0];
-    if (!holds(good)) return { kind: "hopeless", end, breaks: part };
-    if (holds(bad)) continue;
-    const edge = boundary(holds, bad, good);
-    if (moreHurts) { if (!allows || edge < allows.places) allows = { end, breaks: part, places: Math.floor(edge + 1e-6) }; }
-    else if (!needs || edge > needs.places) needs = { end, breaks: part, places: Math.ceil(edge - 1e-6) };
+    const at = (places: number) => evaluate(withPlaces(plan, places), there);
+    const holds = (places: number) => holdsPart(part, at(places), promise);
+    const smallest = there.delivery > 0 ? 1 / there.delivery : 1;
+    const best = part === "maxBudget" ? smallest : part === "maxCostPerPerson" ? cheapestSize(at, smallest) : MOST_PLACES;
+    if (!holds(best)) return { kind: "hopeless", end, breaks: part };
+    if (best > smallest && !holds(smallest)) {
+      const least = boundary(holds, smallest, best);
+      if (!needs || least > needs.places) needs = { end, breaks: part, places: Math.ceil(least - 1e-6) };
+    }
+    if (best < MOST_PLACES && !holds(MOST_PLACES)) {
+      const most = boundary(holds, MOST_PLACES, best);
+      if (!allows || most < allows.places) allows = { end, breaks: part, places: Math.floor(most + 1e-6) };
+    }
   }
   if (needs && allows && needs.places > allows.places) return { kind: "conflict", needs, allows };
   return { kind: "covers", low: needs?.places ?? 0, high: allows?.places ?? null };
+}
+
+/** The size with the lowest cost per person served: a coarse sweep over every scale, then a closer look. */
+function cheapestSize(at: (places: number) => Outcome, smallest: number): number {
+  const cost = (places: number) => { const outcome = at(places); return outcome.served > 0 ? outcome.cost / outcome.served : Infinity; };
+  let best = smallest;
+  for (let size = smallest; size <= MOST_PLACES; size *= 1.1) if (cost(size) < cost(best)) best = size;
+  let low = best / 1.1, high = best * 1.1;
+  for (let step = 0; step < 50; step++) {
+    const left = low + (high - low) / 3, right = high - (high - low) / 3;
+    if (cost(left) <= cost(right)) high = right; else low = left;
+  }
+  return cost((low + high) / 2) < cost(best) ? (low + high) / 2 : best;
 }

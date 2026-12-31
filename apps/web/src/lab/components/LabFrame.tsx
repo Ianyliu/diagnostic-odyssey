@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DetailDrawer } from "../../components/DetailDrawer";
 import { LAB_CONCEPTS, LAB_HOME, type LabConceptId } from "../../data/labConcepts";
-import { UNKNOWN_LABELS, count, joinWords, lowerFirst, money, percent, promiseSentence } from "../format";
+import { ARRIVAL_LABELS, OPENING_LABELS, UNKNOWN_LABELS, count, joinWords, lowerFirst, money, percent, promiseSentence } from "../format";
 import { followScenario } from "../labEdits";
 import { labStore, scenarioFromLab, scenarioKey } from "../labStore";
 import { evaluate } from "../model/plan";
@@ -18,8 +18,8 @@ export function PlanLine({ lab }: { lab: Lab }) {
     <div className="lab-plan-line">
       <div>
         <p>
-          <strong>{count(plan.places)} places</strong> over {count(plan.months)} months. {money(plan.fixedCost)} to run, plus {money(plan.costPerPerson)} per person.{" "}
-          <span className="lab-assumed">You expect {count(outcome.demand)} people: {percent(world.uptake)} of {count(world.eligible)}.</span>{" "}
+          <strong>{count(plan.places)} places</strong> over {count(plan.months)} months, {lab.byHand ? "opened as set by hand" : lowerFirst(OPENING_LABELS[lab.state.staffing])}. {money(plan.fixedCost)} to run, plus {money(plan.costPerPerson)} per person.{" "}
+          <span className="lab-assumed">You expect {count(outcome.demand)} people, {percent(world.uptake)} of {count(world.eligible)}, coming {lowerFirst(ARRIVAL_LABELS[lab.state.arrivals])}.</span>{" "}
           {examples.promise ? "The example promise is" : "You promise"} to {promiseSentence(promise)}.
         </p>
         <Examples lab={lab} />
@@ -36,16 +36,17 @@ export function PlanLine({ lab }: { lab: Lab }) {
 
 /** Example numbers never pass for the analyst's own until they say so. */
 export function Examples({ lab }: { lab: Lab }) {
-  const { promise, ranges } = lab.examples;
-  if (!promise && ranges.length === 0) return null;
+  const { promise, ranges, running } = lab.examples;
+  if (!promise && !running && ranges.length === 0) return null;
   const what = [
     ...(promise ? ["the promise"] : []),
-    ...(ranges.length === 4 ? ["the ranges"] : ranges.map(key => `the range for ${lowerFirst(UNKNOWN_LABELS[key])}`))
+    ...(ranges.length === 4 ? ["the ranges"] : ranges.map(key => `the range for ${lowerFirst(UNKNOWN_LABELS[key])}`)),
+    ...(running ? ["how running cost splits"] : [])
   ];
   return (
     <p className="lab-examples">
       <span>Still example numbers: {joinWords(what)}.</span>
-      <button type="button" className="text-button" onClick={() => labStore.set({ confirmed: true })}>Use them as ours</button>
+      <span className="lab-quiet">Change or keep each one in the plan.</span>
     </p>
   );
 }

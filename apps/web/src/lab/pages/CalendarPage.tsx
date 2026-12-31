@@ -3,14 +3,15 @@ import { WorkspaceDisclosure } from "../../components/WorkspaceDisclosure";
 import { answerCalendar, answerLimits, type CalendarAnswer } from "../answers";
 import { Handle, Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
-import { count, people, percent, plural } from "../format";
+import { ARRIVAL_LABELS, OPENING_LABELS, count, money, people, percent, plural } from "../format";
 import { placesFor, setMonthlyPlaces } from "../labEdits";
 import { labInputs, labStore } from "../labStore";
 import { clearTheLine, type ArrivalPattern, type StaffingPattern } from "../model/calendar";
+import { withPlaces } from "../model/plan";
 import type { Lab } from "../useLab";
 
-export const ARRIVALS: readonly [ArrivalPattern, string][] = [["even", "Evenly"], ["slow-start", "Slowly at first"], ["early-rush", "Mostly early"]];
-const STAFFING: readonly [StaffingPattern, string][] = [["even", "All open from day one"], ["build-up", "Built up over four months"], ["late-opening", "Opened in month four"]];
+const ARRIVALS = Object.entries(ARRIVAL_LABELS) as [ArrivalPattern, string][];
+const STAFFING = Object.entries(OPENING_LABELS) as [StaffingPattern, string][];
 
 export function ArrivalsChoice({ lab }: { lab: Lab }) {
   return (
@@ -80,7 +81,7 @@ export function CalendarPage({ lab }: { lab: Lab }) {
         <div className="lab-suggest">
           <p>
             <strong>{plural(Math.round(extra), "more place", "more places")} a month</strong> from month {from} would let everyone start before the end.
-            {cleared && placesFor(lab, cleared) > plan.places && ` That is a program of ${count(placesFor(lab, cleared))} places, not ${count(plan.places)}${plan.grows ? ", and running cost moves with it" : ""}.`}
+            {cleared && placesFor(lab, cleared) > plan.places && ` That is a program of ${count(placesFor(lab, cleared))} places, not ${count(plan.places)}, and running cost becomes ${money(withPlaces(plan, placesFor(lab, cleared)).fixedCost)}.`}
           </p>
           <button type="button" className="button secondary" onClick={() => setPlaces(cleared)}>Add them to the plan</button>
         </div>

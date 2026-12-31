@@ -30,10 +30,10 @@ export function ChallengePage({ lab }: { lab: Lab }) {
   const answerWith = (reply: Reply) => { if (attack) show(playRound(game, attack, reply)); };
   const keep = () => {
     const result = agreementFrom(game, attack);
-    const { places, fixedCost, costPerPerson } = game.state.plan;
+    const { places, fixedCost, costPerPerson, core, rate } = game.state.plan;
     // Leave an unchanged plan unpinned, so it keeps following Strategy Lab.
     if (places !== lab.plan.places || fixedCost !== lab.plan.fixedCost || costPerPerson !== lab.plan.costPerPerson) {
-      editPlan(lab, { plan: { places, fixedCost, costPerPerson } });
+      editPlan(lab, { plan: { places, fixedCost, costPerPerson, core, rate } });
     }
     labStore.set({ promise: game.state.promise, agreed: result.agreed, game: result.game });
     toHeading();
@@ -66,7 +66,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
               <h3>What do you do?</h3>
               <div className="lab-replies">
                 {repliesTo(game.state, attack).map(reply => {
-                  const text = replyText({ attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson, grows: game.state.plan.grows });
+                  const text = replyText({ attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson, running: reply.next.plan.fixedCost });
                   return (
                     <button key={reply.kind} type="button" className="lab-reply" onClick={() => answerWith(reply)}>
                       <strong>{text.title}</strong><span>{text.detail}</span>
@@ -100,7 +100,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
           <h2 id="challenge-log">What you decided</h2>
           <ol className="lab-log">
             {game.rounds.map((round, index) => {
-              const text = replyText({ ...round, grows: game.state.plan.grows });
+              const text = replyText(round);
               return <li key={index}><span>{roundText(round)}</span><strong>{text.title}.</strong> {text.detail}.</li>;
             })}
           </ol>

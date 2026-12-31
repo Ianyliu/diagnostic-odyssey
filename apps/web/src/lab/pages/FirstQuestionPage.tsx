@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { answerFirstQuestion, outOfHundred, rangeText } from "../answers";
+import { answerFirstQuestion, outOfHundred, rangeText, spreadSentence } from "../answers";
 import { Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { NumberField, unknownUnits } from "../components/LabInputsEditor";
@@ -8,14 +8,14 @@ import { BASIS_LABELS, UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS, count,
 import { recordAnswer } from "../labEdits";
 import { labStore, type Answer } from "../labStore";
 import { pickSegments, type ChoiceRule, type LabOption } from "../model/firstQuestion";
-import { UNKNOWN_KEYS, keepsPromise, type UnknownKey } from "../model/plan";
+import { UNKNOWN_KEYS, type UnknownKey } from "../model/plan";
 import { useLabHandoff, type Lab } from "../useLab";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 const SIZE_LABELS = ["Best one to ask", "Best two", "Best three", "All four"];
 
 export function FirstQuestionPage({ lab }: { lab: Lab }) {
-  const { state, options, plan } = lab;
+  const { state, options } = lab;
   const { sentence, doubt } = useMemo(() => answerFirstQuestion(lab, lab.state), [lab]);
   const comparing = state.rule !== null;
   const leading = doubt.leading === null ? null : options.find(option => option.id === doubt.leading)?.name ?? null;
@@ -36,7 +36,7 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
         <p className="lab-lead">
           {comparing
             ? leading === null ? <>“None of them works” comes out more often than any single option. So today’s choice would be <strong>none of them</strong>.</> : <>The option picked more often than any other is <strong>{leading}</strong>. So that would be today’s choice.</>
-            : <>If every combination counted equally, today’s choice would be <strong>{leading === null ? "not to go ahead" : "to go ahead"}</strong>, because the promise is {leading === null ? "broken" : "kept"} in more of them. At your best guess it is {keepsPromise(plan, lab.world, lab.promise) ? "kept" : "broken"}.</>}
+            : <>{spreadSentence(lab, doubt)} If each counted equally, the better bet today would be <strong>{leading === null ? "not to go ahead" : "to go ahead"}</strong>.</>}
           {" "}The bars show how many of every 100 combinations would make that the wrong choice.
         </p>
         <ol className="lab-stairs">
@@ -49,10 +49,15 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
 
       <section className="lab-section" aria-labelledby="fq-questions">
         <h2 id="fq-questions">The questions</h2>
+        <h3>You can settle these before you start</h3>
         <ul className="lab-asks">
-          {[...UNKNOWN_KEYS].sort((a, b) => doubt.alone[a] - doubt.alone[b]).map(key => (
+          {UNKNOWN_KEYS.filter(key => key !== "uptake").sort((a, b) => doubt.alone[a] - doubt.alone[b]).map(key => (
             <Ask key={key} lab={lab} unknown={key} idle={doubt.wrongNow > 0 && doubt.idle.includes(key)} />
           ))}
+        </ul>
+        <h3>You can only narrow this one down</h3>
+        <ul className="lab-asks">
+          <Ask lab={lab} unknown="uptake" idle={doubt.wrongNow > 0 && doubt.idle.includes("uptake")} />
         </ul>
         {state.answers.length > 0 && (
           <div className="lab-changes">
@@ -99,10 +104,11 @@ function Ask({ lab, unknown, idle }: { lab: Lab; unknown: UnknownKey; idle: bool
   const answered = [...lab.state.answers].reverse().find(answer => answer.key === unknown);
   return (
     <li>
-      <h3>{UNKNOWN_QUESTIONS[unknown]}</h3>
+      <h4>{UNKNOWN_QUESTIONS[unknown]}</h4>
       <p>
         <span className="lab-assumed">{rangeText(unknown, lab.ranges[unknown], lab.plan.costPerPerson)}</span>, {lab.examples.ranges.includes(unknown) ? "an example range" : answered ? `from ${BASIS_LABELS[answered.basis]}` : "your guess"}.{" "}
         {idle ? "Leave this one: once the others are known, it changes nothing." : `Ask: ${lowerFirst(UNKNOWN_OWNERS[unknown])}.`}
+        {unknown === "uptake" && " Only running the pilot settles it, so agree what turnout would make you look again."}
       </p>
       <div className="lab-actions">
         <button type="button" className="text-button" aria-expanded={answering} onClick={() => setAnswering(open => !open)}>{answering ? "Close" : "I have an answer"}</button>

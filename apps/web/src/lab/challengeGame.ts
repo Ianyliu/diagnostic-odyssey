@@ -15,7 +15,7 @@ export function newGame(inputs: LabInputs, level: number): Game {
 }
 
 export function playRound(game: Game, attack: Attack, reply: Reply): Game {
-  const round: ChallengeRound = { attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson, best: game.state.world };
+  const round: ChallengeRound = { attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson, best: game.state.world, running: reply.next.plan.fixedCost };
   return { ...game, state: reply.next, rounds: [...game.rounds, round] };
 }
 
@@ -66,14 +66,13 @@ export function watchPhrase({ end, value }: Condition): string {
   return `turnout is heading ${end === "low" ? "below" : "above"} ${percent(value)} of eligible people`;
 }
 
-type Answered = Pick<ChallengeRound, "attack" | "before" | "after" | "unit"> & { readonly reply: ReplyKind; readonly grows: boolean };
+type Answered = Pick<ChallengeRound, "attack" | "before" | "after" | "unit"> & { readonly reply: ReplyKind; readonly running: number };
 
-export function replyText({ attack, reply, before, after, unit, grows }: Answered): { readonly title: string; readonly detail: string } {
+export function replyText({ attack, reply, before, after, unit, running }: Answered): { readonly title: string; readonly detail: string } {
   const from = before ?? 0, to = after ?? 0;
-  const running = grows ? "running cost moves in step" : "running cost stays the same";
   switch (reply) {
-    case "add-places": return { title: `Plan ${count(to)} places`, detail: `${count(to - from)} more, and ${running}` };
-    case "cut-places": return { title: `Plan ${count(to)} places`, detail: `${count(from - to)} fewer, and ${running}` };
+    case "add-places": return { title: `Plan ${count(to)} places`, detail: `${count(to - from)} more, and running cost becomes ${money(running)}` };
+    case "cut-places": return { title: `Plan ${count(to)} places`, detail: `${count(from - to)} fewer, and running cost becomes ${money(running)}` };
     case "cut-running-cost": return { title: `Cut running cost to ${money(to)}`, detail: `${money(from - to)} less` };
     case "cut-unit-cost": return { title: `Cut cost per person to ${money(to)}`, detail: `${money(from - to)} less for each person` };
     case "relax-promise": return { title: "Promise less", detail: relaxedText(attack.part, to) };

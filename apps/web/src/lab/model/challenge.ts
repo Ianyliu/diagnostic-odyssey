@@ -5,8 +5,9 @@ import {
   UNKNOWN_KEYS,
   brokenParts,
   evaluate,
+  coreShare,
   holdsPart,
-  ratePerPlace,
+  splitRunningCost,
   withPlaces,
   withUnknown,
   type LabPlan,
@@ -123,16 +124,18 @@ export function repliesTo(state: GameState, attack: Attack): Reply[] {
   const stops = (candidate: LabPlan) => holdsPart(part, evaluate(candidate, worst), promise);
   const replies: Reply[] = [];
 
-  const ceiling = Math.max(plan.places, 1) * 20 + worst.eligible;
-  if (stops(withPlaces(plan, ceiling))) {
-    const after = roundUp(boundary(value => stops(withPlaces(plan, value)), plan.places, ceiling));
+  const more = nearestPlaces(value => stops(withPlaces(plan, value)), plan.places, "more");
+  if (more !== null) {
+    const after = roundUp(more);
     if (stops(withPlaces(plan, after))) replies.push({ kind: "add-places", before: plan.places, after, next: { ...state, plan: withPlaces(plan, after) } });
-  } else if (plan.places > 1 && stops(withPlaces(plan, Math.min(100, plan.places / 2)))) {
-    const after = roundDown(boundary(value => stops(withPlaces(plan, value)), plan.places, Math.min(100, plan.places / 2)));
+  }
+  const fewer = nearestPlaces(value => stops(withPlaces(plan, value)), plan.places, "fewer");
+  if (fewer !== null) {
+    const after = roundDown(fewer);
     if (after > 0 && stops(withPlaces(plan, after))) replies.push({ kind: "cut-places", before: plan.places, after, next: { ...state, plan: withPlaces(plan, after) } });
   }
 
-  const running = (fixedCost: number): LabPlan => ({ ...plan, fixedCost, rate: ratePerPlace(fixedCost, plan.places) });
+  const running = (fixedCost: number): LabPlan => ({ ...plan, fixedCost, ...splitRunningCost(fixedCost, plan.places, coreShare(plan)) });
   if (plan.fixedCost > 0 && stops(running(0))) {
     const after = roundDown(boundary(value => stops(running(value)), plan.fixedCost, 0));
     if (stops(running(after))) replies.push({ kind: "cut-running-cost", before: plan.fixedCost, after, next: { ...state, plan: running(after) } });
@@ -167,6 +170,18 @@ export function repliesTo(state: GameState, attack: Attack): Reply[] {
     ...replies.filter(reply => brokenAsPlanned(reply.next).length === 0),
     { kind: "accept", before: null, after: null, next: { ...state, accepted: [...state.accepted, { part, keys: attack.keys }] } }
   ];
+}
+
+/** The nearest number of places, going one way, at which `stops` first becomes true. */
+function nearestPlaces(stops: (places: number) => boolean, from: number, way: "more" | "fewer"): number | null {
+  let last = from;
+  for (let step = 1; step <= 90; step++) {
+    const next = way === "more" ? Math.max(from, 10) * 1.06 ** step : from / 1.06 ** step;
+    if (next < 1) return null;
+    if (stops(next)) return boundary(stops, last, next);
+    last = next;
+  }
+  return null;
 }
 
 /** Round a condition towards the safe side, so meeting the rounded number always keeps the promise. */
