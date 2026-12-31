@@ -181,11 +181,17 @@ await check("find out first: request, answer, and what the answer changed", asyn
   assert.equal(await eligible.getByRole("button", { name: "Use this answer" }).isDisabled(), true);
   await field(eligible, "Lowest").fill("11000");
   await field(eligible, "Highest").fill("13000");
+  await eligible.getByRole("button", { name: "Use this answer" }).click();
+  await eligible.getByText("Say where the answer comes from first.").waitFor();
   await eligible.getByLabel("Where it comes from").selectOption("similar");
+  await field(eligible, "Lowest").fill("eleven");
+  await field(eligible, "Lowest").press("Enter");
+  await eligible.getByText("Fix the number marked above first.").waitFor();
+  await field(eligible, "Lowest").fill("11000");
   await eligible.getByRole("button", { name: "Use this answer" }).click();
   assert.match(await eligible.innerText(), /11,000 to 13,000, from results from a similar program/);
   assert.match(await page.locator(".lab-changes").innerText(), /People eligible went from 7,200 to 16,800 to 11,000 to 13,000, based on results from a similar program/);
-  assert.match(await page.locator(".lab-changes").innerText(), /Today’s choice/);
+  assert.match(await page.locator(".lab-changes").innerText(), /When it came in, the choice/);
 
   assert.equal(await page.locator(".is-options").count(), 0, "nothing is compared until a rule is chosen");
   await pick(page, "the one serving most people");
@@ -215,8 +221,10 @@ await check("calendar: opening late leaves a line, moves the limits and the comm
   await month.focus();
   await page.keyboard.press("PageUp");
   assert.equal(await page.getByText("Set by hand").count(), 1);
+  assert.match(await page.locator(".lab-suggest").innerText(), /more places a month from month \d+ .*That is a program of [\d,]+ places, not 3,000, and running cost moves with it/s);
   await page.getByRole("button", { name: "Add them to the plan" }).click();
   assert.match(await answer(page), /clears by the end/);
+  assert.doesNotMatch(await page.locator(".lab-plan-line").innerText(), /\$300,000 to run/);
   await pick(page, "All open from day one");
   assert.match(await answer(page), /^No\./);
   await page.getByText("Month by month as a table").click();
@@ -261,9 +269,9 @@ await check("challenge: rounds, resting point, commitment, and what goes stale w
 
 await check("learning: people, sites and today’s share all move the blur, and trying a size stays on the page", async () => {
   const page = await open("/lab/learning");
-  assert.match(await answer(page), /^Only a rise of about 13 points or more, and only if 6 similar sites/);
+  assert.match(await answer(page), /^A true rise of about 13 points would be found four times in five, if 6 similar sites/);
   await field(page, "Sites with the program").fill("12");
-  assert.match(await answer(page), /^Only a rise of about 9 points or more, and only if 12 similar sites/);
+  assert.match(await answer(page), /^A true rise of about 9 points would be found four times in five, if 12 similar sites/);
   await field(page, "Sites with the program").fill("1");
   assert.match(await answer(page), /With one site, any difference could be the site itself/);
   await field(page, "Sites with the program").fill("6");
@@ -273,7 +281,7 @@ await check("learning: people, sites and today’s share all move the blur, and 
   assert.match(await answer(page), /^Very little/);
   await bar(page, "Commitment");
   await heading(page, "What exactly are we agreeing to?");
-  assert.match(await page.locator(".lab-terms").innerText(), /Only a rise of about 13 points or more/);
+  assert.match(await page.locator(".lab-terms").innerText(), /A true rise of about 13 points/);
   await page.goBack();
   await page.getByRole("button", { name: "Go back to the plan" }).click();
   assert.match(await answer(page), /13 points/);
@@ -285,7 +293,7 @@ await check("commitment: check-in, downloads, and the one deliberate way into St
   await field(page, "People who have come forward").fill("300");
   await page.getByText("75 below the corridor. Review the plan.").waitFor();
   await field(page, "People who have come forward").fill("800");
-  await page.getByText("Inside the corridor, as long as staffing and cost go to plan.").waitFor();
+  await page.getByText("Inside the corridor, at your best guess for staffing and cost.").waitFor();
   await pick(page, "do not start yet");
   const save = async name => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]);
