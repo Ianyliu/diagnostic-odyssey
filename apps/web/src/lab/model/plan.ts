@@ -1,0 +1,186 @@
+import type { Scenario } from "@diagnostic-odyssey/contracts";
+import {
+  capacityGap,
+  intendedReach,
+  programResourceRequirement,
+  reachedParticipants
+} from "@diagnostic-odyssey/scenario-engine";
+
+/**
+ * Strategy Lab concepts: the shared vocabulary.
+ *
+ * The production form holds eight inputs side by side. Four of them are choices a planner makes and
+ * four are facts about the world a planner does not know yet. Everything in the lab starts from that
+ * split. Quantities always come from the canonical scenario engine; nothing here estimates an effect,
+ * a saving or a probability.
+ */
+
+/** What the planner chooses. */
+export interface LabPlan {
+  readonly name: string;
+  readonly places: number;
+  readonly fixedCost: number;
+  readonly costPerPerson: number;
+  readonly months: number;
+}
+
+/** What the planner does not know. `delivery` and `unitCost` are relative to the plan (1 = as planned). */
+export interface World {
+  readonly eligible: number;
+  readonly uptake: number;
+  readonly delivery: number;
+  readonly unitCost: number;
+}
+
+export type UnknownKey = keyof World;
+export const UNKNOWN_KEYS: readonly UnknownKey[] = ["uptake", "eligible", "delivery", "unitCost"];
+
+export interface Range { readonly low: number; readonly high: number }
+export type Ranges = Readonly<Record<UnknownKey, Range>>;
+
+/** What the plan has to deliver. A null part is switched off. */
+export interface PlanPromise {
+  readonly minPeople: number | null;
+  readonly maxTurnedAway: number | null;
+  readonly maxCostPerPerson: number | null;
+  readonly maxBudget: number | null;
+}
+
+export type PromisePart = keyof PlanPromise;
+export const PROMISE_PARTS: readonly PromisePart[] = ["minPeople", "maxTurnedAway", "maxCostPerPerson", "maxBudget"];
+
+export interface Outcome {
+  /** People who come forward. */
+  readonly demand: number;
+  /** Places actually staffed. */
+  readonly staffed: number;
+  readonly served: number;
+  readonly turnedAway: number;
+  readonly cost: number;
+}
+
+/** Illustrative starting points. The analyst is asked to replace them. */
+export const DEFAULT_PROMISE: PlanPromise = Object.freeze({
+  minPeople: 500,
+  maxTurnedAway: 0.2,
+  maxCostPerPerson: 500,
+  maxBudget: 1_500_000
+});
+
+const DEFAULT_SPREAD: Readonly<Record<UnknownKey, readonly [number, number]>> = {
+  uptake: [0.4, 1.4],
+  eligible: [0.5, 1.25],
+  delivery: [0.7, 1],
+  unitCost: [0.8, 1.3]
+};
+
+/** Beyond this the concepts say so instead of drawing something misleading. */
+const MAX_COUNT = 1e8;
+const MAX_MONEY = 1e12;
+
+export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPlan {
+  return {
+    name,
+    places: scenario.capacity,
+    fixedCost: scenario.fixed_cost,
+    costPerPerson: scenario.per_participant_cost,
+    months: scenario.horizon_months
+  };
+}
+
+export function worldFromScenario(scenario: Scenario): World {
+  return { eligible: scenario.eligible_population, uptake: scenario.reach, delivery: 1, unitCost: 1 };
+}
+
+/** The engine input for one plan in one possible world. Recognition windows are not used by the lab. */
+export function toScenario(plan: LabPlan, world: World): Scenario {
+  return {
+    scenario_id: "strategy-lab-concept",
+    eligible_population: world.eligible,
+    reach: world.uptake,
+    capacity: plan.places * world.delivery,
+    baseline_window_months: 0,
+    alternative_window_months: 0,
+    horizon_months: plan.months,
+    fixed_cost: plan.fixedCost,
+    per_participant_cost: plan.costPerPerson * world.unitCost,
+    target_pathway_step: "recognition-to-referral",
+    mechanism: "navigation-support",
+    assumption_refs: ["strategy-lab-concept"],
+    artifact_version: "strategy-lab-concept"
+  };
+}
+
+export function evaluate(plan: LabPlan, world: World): Outcome {
+  const scenario = toScenario(plan, world);
+  const served = reachedParticipants(scenario);
+  return {
+    demand: intendedReach(scenario),
+    staffed: Math.max(0, Math.round(scenario.capacity)),
+    served,
+    turnedAway: capacityGap(scenario),
+    cost: programResourceRequirement(scenario, served).total
+  };
+}
+
+export function holdsPart(part: PromisePart, outcome: Outcome, promise: PlanPromise): boolean {
+  const limit = promise[part];
+  if (limit === null) return true;
+  switch (part) {
+    case "minPeople": return outcome.served >= limit;
+    case "maxTurnedAway": return outcome.turnedAway <= limit * outcome.demand + 1e-9;
+    // Money spent with nobody served has no cost per person, so it cannot meet a limit on it.
+    case "maxCostPerPerson": return outcome.served > 0 && outcome.cost <= limit * outcome.served + 1e-6;
+    case "maxBudget": return outcome.cost <= limit + 1e-6;
+  }
+}
+
+export function brokenParts(outcome: Outcome, promise: PlanPromise): PromisePart[] {
+  return PROMISE_PARTS.filter(part => !holdsPart(part, outcome, promise));
+}
+
+export function keepsPromise(plan: LabPlan, world: World, promise: PlanPromise): boolean {
+  return brokenParts(evaluate(plan, world), promise).length === 0;
+}
+
+/**
+ * Which end of each unknown is bad for each part of the promise. Every part is monotone in every
+ * unknown, which is what makes the breaking points and worst cases below exact rather than sampled.
+ */
+export const BAD_END: Readonly<Record<PromisePart, Partial<Readonly<Record<UnknownKey, "low" | "high">>>>> = {
+  minPeople: { eligible: "low", uptake: "low", delivery: "low" },
+  maxTurnedAway: { eligible: "high", uptake: "high", delivery: "low" },
+  maxCostPerPerson: { eligible: "low", uptake: "low", delivery: "low", unitCost: "high" },
+  maxBudget: { eligible: "high", uptake: "high", delivery: "high", unitCost: "high" }
+};
+
+export function defaultRange(key: UnknownKey, world: World): Range {
+  const [low, high] = DEFAULT_SPREAD[key];
+  const value = world[key];
+  if (key === "eligible") return { low: Math.round(value * low), high: Math.round(value * high) };
+  if (key === "uptake") return { low: value * low, high: Math.min(1, value * high) };
+  return { low: Math.min(low, value), high: Math.max(high, value) };
+}
+
+/** A range always contains the planning value, so the plan itself is never outside what is considered possible. */
+export function rangeAround(range: Range, value: number): Range {
+  return { low: Math.min(range.low, value), high: Math.max(range.high, value) };
+}
+
+export function withUnknown(world: World, key: UnknownKey, value: number): World {
+  return { ...world, [key]: value };
+}
+
+/** Why the lab cannot work with these inputs, or null when it can. */
+export function labInputProblem(plan: LabPlan, world: World): string | null {
+  const counts = [plan.places, world.eligible];
+  const money = [plan.fixedCost, plan.costPerPerson, plan.costPerPerson * world.eligible];
+  if ([...counts, ...money, plan.months, world.uptake].some(value => !Number.isFinite(value) || value < 0)) {
+    return "One of the inputs is missing or is not a number.";
+  }
+  if (counts.some(value => value > MAX_COUNT) || money.some(value => value > MAX_MONEY)) {
+    return "These numbers are too large to draw. Use fewer than 100 million people and costs below $1 trillion.";
+  }
+  if (plan.months < 1 || plan.months > 60) return "The planning horizon has to be between 1 and 60 months.";
+  return null;
+}
