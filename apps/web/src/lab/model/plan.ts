@@ -1,16 +1,16 @@
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import {
-  capacityGap,
   intendedReach,
   programResourceRequirement,
   reachedParticipants
 } from "@diagnostic-odyssey/scenario-engine";
+import { startedInTime, type Timing } from "./calendar.ts";
 
 /**
  * Strategy Lab concepts: the shared vocabulary.
  *
- * The production form holds eight inputs side by side. Four of them are choices a planner makes and
- * four are facts about the world a planner does not know yet. Everything in the lab starts from that
+ * The production form holds its inputs side by side, although some are choices a planner makes and
+ * others are facts about the world a planner does not know yet. Everything in the lab starts from that
  * split. Quantities always come from the canonical scenario engine; nothing here estimates an effect,
  * a saving or a probability.
  */
@@ -22,6 +22,10 @@ export interface LabPlan {
   readonly fixedCost: number;
   readonly costPerPerson: number;
   readonly months: number;
+  /** Whether running cost moves in step when the lab considers more or fewer places. */
+  readonly grows: boolean;
+  /** When places open and people arrive. Null compares yearly totals, exactly as Strategy Lab does. */
+  readonly timing: Timing | null;
 }
 
 /** What the planner does not know. `delivery` and `unitCost` are relative to the plan (1 = as planned). */
@@ -41,35 +45,37 @@ export type Ranges = Readonly<Record<UnknownKey, Range>>;
 /** What the plan has to deliver. A null part is switched off. */
 export interface PlanPromise {
   readonly minPeople: number | null;
-  readonly maxTurnedAway: number | null;
+  /** Share of the people who come forward and are never served: turned away, or still waiting at the end. */
+  readonly maxLeft: number | null;
   readonly maxCostPerPerson: number | null;
   readonly maxBudget: number | null;
 }
 
 export type PromisePart = keyof PlanPromise;
-export const PROMISE_PARTS: readonly PromisePart[] = ["minPeople", "maxTurnedAway", "maxCostPerPerson", "maxBudget"];
+export const PROMISE_PARTS: readonly PromisePart[] = ["minPeople", "maxLeft", "maxCostPerPerson", "maxBudget"];
 
 export interface Outcome {
   /** People who come forward. */
   readonly demand: number;
   /** Places actually staffed. */
   readonly staffed: number;
+  /** Whole people when comparing yearly totals; may be fractional once timing is involved. */
   readonly served: number;
-  readonly turnedAway: number;
+  readonly left: number;
   readonly cost: number;
 }
 
-/** Illustrative starting points. The analyst is asked to replace them. */
+/** Examples only, and labelled as examples wherever they appear until the analyst changes or confirms them. */
 export const DEFAULT_PROMISE: PlanPromise = Object.freeze({
   minPeople: 500,
-  maxTurnedAway: 0.2,
+  maxLeft: 0.2,
   maxCostPerPerson: 500,
   maxBudget: 1_500_000
 });
 
 const DEFAULT_SPREAD: Readonly<Record<UnknownKey, readonly [number, number]>> = {
   uptake: [0.4, 1.4],
-  eligible: [0.5, 1.25],
+  eligible: [0.6, 1.4],
   delivery: [0.7, 1],
   unitCost: [0.8, 1.3]
 };
@@ -84,7 +90,9 @@ export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPla
     places: scenario.capacity,
     fixedCost: scenario.fixed_cost,
     costPerPerson: scenario.per_participant_cost,
-    months: scenario.horizon_months
+    months: scenario.horizon_months,
+    grows: true,
+    timing: null
   };
 }
 
@@ -111,16 +119,20 @@ export function toScenario(plan: LabPlan, world: World): Scenario {
   };
 }
 
+/** The same plan with a different number of places, and the running cost that goes with it. */
+export function withPlaces(plan: LabPlan, places: number): LabPlan {
+  const scales = plan.grows && plan.places > 0 && places > 0;
+  return { ...plan, places, fixedCost: scales ? (plan.fixedCost * places) / plan.places : plan.fixedCost };
+}
+
 export function evaluate(plan: LabPlan, world: World): Outcome {
   const scenario = toScenario(plan, world);
-  const served = reachedParticipants(scenario);
-  return {
-    demand: intendedReach(scenario),
-    staffed: Math.max(0, Math.round(scenario.capacity)),
-    served,
-    turnedAway: capacityGap(scenario),
-    cost: programResourceRequirement(scenario, served).total
-  };
+  const demand = intendedReach(scenario);
+  const staffed = Math.max(0, Math.round(scenario.capacity));
+  const fits = reachedParticipants(scenario);
+  // Timing can only lose places the yearly total counts; it never serves more than the engine allows.
+  const served = plan.timing ? Math.min(fits, startedInTime(demand, staffed, plan.timing)) : fits;
+  return { demand, staffed, served, left: demand - served, cost: programResourceRequirement(scenario, served).total };
 }
 
 export function holdsPart(part: PromisePart, outcome: Outcome, promise: PlanPromise): boolean {
@@ -128,7 +140,7 @@ export function holdsPart(part: PromisePart, outcome: Outcome, promise: PlanProm
   if (limit === null) return true;
   switch (part) {
     case "minPeople": return outcome.served >= limit;
-    case "maxTurnedAway": return outcome.turnedAway <= limit * outcome.demand + 1e-9;
+    case "maxLeft": return outcome.left <= limit * outcome.demand + 1e-6;
     // Money spent with nobody served has no cost per person, so it cannot meet a limit on it.
     case "maxCostPerPerson": return outcome.served > 0 && outcome.cost <= limit * outcome.served + 1e-6;
     case "maxBudget": return outcome.cost <= limit + 1e-6;
@@ -149,7 +161,7 @@ export function keepsPromise(plan: LabPlan, world: World, promise: PlanPromise):
  */
 export const BAD_END: Readonly<Record<PromisePart, Partial<Readonly<Record<UnknownKey, "low" | "high">>>>> = {
   minPeople: { eligible: "low", uptake: "low", delivery: "low" },
-  maxTurnedAway: { eligible: "high", uptake: "high", delivery: "low" },
+  maxLeft: { eligible: "high", uptake: "high", delivery: "low" },
   maxCostPerPerson: { eligible: "low", uptake: "low", delivery: "low", unitCost: "high" },
   maxBudget: { eligible: "high", uptake: "high", delivery: "high", unitCost: "high" }
 };

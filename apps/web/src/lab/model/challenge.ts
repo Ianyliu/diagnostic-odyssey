@@ -6,6 +6,7 @@ import {
   brokenParts,
   evaluate,
   holdsPart,
+  withPlaces,
   withUnknown,
   type LabPlan,
   type Outcome,
@@ -18,8 +19,9 @@ import {
 
 /**
  * Challenge: a deterministic opponent. It looks inside the analyst's own ranges for the fewest things
- * that have to go wrong at once to break the promise, and among those the one that needs the smallest
- * move. No model is called and no likelihood is implied.
+ * that have to go wrong at once to break the promise. Among those it takes the one that needs the
+ * smallest shift, moving each unknown the same share of the way from the best guess to its bad end. No
+ * model is called and no likelihood is implied.
  */
 
 export interface AcceptedRisk { readonly part: PromisePart; readonly keys: readonly UnknownKey[] }
@@ -85,7 +87,12 @@ export function findAttack(state: GameState): Attack | null {
   return null;
 }
 
-export type ReplyKind = "add-places" | "cut-running-cost" | "cut-unit-cost" | "relax-promise" | "confirm-first" | "accept";
+/**
+ * `confirm-first` is for things that can be known before starting: a count, a staffing plan, a price.
+ * Turnout is not one of them. It can only be watched, so it gets `watch` instead.
+ */
+export type ReplyKind =
+  | "add-places" | "cut-places" | "cut-running-cost" | "cut-unit-cost" | "relax-promise" | "confirm-first" | "watch" | "accept";
 
 export interface Reply {
   readonly kind: ReplyKind;
@@ -106,20 +113,22 @@ const roundUp = (value: number) => { const size = step(value); return Math.ceil(
 const roundDown = (value: number) => { const size = step(value); return Math.floor(value / size + 1e-9) * size; };
 
 /**
- * Replies that really stop this attack anywhere up to the end of the range. Each changes one thing,
- * and only replies that work are offered.
+ * Replies that really stop this attack anywhere up to the end of the range, and leave the plan keeping
+ * its promise at the best guess. Each changes one thing. Accepting the risk is always possible.
  */
 export function repliesTo(state: GameState, attack: Attack): Reply[] {
-  const { plan, promise, ranges } = state;
+  const { plan, promise, ranges, world } = state;
   const { part, worst } = attack;
   const stops = (candidate: LabPlan) => holdsPart(part, evaluate(candidate, worst), promise);
   const replies: Reply[] = [];
 
-  const morePlaces = (places: number): LabPlan => ({ ...plan, places });
   const ceiling = Math.max(plan.places, 1) * 20 + worst.eligible;
-  if (stops(morePlaces(ceiling))) {
-    const after = roundUp(boundary(value => stops(morePlaces(value)), plan.places, ceiling));
-    if (stops(morePlaces(after))) replies.push({ kind: "add-places", before: plan.places, after, next: { ...state, plan: morePlaces(after) } });
+  if (stops(withPlaces(plan, ceiling))) {
+    const after = roundUp(boundary(value => stops(withPlaces(plan, value)), plan.places, ceiling));
+    if (stops(withPlaces(plan, after))) replies.push({ kind: "add-places", before: plan.places, after, next: { ...state, plan: withPlaces(plan, after) } });
+  } else if (plan.places > 1 && stops(withPlaces(plan, Math.min(100, plan.places / 2)))) {
+    const after = roundDown(boundary(value => stops(withPlaces(plan, value)), plan.places, Math.min(100, plan.places / 2)));
+    if (after > 0 && stops(withPlaces(plan, after))) replies.push({ kind: "cut-places", before: plan.places, after, next: { ...state, plan: withPlaces(plan, after) } });
   }
 
   const running = (fixedCost: number): LabPlan => ({ ...plan, fixedCost });
@@ -143,21 +152,20 @@ export function repliesTo(state: GameState, attack: Attack): Reply[] {
   const [key] = attack.keys;
   if (attack.keys.length === 1 && key && attack.fraction > 0) {
     const end = BAD_END[part][key]!;
-    const safe = boundary(
-      value => holdsPart(part, evaluate(plan, withUnknown(state.world, key, value)), promise),
-      worst[key], state.world[key]
-    );
+    const safe = boundary(value => holdsPart(part, evaluate(plan, withUnknown(world, key, value)), promise), worst[key], world[key]);
     const rounded = roundCondition(key, safe, end);
-    // Rounding must not push the condition past the planning value itself.
-    const cut = end === "low" ? Math.min(rounded, state.world[key]) : Math.max(rounded, state.world[key]);
+    // Rounding must not push the condition past the best guess itself.
+    const cut = end === "low" ? Math.min(rounded, world[key]) : Math.max(rounded, world[key]);
     replies.push({
-      kind: "confirm-first", before: ranges[key][end], after: cut,
+      kind: key === "uptake" ? "watch" : "confirm-first", before: ranges[key][end], after: cut,
       next: { ...state, ranges: { ...ranges, [key]: { ...ranges[key], [end]: cut } } }
     });
   }
 
-  replies.push({ kind: "accept", before: null, after: null, next: { ...state, accepted: [...state.accepted, { part, keys: attack.keys }] } });
-  return replies;
+  return [
+    ...replies.filter(reply => brokenAsPlanned(reply.next).length === 0),
+    { kind: "accept", before: null, after: null, next: { ...state, accepted: [...state.accepted, { part, keys: attack.keys }] } }
+  ];
 }
 
 /** Round a condition towards the safe side, so meeting the rounded number always keeps the promise. */
@@ -170,8 +178,8 @@ export function roundCondition(key: UnknownKey, value: number, end: "low" | "hig
 
 function relaxPart(part: PromisePart, outcome: Outcome): number | null {
   switch (part) {
-    case "minPeople": return outcome.served;
-    case "maxTurnedAway": return outcome.demand === 0 ? null : Math.ceil((outcome.turnedAway / outcome.demand) * 100 - 1e-9) / 100;
+    case "minPeople": return Math.floor(outcome.served);
+    case "maxLeft": return outcome.demand === 0 ? null : Math.ceil((outcome.left / outcome.demand) * 100 - 1e-6) / 100;
     case "maxCostPerPerson": return outcome.served === 0 ? null : Math.ceil(outcome.cost / outcome.served - 1e-9);
     case "maxBudget": return Math.ceil(outcome.cost - 1e-9);
   }

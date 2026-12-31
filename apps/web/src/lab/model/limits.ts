@@ -4,6 +4,7 @@ import {
   UNKNOWN_KEYS,
   evaluate,
   holdsPart,
+  withPlaces,
   withUnknown,
   type LabPlan,
   type PlanPromise,
@@ -19,23 +20,37 @@ import {
 export interface HoldInterval {
   readonly low: number;
   readonly high: number;
-  /** The part of the promise that breaks beyond each end; null where the axis ends first. */
+  /** The part of the promise that breaks beyond each end; null where nothing breaks before the domain ends. */
   readonly lowBreaks: PromisePart | null;
   readonly highBreaks: PromisePart | null;
 }
 
-/** The axis on which an unknown is drawn. Always covers the analyst's range and the planning value. */
-export function axisFor(key: UnknownKey, world: World, range: Range): Range {
-  if (key === "uptake") return { low: 0, high: Math.min(1, Math.max(range.high * 1.35, 0.1)) };
-  if (key === "eligible") return { low: 0, high: Math.max(1, Math.round(Math.max(range.high, world.eligible) * 1.25)) };
-  if (key === "delivery") return { low: 0, high: Math.max(1.1, range.high * 1.1) };
-  return { low: Math.min(0.5, range.low), high: Math.max(1.75, range.high * 1.2) };
+/** Limits are found over everything an unknown could be. Only the drawing is cropped. */
+export const DOMAINS: Readonly<Record<UnknownKey, Range>> = {
+  uptake: { low: 0, high: 1 },
+  eligible: { low: 0, high: 1e8 },
+  delivery: { low: 0, high: 2 },
+  unitCost: { low: 0, high: 10 }
+};
+
+/** What the map shows: the analyst's range, the best guess, and the limits when they are within reach. */
+export function axisFor(key: UnknownKey, world: World, range: Range, hold: HoldInterval | null): Range {
+  const top = Math.max(range.high, world[key]);
+  const reach = [hold?.lowBreaks ? hold.low : 0, hold?.highBreaks ? hold.high : 0].filter(value => value <= top * 8);
+  const wanted = Math.max(top, ...reach) * 1.2;
+  if (key === "uptake") return { low: 0, high: Math.min(1, Math.max(0.05, Math.ceil(wanted * 20 - 1e-9) / 20)) };
+  if (key === "eligible") {
+    const size = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, wanted))));
+    return { low: 0, high: Math.max(1, Math.ceil((wanted / size) * 5 - 1e-9) * (size / 5)) };
+  }
+  if (key === "delivery") return { low: 0, high: Math.min(2, Math.max(1.2, Math.ceil(wanted * 5 - 1e-9) / 5)) };
+  return { low: Math.min(0.5, range.low), high: Math.max(1.75, Math.ceil(wanted * 4 - 1e-9) / 4) };
 }
 
-/** Boundary of a monotone predicate that differs between `fails` and `holds`; returns the holding side. */
+/** Boundary of a monotone predicate that differs between `failing` and `holding`; returns the holding side. */
 export function boundary(holds: (value: number) => boolean, failing: number, holding: number): number {
   let bad = failing, good = holding;
-  for (let step = 0; step < 60; step++) {
+  for (let step = 0; step < 64; step++) {
     const middle = (bad + good) / 2;
     if (middle === bad || middle === good) break;
     if (holds(middle)) good = middle; else bad = middle;
@@ -44,33 +59,40 @@ export function boundary(holds: (value: number) => boolean, failing: number, hol
 }
 
 /**
- * The stretch of one unknown on which the promise holds while the others keep their planning values.
- * It is one interval because each part of the promise is monotone; null means it holds nowhere.
+ * The stretch of one unknown on which the promise holds while the others stay as given. It is one
+ * interval because each part of the promise is monotone; null means it holds nowhere.
  */
-export function holdInterval(
-  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, axis: Range
-): HoldInterval | null {
-  let low = axis.low, high = axis.high;
-  let lowBreaks: PromisePart | null = null, highBreaks: PromisePart | null = null;
-  for (const part of PROMISE_PARTS) {
-    const holds = (value: number) => holdsPart(part, evaluate(plan, withUnknown(world, key, value)), promise);
-    const badEnd = BAD_END[part][key];
-    if (!badEnd) {
-      if (!holds(axis.low)) return null;
-      continue;
-    }
-    const bad = badEnd === "low" ? axis.low : axis.high;
-    const good = badEnd === "low" ? axis.high : axis.low;
-    if (!holds(good)) return null;
-    if (holds(bad)) continue;
-    const edge = boundary(holds, bad, good);
-    if (badEnd === "low" && edge > low) { low = edge; lowBreaks = part; }
-    if (badEnd === "high" && edge < high) { high = edge; highBreaks = part; }
-  }
-  return low <= high ? { low, high, lowBreaks, highBreaks } : null;
+export function holdInterval(plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey): HoldInterval | null {
+  return intersect(PROMISE_PARTS.map(part => partInterval(plan, world, promise, part, key)));
 }
 
-/** The world inside the ranges that is worst for one part of the promise. */
+function partInterval(plan: LabPlan, world: World, promise: PlanPromise, part: PromisePart, key: UnknownKey): HoldInterval | null {
+  const domain = DOMAINS[key];
+  const holds = (value: number) => holdsPart(part, evaluate(plan, withUnknown(world, key, value)), promise);
+  const badEnd = BAD_END[part][key];
+  if (!badEnd) return holds(world[key]) ? { ...domain, lowBreaks: null, highBreaks: null } : null;
+  const bad = domain[badEnd], good = badEnd === "low" ? domain.high : domain.low;
+  if (!holds(good)) return null;
+  if (holds(bad)) return { ...domain, lowBreaks: null, highBreaks: null };
+  const edge = boundary(holds, bad, good);
+  return badEnd === "low"
+    ? { low: edge, high: domain.high, lowBreaks: part, highBreaks: null }
+    : { low: domain.low, high: edge, lowBreaks: null, highBreaks: part };
+}
+
+function intersect(intervals: readonly (HoldInterval | null)[]): HoldInterval | null {
+  let result: HoldInterval | null = null;
+  for (const interval of intervals) {
+    if (!interval) return null;
+    result = !result ? interval : {
+      ...(interval.low > result.low ? { low: interval.low, lowBreaks: interval.lowBreaks } : { low: result.low, lowBreaks: result.lowBreaks }),
+      ...(interval.high < result.high ? { high: interval.high, highBreaks: interval.highBreaks } : { high: result.high, highBreaks: result.highBreaks })
+    };
+  }
+  return result && result.low <= result.high ? result : null;
+}
+
+/** The world inside the ranges that is worst for one part of the promise, moving only the unknowns in `keys`. */
 export function worstWorld(part: PromisePart, world: World, ranges: Ranges, keys: readonly UnknownKey[] = UNKNOWN_KEYS): World {
   let result = world;
   for (const key of keys) {
@@ -78,6 +100,13 @@ export function worstWorld(part: PromisePart, world: World, ranges: Ranges, keys
     if (end) result = withUnknown(result, key, ranges[key][end]);
   }
   return result;
+}
+
+/** As `holdInterval`, but the promise must hold wherever the unknowns in `others` fall inside their ranges. */
+export function strictInterval(
+  plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise, key: UnknownKey, others: readonly UnknownKey[]
+): HoldInterval | null {
+  return intersect(PROMISE_PARTS.map(part => partInterval(plan, worstWorld(part, world, ranges, others), promise, part, key)));
 }
 
 export type Verdict = "always" | "sometimes" | "never";
@@ -89,65 +118,69 @@ export function verdictWithin(plan: LabPlan, world: World, ranges: Ranges, promi
 }
 
 /**
- * Exact search for one kept promise. The cheapest unit cost is always at least as good, so only the
- * number coming forward and the places staffed matter, and a holding pair exists exactly when one
- * exists among the ends of both ranges and the points where a part of the promise starts to hold.
+ * Exact search for one kept promise. The lowest unit cost is always at least as good. Turnout runs
+ * from every low end to every high end, which reaches every possible number of people. More staffing
+ * helps every part except the budget, so only the most staffing the budget allows needs checking.
  */
 function holdsSomewhere(plan: LabPlan, ranges: Ranges, promise: PlanPromise): boolean {
-  const unit = plan.costPerPerson * ranges.unitCost.low;
-  const demand = { low: Math.round(ranges.eligible.low * ranges.uptake.low), high: Math.round(ranges.eligible.high * ranges.uptake.high) };
-  const staffed = { low: Math.round(plan.places * ranges.delivery.low), high: Math.round(plan.places * ranges.delivery.high) };
-  const margin = promise.maxCostPerPerson === null ? null : promise.maxCostPerPerson - unit;
-  const needed = Math.max(
-    promise.minPeople ?? 0,
-    margin === null || margin <= 0 ? 0 : Math.ceil(plan.fixedCost / margin - 1e-9)
-  );
-  const affordable = promise.maxBudget === null || unit === 0 ? Infinity : Math.floor((promise.maxBudget - plan.fixedCost) / unit + 1e-9);
-  const share = 1 - (promise.maxTurnedAway ?? 1);
-  const clip = (value: number, range: Range) => Math.min(range.high, Math.max(range.low, value));
-  const staffedOptions = [staffed.low, staffed.high, needed, affordable].map(value => clip(value, staffed));
-  for (const places of staffedOptions) {
-    const demandOptions = [demand.low, demand.high, needed, affordable, places, share > 0 ? Math.floor(places / share + 1e-9) : Infinity]
-      .map(value => clip(value, demand));
-    for (const people of demandOptions) {
-      const served = Math.min(people, places);
-      const outcome = { demand: people, staffed: places, served, turnedAway: people - served, cost: plan.fixedCost + unit * served };
-      if (PROMISE_PARTS.every(part => holdsPart(part, outcome, promise))) return true;
-    }
-  }
-  return false;
+  const at = (turnout: number, delivery: number) => evaluate(plan, {
+    uptake: ranges.uptake.low + (ranges.uptake.high - ranges.uptake.low) * turnout,
+    eligible: ranges.eligible.low + (ranges.eligible.high - ranges.eligible.low) * turnout,
+    delivery, unitCost: ranges.unitCost.low
+  });
+  const inBudget = (delivery: number) => holdsPart("maxBudget", at(0, delivery), promise);
+  if (!inBudget(ranges.delivery.low)) return false;
+  const delivery = inBudget(ranges.delivery.high) ? ranges.delivery.high : boundary(inBudget, ranges.delivery.high, ranges.delivery.low);
+  const enough = (turnout: number) => (["minPeople", "maxCostPerPerson"] as const).every(part => holdsPart(part, at(turnout, delivery), promise));
+  const notTooMany = (turnout: number) => (["maxLeft", "maxBudget"] as const).every(part => holdsPart(part, at(turnout, delivery), promise));
+  if (!enough(1) || !notTooMany(0)) return false;
+  const least = enough(0) ? 0 : boundary(enough, 0, 1);
+  const most = notTooMany(1) ? 1 : boundary(notTooMany, 1, 0);
+  return least <= most;
 }
 
 /** For the map: at each number of places, the stretch of the unknown on which the promise holds. */
 export function placesBand(
-  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, axis: Range, maxPlaces: number, steps = 90
+  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, maxPlaces: number, steps = 90
 ): { readonly places: number; readonly hold: HoldInterval | null }[] {
   return Array.from({ length: steps + 1 }, (_, index) => {
     const places = (maxPlaces * index) / steps;
-    return { places, hold: holdInterval({ ...plan, places }, world, promise, key, axis) };
+    return { places, hold: holdInterval(withPlaces(plan, places), world, promise, key) };
   });
 }
 
+export interface Pinch { readonly end: "low" | "high"; readonly breaks: PromisePart; readonly places: number }
+
 export type PlacesCover =
-  | { readonly covers: true; readonly low: number; readonly high: number }
-  /** No number of places helps: this end of the range breaks this part of the promise. */
-  | { readonly covers: false; readonly end: "low" | "high"; readonly breaks: PromisePart };
+  | { readonly kind: "covers"; readonly low: number; readonly high: number | null }
+  /** One end of the range fails whatever the number of places. */
+  | { readonly kind: "hopeless"; readonly end: "low" | "high"; readonly breaks: PromisePart }
+  /** One end needs at least this many, another allows at most this many, and the two do not meet. */
+  | { readonly kind: "conflict"; readonly needs: Pinch; readonly allows: Pinch };
+
+const MOST_PLACES = 1e8;
 
 /**
  * The numbers of places at which the promise holds across the whole range of one unknown. More places
- * help every part except the budget, so the answer is one interval. Running cost stays as entered.
+ * help serve people and hurt the budget. They hurt the cost per person when running cost grows with
+ * them and help it when it does not.
  */
-export function placesCovering(
-  plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, range: Range, maxPlaces: number
-): PlacesCover {
-  let low = 0, high = maxPlaces;
+export function placesCovering(plan: LabPlan, world: World, promise: PlanPromise, key: UnknownKey, range: Range): PlacesCover {
+  let needs: Pinch | null = null, allows: Pinch | null = null;
   for (const part of PROMISE_PARTS) for (const end of ["low", "high"] as const) {
-    const at = withUnknown(world, key, range[end]);
-    const holds = (places: number) => holdsPart(part, evaluate({ ...plan, places }, at), promise);
-    const isBudget = part === "maxBudget";
-    if (!holds(isBudget ? 0 : maxPlaces)) return { covers: false, end, breaks: part };
-    if (isBudget && !holds(maxPlaces)) high = Math.min(high, Math.floor(boundary(holds, maxPlaces, 0)));
-    if (!isBudget && !holds(0)) low = Math.max(low, Math.ceil(boundary(holds, 0, maxPlaces) - 1e-9));
+    const there = withUnknown(world, key, range[end]);
+    const holds = (places: number) => holdsPart(part, evaluate(withPlaces(plan, places), there), promise);
+    const perPerson = part === "maxCostPerPerson" && plan.grows && plan.places > 0;
+    const moreHurts = part === "maxBudget" || perPerson;
+    // Cost per person is lowest while every place is used. Probe with enough places to outweigh rounding.
+    const fewest = perPerson && there.delivery > 0 ? Math.max(1, Math.min(100, evaluate(plan, there).demand) / there.delivery) : 1;
+    const [good, bad] = moreHurts ? [fewest, MOST_PLACES] : [MOST_PLACES, 0];
+    if (!holds(good)) return { kind: "hopeless", end, breaks: part };
+    if (holds(bad)) continue;
+    const edge = boundary(holds, bad, good);
+    if (moreHurts) { if (!allows || edge < allows.places) allows = { end, breaks: part, places: Math.floor(edge + 1e-6) }; }
+    else if (!needs || edge > needs.places) needs = { end, breaks: part, places: Math.ceil(edge - 1e-6) };
   }
-  return low <= high ? { covers: true, low, high } : { covers: false, end: "high", breaks: "maxBudget" };
+  if (needs && allows && needs.places > allows.places) return { kind: "conflict", needs, allows };
+  return { kind: "covers", low: needs?.places ?? 0, high: allows?.places ?? null };
 }

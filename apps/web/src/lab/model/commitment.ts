@@ -1,12 +1,14 @@
 import { arrivalShares, type ArrivalPattern } from "./calendar.ts";
-import { axisFor, holdInterval } from "./limits.ts";
+import { holdInterval, strictInterval, type HoldInterval } from "./limits.ts";
 import type { LabPlan, PlanPromise, Ranges, World } from "./plan.ts";
 
 /**
  * Commitment: turn the breaking points into limits agreed before the pilot starts.
  *
- * The corridor is the running number of people who should have come forward by the end of each month
- * for the promise still to be reachable, if people keep arriving in the assumed pattern.
+ * Each corridor is the running number of people who should have come forward by the end of each month
+ * if they keep arriving in the assumed pattern and the year ends inside the limits. The outer one takes
+ * staffing and cost as planned. The inner one still works if both turn out at the bad end of their
+ * ranges, and may not exist.
  */
 
 export interface CorridorMonth {
@@ -17,28 +19,33 @@ export interface CorridorMonth {
   readonly high: number | null;
 }
 
-export function corridor(
-  plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise, pattern: ArrivalPattern
-): readonly CorridorMonth[] | null {
+export interface Corridor {
+  readonly months: readonly CorridorMonth[];
+  /** Null when no turnout keeps the promise once staffing and cost are at their worst. */
+  readonly safe: readonly CorridorMonth[] | null;
+}
+
+export function corridor(plan: LabPlan, world: World, ranges: Ranges, promise: PlanPromise, pattern: ArrivalPattern): Corridor | null {
   if (world.eligible <= 0) return null;
-  // Uptake on its full axis, so the corridor does not depend on how wide the analyst's range is.
-  const axis = { ...axisFor("uptake", world, ranges.uptake), high: 1 };
-  const hold = holdInterval(plan, world, promise, "uptake", axis);
+  const hold = holdInterval(plan, world, promise, "uptake");
   if (!hold) return null;
   const months = Math.max(1, Math.round(plan.months));
-  const shares = arrivalShares(pattern, months);
-  const sum = shares.reduce((a, b) => a + b, 0);
   let running = 0;
-  return shares.map((share, index) => {
-    running += share;
-    const portion = running / sum;
+  const portions = arrivalShares(pattern, months).map(share => (running += share));
+  const lines = (limits: HoldInterval) => portions.map((portion, index): CorridorMonth => {
+    const expected = Math.round(world.eligible * world.uptake * portion);
+    const planned = world.uptake >= limits.low && world.uptake <= limits.high;
+    const low = limits.lowBreaks ? Math.ceil(world.eligible * limits.low * portion - 1e-6) : null;
+    const high = limits.highBreaks ? Math.floor(world.eligible * limits.high * portion + 1e-6) : null;
+    // Whole people: rounding must not put a plan that keeps its promise outside its own corridor.
     return {
-      month: index + 1,
-      low: hold.lowBreaks ? Math.ceil(world.eligible * hold.low * portion - 1e-6) : null,
-      plan: Math.round(world.eligible * world.uptake * portion),
-      high: hold.highBreaks ? Math.floor(world.eligible * hold.high * portion + 1e-6) : null
+      month: index + 1, plan: expected,
+      low: low !== null && planned ? Math.min(low, expected) : low,
+      high: high !== null && planned ? Math.max(high, expected) : high
     };
   });
+  const strict = strictInterval(plan, world, ranges, promise, "uptake", ["delivery", "unitCost"]);
+  return { months: lines(hold), safe: strict ? lines(strict) : null };
 }
 
 export type CheckIn = "below" | "inside" | "above";
