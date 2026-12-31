@@ -78,6 +78,7 @@ The scenario calculations test assumptions; they do not estimate an intervention
 | Scenario planning and saved versions | Explicit save, rename, duplicate, delete, restore and compare two or three versions with their saved assumptions and evidence-release basis; tab-local by default, device-local only by opt-in |
 | Decision Inspector, sensitivity and capacity threshold | Deterministic arithmetic and rule-based interpretation, not predictions, rankings or savings |
 | Data requests and Planning Brief | Explicit selection, stale-request handling, traceable executive memo, JSON archival companion and browser print/PDF |
+| Flag a mismatch | Session-only flags on figures and planning inputs, listed on Data requests; a request for attention, never evidence, and never in the Brief ([specification](docs/specs/flag-a-mismatch.md)) |
 | Present (boardroom mode) | Full-screen view of the current Brief with keyboard navigation; adds no data or claim and is not a separate export ([specification](docs/specs/boardroom-mode.md)) |
 | Evidence synthesis workbench | Exploratory fixed/random-effects meta-analysis of analyst-entered results; not a systematic review, not admitted to the Brief or any export |
 | County map preview | Unreviewed CDC PLACES candidate context for West Virginia, with spatial association analysis; not Long COVID data and excluded from the Brief, AI handoff and exports |

@@ -1,0 +1,59 @@
+/* "Flag a mismatch" (#22): plain controls in neutral ink. A flag is neither evidence nor an
+   assumption, so it borrows neither green nor violet. */
+.flag-disclosure { border-top: 1px solid var(--do-border); }
+.flag-disclosure > summary { min-height: 44px; padding-block: 12px; color: var(--do-text); font-weight: 650; cursor: pointer; }
+.flag-disclosure > p,
+.flag-intro { max-width: 70ch; margin: 0 0 14px; color: var(--do-text-muted); font-size: .88rem; line-height: 1.55; }
+.flag-intro { margin: 0; }
+
+.flag-form { display: grid; justify-items: start; gap: 16px; min-width: 0; max-width: 640px; }
+.flag-form fieldset { display: grid; gap: 2px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.flag-form legend,
+.flag-note > label,
+.flag-target > label { padding: 0; color: var(--do-text); font-size: .88rem; font-weight: 650; }
+.flag-form legend { margin-bottom: 4px; }
+.flag-form fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9rem; line-height: 1.4; cursor: pointer; }
+.flag-form input[type="radio"] { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--do-selection-text); }
+.flag-note { display: grid; gap: 6px; width: 100%; min-width: 0; }
+.flag-note > label > span { color: var(--do-text-muted); font-weight: 450; }
+.flag-note small { color: var(--do-text-muted); font-size: .8rem; line-height: 1.5; }
+.flag-note textarea,
+.flag-target select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--do-control-border);
+  border-radius: var(--do-radius-control);
+  background: var(--do-surface);
+  color: var(--do-text);
+  font-size: .9rem;
+}
+.flag-note textarea { resize: vertical; line-height: 1.5; }
+.flag-note textarea[aria-invalid="true"] { border-color: var(--do-error-text); }
+.flag-problem { margin: 0; color: var(--do-error-text); font-size: .88rem; font-weight: 600; }
+.flag-target { display: grid; gap: 6px; min-width: 0; }
+.flag-saved { display: grid; justify-items: start; gap: 6px; padding-block: 4px; }
+.flag-saved p { margin: 0; font-size: .9rem; line-height: 1.55; }
+
+/* The list on Data requests. */
+.flagged-mismatches { display: grid; gap: 18px; min-width: 0; max-width: 1000px; }
+.flagged-mismatches > h2 { margin: 0; }
+.flagged-mismatches > p { max-width: 80ch; margin: 0; color: var(--do-text-muted); font-size: .88rem; line-height: 1.55; }
+.flag-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.flag-item { display: grid; gap: 10px; min-width: 0; padding: 20px 0; border-top: 1px solid var(--do-border); overflow-wrap: anywhere; }
+.flag-item h4 { margin: 0; color: var(--do-text); font-size: 1rem; line-height: 1.4; }
+.flag-item p { max-width: 80ch; margin: 0; font-size: .88rem; line-height: 1.55; }
+.flag-item blockquote { max-width: 80ch; margin: 0; padding-left: 12px; border-left: 2px solid var(--do-border); font-size: .9rem; line-height: 1.55; }
+.flag-item .flag-source { color: var(--do-text-muted); font-size: .82rem; }
+.flag-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; min-width: 0; }
+.flag-controls .flag-target { flex: 0 1 280px; }
+.flag-controls .button,
+.flag-controls .text-button { min-height: 44px; }
+.flag-next { display: flex; align-items: center; min-height: 44px; color: var(--do-text-muted); }
+.flag-trace h3 { margin: 6px 0 12px; font-size: 1.05rem; }
+.flag-download { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.flag-download small { max-width: 60ch; color: var(--do-text-muted); font-size: .8rem; line-height: 1.5; }
+@media (max-width: 600px) {
+  .flag-controls .flag-target { flex-basis: 100%; }
+}

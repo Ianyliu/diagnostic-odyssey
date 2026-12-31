@@ -119,8 +119,8 @@ export function WorkspaceContextStrip({ advisorAvailable = false }: { advisorAva
                 </div>
               </dl>
               <p>
-                <strong>This workspace lives in this browser tab.</strong> Selections, assumptions and data
-                requests are cleared when the tab is reloaded or closed, and a new tab starts from the defaults.
+                <strong>This workspace lives in this browser tab.</strong> Selections, assumptions, data
+                requests and flags are cleared when the tab is reloaded or closed, and a new tab starts from the defaults.
                 Only scenarios you explicitly save in Strategy Lab are kept.
               </p>
               <p>
