@@ -88,7 +88,9 @@ await check("the overview answers move with the plan, and nothing outside the la
   const brief = async () => (await page.locator("main").innerText()).replace(/\s+/g, " ");
   const before = await brief();
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Strategy Lab/ }).click();
-  await page.getByRole("link", { name: "Before you commit", exact: true }).click();
+  await page.getByRole("link", { name: "Route to a decision", exact: true }).click();
+  await heading(page, "The route to a decision");
+  await bar(page, "Separate concepts");
   await heading(page, "Before you commit");
   const limits = page.locator(".lab-home-map .lab-answer");
   assert.match(await limits.innerText(), /fewer than 12\.5% or more than 31\.3%/);
@@ -341,7 +343,9 @@ await check("commitment: check-in, downloads, and the one deliberate way into St
   assert.equal(await page.locator("#pilot-reach").inputValue(), "25");
   // Changing Strategy Lab afterwards is noticed, and the lab does not mix the two plans.
   await page.getByRole("button", { name: /^Focused Clinic Pilot/ }).click();
-  await page.getByRole("link", { name: "Before you commit", exact: true }).click();
+  await page.getByRole("link", { name: "Route to a decision", exact: true }).click();
+  await heading(page, "The route to a decision");
+  await bar(page, "Separate concepts");
   await heading(page, "Before you commit");
   await bar(page, "Limits");
   await page.getByText(/scenario in Strategy Lab has changed since you edited this plan/).waitFor();
