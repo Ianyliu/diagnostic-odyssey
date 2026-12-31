@@ -4,7 +4,7 @@
 
 Diagnostic Odyssey is a static-first, artifact-driven planning application. Statistical estimation happens offline; runtime code validates and presents versioned artifacts and performs transparent deterministic scenario arithmetic.
 
-The architecture intentionally avoids a premature backend, authentication, patient data storage, live model fitting, and AI-dependent calculations.
+The public architecture intentionally avoids a general-purpose backend, account-based synchronization, patient data storage, live model fitting, and AI-dependent calculations. Authentication and server-side inference exist only for the explicitly protected Preview guidance lane.
 
 ## Runtime flow
 
@@ -94,15 +94,20 @@ Reproducible download/ingestion helpers for sources that permit scripted retriev
 /burden/admin        Healthcare-work/administrative burden
 /burden/human        Mental-health/human burden
 /local-context       02 Local context (34-indicator WV constraint matrix + Use in Strategy Lab)
+/map                 Unreviewed county context preview; no analytical export
 /pilot               03 Strategy Lab (presets, sliders, visuals, Decision Inspector, Compare Strategies, sensitivity)
 /brief               04 Planning Brief (Known·Assumed·Unknown memo, Insights, JSON/PDF, Analyze with AI)
+/brief/present       Full-screen view of the current Brief; not a separate export
 /data-requests       Data requests (optional companion; Known/Assumed/Unknown strip, opt-in Brief selection)
 /evidence            Intervention evidence & limits (supporting route)
+/synthesis           Exploratory analyst-entered meta-analysis; unadmitted
 /advisor             Strategy AI Studio (Prompt Studio, Illustrative exploration, Preview-gated Gemini)
 /concept/future-ai   Strategy AI Studio alias (redirects to /brief when VITE_FUTURE_AI_EXPERIENCE_DEMO=off or hidden)
 ```
 
 The bar under the header lists the views and supporting tools of the current stage (`stageViewsForPath`), and its *Scope* disclosure opens the **Edition 01** `EditionDrawer` (Coverage & Roadmap) without navigating away from the current task. The working vertical slice is `01 Burden → 02 Local context → 03 Strategy Lab → 04 Planning Brief` (with optional `Data requests`).
+
+The actual Strategy Lab is integrated into `apps/web` at `/pilot`; separate design experiments are historical, not an additional runtime. The mismatch flag store is independent of the scenario engine, Brief composition and AI handoff. Flags are cleared on reload and can be downloaded separately, but never alter evidence or exports of the Brief.
 
 ## Data boundaries
 

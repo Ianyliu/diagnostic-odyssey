@@ -51,7 +51,7 @@
 - `tests/browser/pilot-parity.mjs` (rendered parity for `/pilot`) and `tests/unit/pilot-parity.test.mjs` (its negative tests: empty or incomplete captures, duplicate or malformed states, failed interactions and unbounded noise exclusions cannot pass).
 
 ### CI
-Each push/PR runs the `CI` workflow (typecheck, unit tests, tooling tests, characterization, Python validators, reviewed-artifact inventory, ESLint, build, repeated-build byte stability, and informational coverage; plus a separate R job). Path-filtered browser, accessibility and security workflows run for relevant pull requests. See the [workflow matrix](operations/ci-workflows.md).
+Each push to `main` and each PR runs the `CI` workflow (typecheck, unit tests, tooling tests, documentation links, characterization, offline bakeoff harness tests, Python validators and research-horizon scan tests, reviewed-artifact inventory, ESLint, build, repeated-build byte stability, and informational coverage; plus a separate R job). Path-filtered browser, accessibility and security workflows run for relevant pull requests. See the [workflow matrix](operations/ci-workflows.md) and [Vercel project notes](operations/vercel-projects.md) for the distinction between repository tests and external deployment status.
 
 ## Still required before analytical release
 

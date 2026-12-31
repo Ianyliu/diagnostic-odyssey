@@ -48,5 +48,4 @@ GEMINI_API_KEY=... npm run bakeoff -- --provider gemini --allow-live-gemini
 
 ## Status
 
-No live comparison has been recorded yet. It needs a machine running Ollama and, for Gemini, a key whose billing terms
-the owner has checked.
+No live comparison has been recorded yet. Issue #133 closed automatically when linked PR #134 merged through #196; the harness and offline tests are implemented, but neither provider was qualified by a live comparison. Reopen the issue only if the owner elects to run it. It needs a machine running Ollama and, for Gemini, a key whose billing terms the owner has checked.

@@ -33,12 +33,13 @@ networking denied (macOS `sandbox-exec`, Linux `unshare`) to prove it.
 3. `test`: all workspace unit tests (including Python-backed schema agreement tests).
 4. `test:tools`: tests of repository tooling (reviewed-artifact verifier).
 5. `test:characterization`: exact-equivalence comparison with the recorded baseline (see below).
-6. `verify:artifacts`: reviewed artifacts against the authoritative inventory
+6. `test:bakeoff`: offline tests of the synthetic provider harness using mock/stubbed providers; no live calls.
+7. `verify:artifacts`: reviewed artifacts against the authoritative inventory
    (`scripts/verify/reviewed-artifacts.inventory.json`), then every runtime selection of a
    reviewed artifact against the active-artifact manifest (`artifacts/active-reviewed-artifacts.json`).
    The web build runs the same manifest check before bundling.
-7. `verify:docs`: relative links and anchors in maintained Markdown (historical archives excluded).
-8. `build`: production Vite build.
+8. `verify:docs`: relative links and anchors in maintained Markdown (historical archives excluded).
+9. `build`: production Vite build.
 
 `npm run check:full` adds `test:py` (Python unit tests and the candidate-output verifier),
 `test:r` (synthetic R pipeline tests) and `verify:build` (repeated-build byte stability).
@@ -53,7 +54,7 @@ Not covered by either command, and required where relevant to your change:
 - `python3 -m unittest discover -s tests/browser -p 'test_workstream_h_inventory.py'` (needs PyMuPDF).
 - `npm run test:coverage` is informational only; there are no coverage thresholds.
 
-Passing software checks is **not** scientific release approval.
+Passing software checks is **not** scientific release approval. A failed external deployment is not necessarily a failed repository test; see [Vercel projects](docs/operations/vercel-projects.md) for the isolated design-preview configuration issue. Do not disable legitimate checks to hide it.
 
 ## Behavior-preserving changes need equivalence evidence
 

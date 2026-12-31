@@ -35,7 +35,7 @@ Diagnostic Odyssey connects those questions without confusing them. It is a rese
 ## At a glance
 
 > [!IMPORTANT]
-> **Current evidence:** 21 reviewed national 2024 MEPS estimates across three populated domains (13 economic/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing) · **34** reviewed West Virginia state-level HRSA + ACS indicators (no county-level data) · 2 descriptive Typical Ranges · 1 specialized documentation-linked secondary indicator (Candidate A, separate from the primary burden ledger).
+> **Current evidence:** 21 reviewed national 2024 MEPS estimates across three populated domains (13 economic/healthcare, 4 administrative, 4 mental-health; Work & Function stays explicitly missing) · **34** reviewed West Virginia state-level HRSA + ACS indicators (no reviewed county-level context) · 2 descriptive Typical Ranges · 1 specialized documentation-linked secondary indicator (Candidate A, separate from the primary burden ledger).
 
 ### Evidence you can inspect
 
@@ -50,7 +50,7 @@ The application retains the published unit, uncertainty, universe and source ide
 ### Decisions you can stress-test
 
 - Compare bounded pilot assumptions, reach, capacity and modeled program-resource requirements.
-- Identify the operational information needed to reduce uncertainty.
+- Identify the operational information needed to reduce uncertainty, including starting a structured data request directly from a reviewed national finding.
 - Prepare a source-traceable decision brief, compare saved scenario versions and present the current Brief to stakeholders.
 
 ## The workflow
@@ -78,13 +78,16 @@ The scenario calculations test assumptions; they do not estimate an intervention
 | Scenario planning and saved versions | Explicit save, rename, duplicate, delete, restore and compare two or three versions with their saved assumptions and evidence-release basis; tab-local by default, device-local only by opt-in |
 | Decision Inspector, sensitivity and capacity threshold | Deterministic arithmetic and rule-based interpretation, not predictions, rankings or savings |
 | Data requests and Planning Brief | Explicit selection, stale-request handling, traceable executive memo, JSON archival companion and browser print/PDF |
-| Flag a mismatch | Session-only flags on figures and planning inputs, listed on Data requests; a request for attention, never evidence, and never in the Brief ([specification](docs/specs/flag-a-mismatch.md)) |
+| Flag a mismatch | Flags on figures and planning inputs, listed on Data requests; cleared on reload, with a separate optional JSON download; never evidence, never in the Brief or AI handoff ([specification](docs/specs/flag-a-mismatch.md)) |
 | Present (boardroom mode) | Full-screen view of the current Brief with keyboard navigation; adds no data or claim and is not a separate export ([specification](docs/specs/boardroom-mode.md)) |
 | Evidence synthesis workbench | Exploratory fixed/random-effects meta-analysis of analyst-entered results; not a systematic review, not admitted to the Brief or any export |
 | County map preview | Unreviewed CDC PLACES candidate context for West Virginia, with spatial association analysis; not Long COVID data and excluded from the Brief, AI handoff and exports |
+| ME/CFS edition compatibility | The adapter demonstrates reuse of the scenario and Brief architecture with all burden estimates explicitly unavailable; no ME/CFS analytical release ([compatibility notes](conditions/mecfs/README.md)) |
 | Strategy AI Studio | Deterministic insights, user-operated AI handoff and illustrative exploration; protected on-site inference is Preview-only |
 
 Most workspace state is session-only. Only explicitly saved scenarios may be kept on the device; no account-based synchronization is provided. JSON export archives the Brief and cannot restore a workspace session.
+
+**December 30, 2026 status:** the backlog integration (#196), redesign (#197), development dependency lockfile update (#198), and session-only mismatch feature (#199) are merged. Twelve issues remain open as of this snapshot; the [backlog](docs/governance/backlog-2026-12-29.md) identifies the review and owner decisions still needed. No new evidence was promoted by these changes. The actual Strategy Lab is part of the main app at `/pilot`, not a standalone deployment ([Vercel projects](docs/operations/vercel-projects.md)).
 
 See [Capability status](docs/capability-status.md) for the complete distinction between production, exploratory, candidate, illustrative and Preview-only features.
 
@@ -174,7 +177,7 @@ npm run check
 npm run check:full
 ```
 
-`npm run check` covers typechecking, lint, workspace and tooling tests, scientific/API characterization, reviewed-artifact verification, documentation links and production build. `check:full` additionally runs Python and synthetic R tests and repeated-build byte stability. Browser acceptance, offline verification and the Vercel function build check are separate.
+`npm run check` covers typechecking, lint, workspace and tooling tests, scientific/API characterization, offline mock/stub provider bakeoff tests, reviewed-artifact verification, documentation links and production build. `check:full` additionally runs Python and synthetic R tests and repeated-build byte stability. Browser acceptance, offline verification and the Vercel function build check are separate.
 
 See [Contributing](CONTRIBUTING.md#what-npm-run-check-covers), [Testing](docs/testing.md), and [browser suites](tests/browser/README.md) for prerequisites and exact commands.
 
@@ -203,9 +206,9 @@ Runtime selection is declared in [the active reviewed-artifact manifest](artifac
 
 ## Design & brand (Strategic Atlas)
 
-Strategic Atlas uses a route mark that is solid where evidence is known, dashed where it is assumed and open where it is missing, editorial typography and a semantic visual grammar that distinguishes reviewed evidence, local context, assumptions, information gaps and warnings. Light, dark and print presentations use the shared UI tokens; fonts are self-hosted and status meaning is never conveyed by color alone.
+Strategic Atlas uses a route mark that is solid where evidence is known, dashed where it is assumed and dotted or open where it is unknown, editorial typography and a semantic visual grammar that distinguishes reviewed evidence, local context, assumptions, information gaps and warnings. Light, dark and print presentations use the shared UI tokens; fonts are self-hosted and status meaning is never conveyed by color alone.
 
-See [Design and motion](docs/design-and-motion.md) for typography, tokens, responsive layout, motion and branding details.
+See [Design and motion](docs/design-and-motion.md) for typography, tokens, responsive layout, motion and branding details. The December redesign (PR #197) unifies these semantics across the site without changing calculation or export behavior; nine suggested functional changes remain proposals ([design review](docs/design-review-2026-12-29.md)).
 
 ## Visual QA & design documentation
 
