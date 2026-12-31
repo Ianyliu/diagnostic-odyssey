@@ -64,7 +64,7 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
             <h3>What the answers changed</h3>
             <ul>{state.answers.map(answer => (
               <li key={`${answer.key}${answer.on}${answer.after.low}`}>
-                <strong>{UNKNOWN_LABELS[answer.key]}</strong> went from {rangeText(answer.key, answer.before, answer.unit)} to {rangeText(answer.key, answer.after, answer.unit)}, based on {BASIS_LABELS[answer.basis]} ({answer.on}).{" "}
+                <strong>{UNKNOWN_LABELS[answer.key]}</strong> was {rangeText(answer.key, answer.before, answer.unit)} and is now {rangeText(answer.key, answer.after, answer.unit)}, based on {BASIS_LABELS[answer.basis]} ({answer.on}).{" "}
                 {answer.choiceBefore === answer.choiceAfter
                   ? <>When it came in, the choice stayed “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations instead of {outOfHundred(answer.wrongBefore, 1)}.</>
                   : <>When it came in, the choice went from “{answer.choiceBefore}” to “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations.</>}

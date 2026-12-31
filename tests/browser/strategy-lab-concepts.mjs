@@ -198,7 +198,7 @@ await check("find out first: request, answer, and what the answer changed", asyn
   await field(eligible, "Lowest").fill("11000");
   await eligible.getByRole("button", { name: "Use this answer" }).click();
   assert.match(await eligible.innerText(), /11,000 to 13,000, from results from a similar program/);
-  assert.match(await page.locator(".lab-changes").innerText(), /People eligible went from 7,200 to 16,800 to 11,000 to 13,000, based on results from a similar program/);
+  assert.match(await page.locator(".lab-changes").innerText(), /People eligible was 7,200 to 16,800 and is now 11,000 to 13,000, based on results from a similar program/);
   assert.match(await page.locator(".lab-changes").innerText(), /When it came in, the choice/);
 
   assert.equal(await page.locator(".is-options").count(), 0, "nothing is compared until a rule is chosen");
