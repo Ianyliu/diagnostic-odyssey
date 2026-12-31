@@ -362,6 +362,7 @@
 .lab-channel-out { fill: none; stroke: var(--do-error-text); stroke-width: 3; stroke-linecap: round; }
 .lab-page svg .lab-channel-question { fill: var(--do-text); font-size: 13px; font-weight: 650; }
 .lab-page svg .lab-channel-reason { fill: var(--do-error-text); font-size: 12.5px; font-weight: 600; paint-order: stroke; stroke: var(--do-canvas); stroke-width: 4px; }
+.lab-channel-reasons { margin: 6px 0 0; color: var(--do-error-text); font-size: 0.86rem; font-weight: 600; line-height: 1.5; }
 .lab-key.is-spread::before { width: 5px; height: 16px; border-radius: 0; background: var(--do-assumption-text); opacity: 0.5; }
 .lab-route-note { max-width: 86ch; margin: 0; color: var(--do-text-muted); font-size: 0.92rem; line-height: 1.6; }
 .lab-route-note a { color: var(--do-text); }

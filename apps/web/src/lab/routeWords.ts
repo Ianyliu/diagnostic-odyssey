@@ -1,7 +1,7 @@
 import { rangeProblem } from "./answers.ts";
 import {
   BASIS_LABELS, BREAK_REASONS, UNKNOWN_CLAUSES, UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS,
-  count, lowerFirst, money, percent, percentDown, percentUp, promiseSentence, unknownValue
+  bandEnds, count, lowerFirst, money, percent, percentDown, percentUp, promiseSentence, unknownValue
 } from "./format.ts";
 import type { LabInputs, LabState } from "./labStore.ts";
 import { holdInterval, type HoldInterval } from "./model/limits.ts";
@@ -44,11 +44,14 @@ export function routeAnswer(inputs: LabInputs, route: DecisionRoute): string {
       : `${ask} It is the last thing you can settle before starting.`;
   }
   if (!now.sure) return "Your answers are still too wide apart: the plan holds for certain at no level of turnout. Narrow one, or change the plan.";
-  return `${open.length > 0 ? "At your current guesses, nothing else you could ask changes the picture" : "Your questions are answered"}. Wherever in their ranges the answers fall, the plan holds while ${bandText(now.sure)} of eligible people come forward. Only starting settles that, so agree now when you will check.`;
+  return `${open.length > 0 ? "At your current guesses, nothing else you could ask changes the picture" : "Your questions are answered"}. Wherever in their ranges the answers fall, the plan holds while ${bandText(now.sure)} of eligible people come forward. ${standing(now, world.uptake) === "sure" ? "Only starting settles that, so agree now when you will check." : `Your best guess, ${percent(world.uptake)}, is outside that.`}`;
 }
 
 /** Turnout limits, rounded inwards. */
-export const bandText = ({ low, high }: Range): string => `${percentUp(low)} to ${percentDown(high)}`;
+export function bandText(range: Range): string {
+  const { low, high } = bandEnds(range);
+  return low === high ? low : `${low} to ${high}`;
+}
 
 export function turnoutText(hold: HoldInterval): string {
   if (hold.lowBreaks && hold.highBreaks) return `${bandText(hold)} of eligible people`;
@@ -65,14 +68,16 @@ export function limitText(key: AskKey, value: number, side: "low" | "high", cost
 }
 
 /** "more than 15,000", "less than 80% of the places staffed", or both. Null when no answer in the range breaks the plan. */
-function breakingAnswer(inputs: LabInputs, key: AskKey, holds: HoldInterval | null): string | null {
+export function breakingAnswer(inputs: LabInputs, key: AskKey, holds: HoldInterval | null): string | null {
   const range = inputs.ranges[key];
   if (!holds || !couldBreak(holds, range)) return null;
   const limit = (side: "low" | "high") => limitText(key, holds[side], side, inputs.plan.costPerPerson);
   const less = key === "eligible" ? "fewer" : "less";
   const unit = key === "delivery" ? " of the places staffed" : "";
-  const below = range.low < holds.low ? `${less} than ${limit("low")}` : null;
-  const above = range.high > holds.high ? `more than ${limit("high")}` : null;
+  // Counts of people are rounded to three figures, so the line is only about there.
+  const about = key === "eligible" ? "about " : "";
+  const below = range.low < holds.low ? `${less} than ${about}${limit("low")}` : null;
+  const above = range.high > holds.high ? `more than ${about}${limit("high")}` : null;
   return `${[below, above].filter(Boolean).join(" or ")}${unit}`;
 }
 

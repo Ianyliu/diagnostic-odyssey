@@ -7,7 +7,7 @@ import { InlineNumber } from "../../lab/components/PlanSentence";
 import { BREAK_REASONS, UNKNOWN_CLAUSES, count, lowerFirst, money, promiseSentence } from "../../lab/format";
 import { choosePlaces, editPlan } from "../../lab/labEdits";
 import { brokenParts, evaluate } from "../../lab/model/plan";
-import { routeFor, routeOrder, turnoutText } from "../../lab/routeWords";
+import { breakingAnswer, routeFor, routeOrder, turnoutText } from "../../lab/routeWords";
 import { useLab } from "../../lab/useLab";
 import "../../lab/lab.css";
 import { AUDIENCE, KnownLines, MissingLines } from "./shared";
@@ -77,6 +77,7 @@ function PilotSentence({ scenario }: { scenario: Scenario }) {
   const { end } = route;
   const broken = brokenParts(outcome, promise)[0];
   const next = route.stops.find(stop => !stop.answered && stop.matters);
+  const breaking = next ? breakingAnswer(lab, next.key, next.works) : null;
   const example = lab.examples.promise.length + lab.examples.ranges.length > 0;
   return (
     <div className="dh-pilot lab-page">
@@ -89,11 +90,11 @@ function PilotSentence({ scenario }: { scenario: Scenario }) {
       <p className={broken ? "dh-verdict is-broken" : "dh-verdict"} aria-live="polite">
         {lab.problem ?? (!broken && end ? `If your other guesses are right, this plan holds while ${turnoutText(end)} come forward.`
           : `This plan breaks: ${lowerFirst(BREAK_REASONS[broken ?? "minPeople"])}. ${end ? `It needs ${turnoutText(end)} to come forward.` : "No level of turnout would fix it."}`)}
-        {!broken && next && ` Find out ${UNKNOWN_CLAUSES[next.key]} first.`}
+        {!broken && next && ` Find out ${UNKNOWN_CLAUSES[next.key]} first${breaking ? `: ${breaking} would break it` : ""}.`}
       </p>
       <Link className="button" to={labConceptsEnabled ? LAB_ROUTE.to : "/pilot"}>See what to ask, and why</Link>
       <p className="dh-note">
-        Type over any underlined number: solid ones are choices, dashed ones are guesses. To hold, the plan has to {promiseSentence(promise)}. {example && "The numbers, the terms and the ranges behind the advice start as examples. "}Holding means meeting those terms. It says nothing about whether the program helps people.
+        Type over any underlined number. It “holds” if it can {promiseSentence(promise)}. That says nothing about whether it helps people.{example && " All of these start as examples."}
       </p>
     </div>
   );

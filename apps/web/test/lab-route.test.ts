@@ -155,7 +155,7 @@ test("the page says what to ask first, in words that match the figure", () => {
   const route = routeFor(inputs, state, order);
   assert.equal(order[0], "eligible");
   assert.deepEqual(order, ["eligible", "delivery", "unitCost"], "cost cannot break this plan by itself, so it comes last");
-  assert.equal(routeAnswer(inputs, route), "Find out how many people are eligible first. If your other guesses are right, more than 15,000 would break the plan.");
+  assert.equal(routeAnswer(inputs, route), "Find out how many people are eligible first. If your other guesses are right, more than about 15,000 would break the plan.");
   assert.equal(answerRule(inputs, "eligible", route.stops[0]!.works).text, "If your other guesses are right, the plan can take up to 15,000. More means too many left without a place.");
   assert.match(stopEffect(inputs, route, 2), /12\.5% to 31\.2% turnout\.$/);
   const short = routeFor(inputs, state, order, { delivery: 0.7 });
@@ -176,6 +176,31 @@ test("a turnout shown as a limit really keeps the promise", () => {
   const { plan, world, promise } = presets[1]!;
   assert.equal(bandText(holdInterval(plan, world, promise, "uptake")!), "12.5% to 31.2%");
   assert.equal(keepsPromise(plan, { ...world, uptake: 0.313 }, promise), false);
+});
+
+test("rounding never turns a narrow band inside out", () => {
+  const plan: LabPlan = { name: "Small", places: 60, fixedCost: 20_000, costPerPerson: 300, months: 12, ...splitRunningCost(20_000, 60, 0.5), timing: null };
+  const world: World = { eligible: 100_000, uptake: 0.0005, delivery: 1, unitCost: 1 };
+  const hold = holdInterval(plan, world, { minPeople: 40, maxLeft: 0.2, maxCostPerPerson: null, maxBudget: null }, "uptake")!;
+  const [low, high] = bandText(hold).split(" to ").map(Number.parseFloat) as [number, number];
+  assert.ok(low < high && low / 100 >= hold.low - 1e-9 && high / 100 <= hold.high + 1e-9, bandText(hold));
+  const pick = numbers(9);
+  for (let turn = 0; turn < 300; turn++) {
+    const from = pick(0, 0.4), to = from + pick(1e-5, 0.02);
+    const ends = bandText({ low: from, high: to }).split(" to ").map(Number.parseFloat);
+    assert.ok(ends[0]! / 100 >= from - 1e-9 && ends.at(-1)! / 100 <= to + 1e-9 && ends[0]! <= ends.at(-1)!, `${from} ${to} ${ends}`);
+  }
+});
+
+test("when every answer is in but the best guess is outside what is certain, the page says so", () => {
+  labStore.reset();
+  const live = () => ({ ...labInputs(labStore.get(), scenario), state: labStore.get(), scenario });
+  recordAnswer(live(), "eligible", { low: 10_000, best: 12_000, high: 14_000 }, "estimate", "2026-12-31");
+  recordAnswer(live(), "delivery", { low: 0.85, best: 1, high: 1 }, "estimate", "2026-12-31");
+  recordAnswer(live(), "unitCost", { low: 0.9, best: 1, high: 1.1 }, "estimate", "2026-12-31");
+  const lab = live();
+  assert.match(routeAnswer(lab, routeFor(lab, lab.state, routeOrder(lab, lab.state))), /holds while 17\.\d% to 22\.\d% of eligible people come forward\. Your best guess, 25%, is outside that\.$/);
+  labStore.reset();
 });
 
 test("a very narrow band is found, not stepped over", () => {

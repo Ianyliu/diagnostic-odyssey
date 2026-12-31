@@ -120,6 +120,7 @@
 .dh-live .lab-page { gap: 0; }
 .dh-live-stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 4px 0 0; padding: 0 64px 0 56px; list-style: none; }
 .dh-live-stops.lab-page { gap: 28px; }
+.dh-live .dh-live-note { margin-top: 10px; padding-inline: 56px 64px; color: var(--do-text-muted); font-size: 0.86rem; line-height: 1.5; }
 .dh-live-stops li { display: grid; gap: 4px; min-width: 0; }
 .dh-live-stops li > span { font-size: 0.92rem; font-weight: 600; }
 
@@ -152,7 +153,7 @@
 @media (max-width: 860px) {
   .dh-figures ul,   .dh-lenses, .dh-finale .dh-inner, .dh-live-stops { grid-template-columns: minmax(0, 1fr); }
   .dh-card.is-plan, .dh-card.is-evidence, .dh-card.is-tile { grid-column: 1 / -1; }
-  .dh-live figcaption, .dh-live-stops { padding-inline: 0; }
+  .dh-live figcaption, .dh-live-stops, .dh-live .dh-live-note { padding-inline: 0; }
   .dh-fan { justify-self: start; }
 }
 @media (max-width: 480px) {

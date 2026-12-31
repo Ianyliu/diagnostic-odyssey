@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { BREAK_REASONS, UNKNOWN_LABELS, UNKNOWN_SHORT, percent, percentDown, percentUp } from "../format";
+import { BREAK_REASONS, UNKNOWN_LABELS, UNKNOWN_SHORT, bandEnds, lowerFirst, percent } from "../format";
 import { standing, type Channel, type DecisionRoute } from "../model/route";
 import type { Range } from "../model/plan";
 import { Hatch, scale, ticks, useWidth } from "./figure";
@@ -34,12 +34,13 @@ export function ChannelFigure({ route, turnout, guess, height: wanted = 380 }: {
   const possible = stages.map(stage => stage.possible), sure = stages.map(stage => stage.sure);
   // What is certain at the end is what counts. While answers are still ranges it is narrower than what is possible.
   const limits = last.sure ?? last.possible;
+  const ends = limits && bandEnds(limits);
   const upper = limits && route.end?.highBreaks ? y.at(limits.high) : null;
   const lower = limits && route.end?.lowBreaks ? y.at(limits.low) : null;
 
   const spoken = [
     ...stages.map((stage, index) => `${index === 0 ? "Before asking" : `After ${UNKNOWN_SHORT[route.stops[index - 1]!.key]}`}: ${describe(stage)}`),
-    outAt < 0 ? `Your best guess, ${percent(guess)}, fits all the way.` : `Your best guess, ${percent(guess)}, stops fitting ${outAt === 0 ? "before anything is asked" : `after ${UNKNOWN_SHORT[route.stops[outAt - 1]!.key]}`}.`
+    outAt < 0 ? `Your best guess, ${percent(guess)}, ${standing(last, guess) === "sure" ? "fits all the way" : "could fit, but not for certain"}.` : `Your best guess, ${percent(guess)}, stops fitting ${outAt === 0 ? "before anything is asked" : `after ${UNKNOWN_SHORT[route.stops[outAt - 1]!.key]}`}.`
   ].join(" ");
 
   return (
@@ -74,26 +75,34 @@ export function ChannelFigure({ route, turnout, guess, height: wanted = 380 }: {
         {outAt >= 0 && <path className="lab-channel-out" d={`M${lineEnd - 7} ${guessY - 7}l14 14m0 -14l-14 14`} />}
 
         {upper !== null && limits && <>
-          <text className="lab-channel-limit" x={right + 8} y={upper + 4}>{percentDown(limits.high)}</text>
-          {upper - top > 24 && <text className="lab-channel-reason" x={right - 6} y={upper - 9} textAnchor="end">{BREAK_REASONS[route.end!.highBreaks!]}</text>}
+          <text className="lab-channel-limit" x={right + 8} y={upper + 4}>{ends!.high}</text>
+          {!narrow && upper - top > 24 && <text className="lab-channel-reason" x={right - 6} y={upper - 9} textAnchor="end">{BREAK_REASONS[route.end!.highBreaks!]}</text>}
         </>}
         {lower !== null && limits && <>
-          <text className="lab-channel-limit" x={right + 8} y={lower + 4}>{percentUp(limits.low)}</text>
-          {bottom - lower > 22 && <text className="lab-channel-reason" x={right - 6} y={lower + 18} textAnchor="end">{BREAK_REASONS[route.end!.lowBreaks!]}</text>}
+          <text className="lab-channel-limit" x={right + 8} y={lower + 4}>{ends!.low}</text>
+          {!narrow && bottom - lower > 22 && <text className="lab-channel-reason" x={right - 6} y={lower + 18} textAnchor="end">{BREAK_REASONS[route.end!.lowBreaks!]}</text>}
         </>}
         {!last.possible && <text className="lab-channel-reason" x={right - 6} y={(top + bottom) / 2} textAnchor="end">{narrow ? "Never holds" : "The plan breaks at every turnout"}</text>}
       </svg>
+      {narrow && (upper !== null || lower !== null) && (
+        <p className="lab-channel-reasons">
+          {upper !== null && <span>Above {ends!.high}: {lowerFirst(BREAK_REASONS[route.end!.highBreaks!])}.</span>}{" "}
+          {lower !== null && <span>Below {ends!.low}: {lowerFirst(BREAK_REASONS[route.end!.lowBreaks!])}.</span>}
+        </p>
+      )}
     </div>
   );
 }
 
+const between = (range: Range) => { const { low, high } = bandEnds(range); return `${low} to ${high}`; };
+
 function describe(stage: Channel): string {
   if (!stage.possible) return "the plan breaks at every turnout.";
-  const could = `it could hold at ${percentUp(stage.possible.low)} to ${percentDown(stage.possible.high)}`;
+  const could = `it could hold at ${between(stage.possible)}`;
   if (!stage.sure) return `${could}, at none for certain.`;
   return Math.abs(stage.sure.low - stage.possible.low) + Math.abs(stage.sure.high - stage.possible.high) < 1e-3
-    ? `it holds at ${percentUp(stage.sure.low)} to ${percentDown(stage.sure.high)}.`
-    : `${could}, and holds for certain at ${percentUp(stage.sure.low)} to ${percentDown(stage.sure.high)}.`;
+    ? `it holds at ${between(stage.sure)}.`
+    : `${could}, and holds for certain at ${between(stage.sure)}.`;
 }
 
 type Bands = readonly (Range | null)[];

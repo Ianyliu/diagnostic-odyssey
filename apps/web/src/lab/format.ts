@@ -20,6 +20,16 @@ export function percent(share: number): string {
 export const percentUp = (share: number): string => percent(Math.ceil(share * 1000 - 1e-6) / 1000);
 export const percentDown = (share: number): string => percent(Math.floor(share * 1000 + 1e-6) / 1000);
 
+/** Both ends of a band, rounded inwards, with as many decimals as it takes for a narrow one to survive that. */
+export function bandEnds({ low, high }: { readonly low: number; readonly high: number }): { readonly low: string; readonly high: string } {
+  for (let decimals = 1; decimals <= 6; decimals++) {
+    const unit = 10 ** (decimals + 2);
+    const from = Math.ceil(low * unit - 1e-6) / unit, to = Math.floor(high * unit + 1e-6) / unit;
+    if (from <= to) return { low: `${Number((from * 100).toFixed(decimals))}%`, high: `${Number((to * 100).toFixed(decimals))}%` };
+  }
+  return { low: percent(low), high: percent(high) };
+}
+
 export const points = (share: number): string => plural(Math.round(share * 100), "point");
 
 export const UNKNOWN_LABELS: Readonly<Record<UnknownKey, string>> = {

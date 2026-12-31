@@ -68,7 +68,7 @@ export function ClarityHome() {
         <section className="dh-card is-evidence" aria-labelledby="dh-reality">
           <h2 id="dh-reality">What is known</h2>
           <p className="dh-card-note">Reviewed, adults 18–64 with current Long COVID, U.S. 2024</p>
-          {spending && <p className="dh-giant"><Link to={measureLink(spending)}>{formatEstimateValue(spending)}</Link><span>average health care spending per person, for all causes{spending.distribution_summary && canDisplayDistributionSummary(spending) && `. Half spent less than ${formatNativeValue(spending.distribution_summary.p50, spending.unit)}`}</span><small>{formatEstimateInterval(spending)}</small></p>}
+          {spending && <p className="dh-giant"><Link to={measureLink(spending)}>{spending.distribution_summary && canDisplayDistributionSummary(spending) ? formatNativeValue(spending.distribution_summary.p50, spending.unit) : formatEstimateValue(spending)}</Link><span>{spending.distribution_summary && canDisplayDistributionSummary(spending) ? `is what half of them spent less than on health care, for all causes. The average was ${formatEstimateValue(spending)}` : "average health care spending per person, for all causes"}</span><small>Average: {formatEstimateInterval(spending)}</small></p>}
           {hours && <p className="dh-giant"><Link to={measureLink(hours)}>{figureOf(hours)} hours</Link><span>on medical bills and insurance, average per person</span><small>{formatEstimateInterval(hours)}</small></p>}
           <p className="dh-card-note is-last">Not costs caused by Long COVID, and not figures for West Virginia. <Link to="/burden">All {measureCount} measures</Link></p>
         </section>

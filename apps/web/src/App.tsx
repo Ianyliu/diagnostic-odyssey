@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { ArtifactState } from "./components/ArtifactState";
@@ -38,6 +38,12 @@ const DesignsPage = __DO_DESIGN_CANDIDATES__ ? lazy(() => import("./design/Desig
 const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
 const toolFallback = <p className="page" role="status">Opening…</p>;
 
+/** Dresses the pages in a design candidate while one is chosen. Otherwise it is not there at all. */
+function DesignGate({ children }: { children: ReactNode }) {
+  const design = useDesign();
+  return DesignLayer && design !== null ? <Suspense fallback={null}><DesignLayer>{children}</DesignLayer></Suspense> : <>{children}</>;
+}
+
 export function App() {
   const [showFutureConcept, setShowFutureConcept] = useState(FutureAIExperiencePage !== null);
   const advisorAvailable = FutureAIExperiencePage !== null && showFutureConcept;
@@ -45,7 +51,14 @@ export function App() {
   const home = DesignHome && design !== null && design !== "current"
     ? <Suspense fallback={null}><DesignHome design={design} /></Suspense>
     : <OverviewPage advisorAvailable={advisorAvailable} />;
-  const routes = (
+  return (
+    <ErrorBoundary>
+      <ArtifactProvider>
+        <ArtifactState>
+          <ScenarioLibraryProvider>
+          <MismatchFlagsProvider>
+          <UncertaintyLensProvider>
+          <DesignGate>
           <Routes>
             <Route path="brief/present" element={<Suspense fallback={toolFallback}><BoardroomPage /></Suspense>} />
             <Route element={<AppShell advisorAvailable={advisorAvailable} />}>
@@ -92,15 +105,7 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
-  );
-  return (
-    <ErrorBoundary>
-      <ArtifactProvider>
-        <ArtifactState>
-          <ScenarioLibraryProvider>
-          <MismatchFlagsProvider>
-          <UncertaintyLensProvider>
-          {DesignLayer && design !== null ? <Suspense fallback={null}><DesignLayer>{routes}</DesignLayer></Suspense> : routes}
+          </DesignGate>
           </UncertaintyLensProvider>
           </MismatchFlagsProvider>
           </ScenarioLibraryProvider>

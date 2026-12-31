@@ -1,4 +1,4 @@
-/* global process, document, window, console, localStorage */
+/* global process, document, window, console, localStorage, navigator */
 // The route to a decision (/lab/route) and the design candidates (/designs) on a production build: what
 // each interaction must change, what no design may change, layout and accessibility.
 import assert from "node:assert/strict";
@@ -244,7 +244,7 @@ await check("Plain sentence: the numbers can be typed over, and it says when the
   await page.getByRole("textbox", { name: "Places", exact: true }).fill("5000");
   await page.getByText(/^This plan breaks: over budget\./).waitFor();
   await page.getByRole("textbox", { name: "Share who come forward, percent" }).fill("30");
-  await page.getByText(/^If your other guesses are right, this plan holds while/).waitFor();
+  await page.getByText(/^If your other guesses are right, this plan holds while .* Find out .* first: /).waitFor();
   await page.getByRole("link", { name: "See what to ask, and why" }).click();
   assert.equal(await page.getByRole("textbox", { name: "Places", exact: true }).inputValue(), "5,000", "the plan goes along");
   assert.deepEqual(page.problems, []);
