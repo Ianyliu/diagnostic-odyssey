@@ -1,7 +1,7 @@
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { PILOT_STRATEGY_PRESETS } from "../data/planningScenarioDefaults.ts";
-import type { ArrivalPattern, StaffingPattern } from "./model/calendar.ts";
-import type { AcceptedRisk, GameState, ReplyKind, Attack } from "./model/challenge.ts";
+import { planTiming, type ArrivalPattern, type StaffingPattern } from "./model/calendar.ts";
+import type { AcceptedRisk, Attack, GameState, ReplyKind } from "./model/challenge.ts";
 import type { ChoiceRule, LabOption } from "./model/firstQuestion.ts";
 import { DEFAULT_LEARNING, type LearningDesign } from "./model/learning.ts";
 import {
@@ -24,7 +24,7 @@ import {
  * Lab state lives in memory for this tab, outside React, so it survives a visit to Data requests and
  * back without adding a provider to the application. It never reads or writes storage, and it never
  * changes the applied scenario, the Brief or its exports; only the analyst's explicit "Use this plan"
- * does that, through the application's own setter.
+ * and "Create a data request" do that, through the application's own functions.
  */
 
 export interface Condition { readonly key: UnknownKey; readonly end: "low" | "high"; readonly value: number }
@@ -50,26 +50,61 @@ export interface Game {
 /** What a finished challenge settled, valid only for the inputs in `signature`. */
 export interface Agreed {
   readonly signature: string;
+  /** How many rounds had been played when it was kept; more since then means it is out of date. */
+  readonly rounds: number;
+  /** Things to confirm before starting. */
   readonly conditions: readonly Condition[];
+  /** Turnout limits, which can only be watched once the pilot runs. */
+  readonly watch: readonly Condition[];
   readonly acceptedRisks: readonly AcceptedRisk[];
-  /** How many things must still go wrong at once; null when nothing in the ranges breaks it. */
+  /** How many things must still go wrong at once; null when nothing else in the ranges breaks it. */
   readonly takes: number | null;
 }
 
-export type Decision = "go" | "go-if" | "not-yet";
+export type DecisionValue = "go" | "go-if" | "not-yet";
+/** A decision belongs to the plan it was made about. */
+export interface Decision { readonly value: DecisionValue; readonly signature: string }
+
+/** Where a range came from. Fixed choices, so no names or stories are typed in. None of these is a reviewed source. */
+export type Basis = "guess" | "estimate" | "similar" | "records";
+
+export interface Answer {
+  readonly key: UnknownKey;
+  readonly basis: Exclude<Basis, "guess">;
+  readonly on: string;
+  readonly before: Range;
+  readonly after: Range;
+  /** Today's choice before and after, in words, and how often it would be wrong (shares of the combinations tested). */
+  readonly choiceBefore: string;
+  readonly choiceAfter: string;
+  readonly wrongBefore: number;
+  readonly wrongAfter: number;
+}
+
+export type PlanChoices = Omit<LabPlan, "name" | "timing">;
+
+export interface LabEdit {
+  readonly plan: PlanChoices;
+  readonly world: World;
+  /** The applied scenario this edit started from. */
+  readonly base: string;
+}
 
 export interface LabState {
   /** Null means the lab follows the scenario applied in Strategy Lab. */
-  readonly plan: LabPlan | null;
-  readonly world: Pick<World, "eligible" | "uptake"> | null;
+  readonly edit: LabEdit | null;
   readonly ranges: Partial<Readonly<Record<UnknownKey, Range>>>;
   readonly promise: PlanPromise;
-  readonly rule: ChoiceRule;
+  /** True once the analyst has said the example ranges and promise are theirs. */
+  readonly confirmed: boolean;
+  readonly answers: readonly Answer[];
+  /** Null until the analyst chooses to compare options and says how to choose between them. */
+  readonly rule: ChoiceRule | null;
   readonly alternatives: readonly LabOption[];
   readonly arrivals: ArrivalPattern;
   readonly staffing: StaffingPattern;
-  /** Monthly places set by hand, valid only for the plan they were drawn for. */
-  readonly drawnPlaces: { readonly for: string; readonly places: readonly number[] } | null;
+  /** Share of the plan's places opened each month, when set by hand. */
+  readonly drawn: readonly number[] | null;
   readonly learning: LearningDesign;
   readonly learningPeople: number | null;
   readonly game: Game | null;
@@ -81,7 +116,10 @@ const preset = (id: string): LabOption => {
   const found = PILOT_STRATEGY_PRESETS.find(item => item.id === id);
   if (!found) throw new Error(`Unknown preset ${id}`);
   const { values } = found;
-  return { id, name: found.label, places: values.capacity, fixedCost: values.fixed_cost, costPerPerson: values.per_participant_cost, months: values.horizon_months };
+  return {
+    id, name: found.label, places: values.capacity, fixedCost: values.fixed_cost, costPerPerson: values.per_participant_cost,
+    months: values.horizon_months, grows: true, timing: null
+  };
 };
 
 /** Alternatives come from the existing presets; "two clinics" is simply the clinic preset twice. */
@@ -96,8 +134,8 @@ export function defaultAlternatives(): LabOption[] {
 
 export function initialLabState(): LabState {
   return {
-    plan: null, world: null, ranges: {}, promise: DEFAULT_PROMISE, rule: "cheapest", alternatives: defaultAlternatives(),
-    arrivals: "even", staffing: "build-up", drawnPlaces: null, learning: DEFAULT_LEARNING, learningPeople: null,
+    edit: null, ranges: {}, promise: DEFAULT_PROMISE, confirmed: false, answers: [], rule: null, alternatives: defaultAlternatives(),
+    arrivals: "even", staffing: "even", drawn: null, learning: DEFAULT_LEARNING, learningPeople: null,
     game: null, agreed: null, decision: null
   };
 }
@@ -126,53 +164,76 @@ export interface LabInputs {
   readonly world: World;
   readonly ranges: Ranges;
   readonly promise: PlanPromise;
+  /** The plan alone, or with the alternatives once the analyst has asked to compare. */
   readonly options: readonly LabOption[];
-  /** True when the lab's plan is no longer the scenario applied in Strategy Lab. */
+  /** True when the lab's plan would change the scenario applied in Strategy Lab. */
   readonly differs: boolean;
+  /** True when the applied scenario was changed after the lab's plan was edited. */
+  readonly moved: boolean;
+  /** Which numbers are still the lab's examples rather than the analyst's own. */
+  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[] };
   readonly problem: string | null;
 }
 
-const samePlan = (a: LabPlan, b: LabPlan) =>
-  a.places === b.places && a.fixedCost === b.fixedCost && a.costPerPerson === b.costPerPerson && a.months === b.months;
+/** The numbers of the applied scenario that the lab works with. */
+export function scenarioKey(scenario: Scenario): string {
+  return [scenario.eligible_population, scenario.reach, scenario.capacity, scenario.horizon_months, scenario.fixed_cost, scenario.per_participant_cost].join("/");
+}
 
 export function labInputs(current: LabState, scenario: Scenario): LabInputs {
+  const { edit } = current;
   const applied = planFromScenario(scenario);
-  const appliedWorld = worldFromScenario(scenario);
-  const plan = current.plan ?? applied;
-  const world: World = { ...appliedWorld, ...(current.world ?? {}) };
+  const choices: PlanChoices = edit?.plan ?? applied;
+  const world = edit?.world ?? worldFromScenario(scenario);
+  const months = Math.max(1, Math.round(choices.months));
+  const drawn = current.drawn && current.drawn.length === months ? current.drawn : null;
+  const timing = Number.isFinite(months) && months <= 60 ? planTiming(current.arrivals, current.staffing, drawn, months) : null;
+  const plan: LabPlan = { ...choices, name: "Your plan", timing };
   const ranges = Object.fromEntries(UNKNOWN_KEYS.map(key =>
     [key, rangeAround(current.ranges[key] ?? defaultRange(key, world), world[key])])) as Record<UnknownKey, Range>;
+  const sameAsPlan = (option: LabOption) =>
+    option.places === plan.places && option.fixedCost === plan.fixedCost && option.costPerPerson === plan.costPerPerson;
+  // Alternatives run for as long as the plan and open the same way, so only their size and cost differ.
+  const alternatives = current.rule === null ? [] : current.alternatives.filter(option => !sameAsPlan(option))
+    .map(option => ({ ...option, months: plan.months, grows: plan.grows, timing }));
   return {
     plan, world, ranges, promise: current.promise,
-    options: [{ ...plan, id: "yours" }, ...current.alternatives.filter(option => !samePlan(option, plan))],
-    differs: !samePlan(plan, applied) || world.eligible !== appliedWorld.eligible || world.uptake !== appliedWorld.uptake,
+    options: [{ ...plan, id: "yours" }, ...alternatives],
+    differs: scenarioKey(scenarioFromLab(scenario, { plan, world })) !== scenarioKey(scenario),
+    moved: edit !== null && edit.base !== scenarioKey(scenario),
+    examples: {
+      promise: !current.confirmed && current.promise === DEFAULT_PROMISE,
+      ranges: current.confirmed ? [] : UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined)
+    },
     problem: labInputProblem(plan, world)
   };
 }
 
-/** The applied scenario with the lab's plan written into it. Windows, mechanism and provenance stay as they were. */
-export function scenarioFromLab(scenario: Scenario, inputs: Pick<LabInputs, "plan" | "world">): Scenario {
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * The applied scenario with the lab's plan written into it. Strategy Lab has one number for places and
+ * one for cost per person, so the best guesses for staffing and cost are folded in. Recognition
+ * windows, mechanism and provenance stay as they were.
+ */
+export function scenarioFromLab(scenario: Scenario, { plan, world }: Pick<LabInputs, "plan" | "world">): Scenario {
   return {
     ...scenario,
-    eligible_population: inputs.world.eligible,
-    reach: inputs.world.uptake,
-    capacity: inputs.plan.places,
-    fixed_cost: inputs.plan.fixedCost,
-    per_participant_cost: inputs.plan.costPerPerson,
-    horizon_months: inputs.plan.months
+    eligible_population: world.eligible,
+    reach: world.uptake,
+    capacity: world.delivery === 1 ? plan.places : Math.round(plan.places * world.delivery),
+    fixed_cost: cents(plan.fixedCost),
+    per_participant_cost: cents(plan.costPerPerson * world.unitCost),
+    horizon_months: plan.months
   };
 }
 
-/** Identifies the inputs a challenge or a drawn calendar was made for, so it never outlives them. */
+/** Identifies the inputs that a challenge, a decision or an agreement was made for. */
 export function inputSignature(inputs: Pick<LabInputs, "plan" | "world" | "ranges" | "promise">): string {
   const { plan, world, ranges, promise } = inputs;
   return JSON.stringify([
-    plan.places, plan.fixedCost, plan.costPerPerson, plan.months,
+    plan.places, cents(plan.fixedCost), plan.costPerPerson, plan.months, plan.grows, plan.timing,
     ...UNKNOWN_KEYS.map(key => [world[key], ranges[key].low, ranges[key].high]),
-    promise.minPeople, promise.maxTurnedAway, promise.maxCostPerPerson, promise.maxBudget
+    promise.minPeople, promise.maxLeft, promise.maxCostPerPerson, promise.maxBudget
   ]);
-}
-
-export function planSignature(plan: LabPlan): string {
-  return `${plan.places}/${plan.months}`;
 }

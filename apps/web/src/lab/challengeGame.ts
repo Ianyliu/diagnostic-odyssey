@@ -35,7 +35,7 @@ export function consequence(attack: Attack): string {
   const { outcome, part } = attack;
   switch (part) {
     case "minPeople": return `Only ${count(outcome.served)} people are served.`;
-    case "maxTurnedAway": return `${count(outcome.turnedAway)} of ${count(outcome.demand)} people are turned away.`;
+    case "maxLeft": return `${count(outcome.left)} of ${count(outcome.demand)} people are left without a place.`;
     case "maxCostPerPerson": return outcome.served === 0 ? "Money is spent and nobody is served." : `Each person served costs ${money(outcome.cost / outcome.served)}.`;
     case "maxBudget": return `The total comes to ${money(outcome.cost)}.`;
   }
@@ -44,33 +44,41 @@ export function consequence(attack: Attack): string {
 function relaxedText(part: PromisePart, value: number): string {
   switch (part) {
     case "minPeople": return `Promise to serve only ${count(value)} people`;
-    case "maxTurnedAway": return `Allow up to ${percent(value)} to be turned away`;
+    case "maxLeft": return `Allow up to ${percent(value)} to be left without a place`;
     case "maxCostPerPerson": return `Allow up to ${money(value)} per person served`;
     case "maxBudget": return `Allow up to ${money(value)} in total`;
   }
 }
 
-/** A condition as something that can be confirmed: "at least 12.5% of eligible people will come forward". */
+/** Something to confirm before starting: "at least 80% of the places can be staffed". */
 export function conditionPhrase({ key, end, value }: Condition, unit: number): string {
   const amount = `${end === "low" ? "at least" : "at most"} ${unknownValue(key, value, unit)}`;
   switch (key) {
-    case "uptake": return `${amount} of eligible people will come forward`;
+    case "uptake": return `${amount} of eligible people come forward`;
     case "eligible": return `${amount} people are eligible`;
     case "delivery": return `${amount} of the places can be staffed`;
     case "unitCost": return `each person costs ${amount}`;
   }
 }
 
-type Answered = Pick<ChallengeRound, "attack" | "before" | "after" | "unit"> & { readonly reply: ReplyKind };
+/** Something that can only be seen once the pilot runs: "turnout falls below 12.5%". */
+export function watchPhrase({ end, value }: Condition): string {
+  return `turnout is heading ${end === "low" ? "below" : "above"} ${percent(value)} of eligible people`;
+}
 
-export function replyText({ attack, reply, before, after, unit }: Answered): { readonly title: string; readonly detail: string } {
+type Answered = Pick<ChallengeRound, "attack" | "before" | "after" | "unit"> & { readonly reply: ReplyKind; readonly grows: boolean };
+
+export function replyText({ attack, reply, before, after, unit, grows }: Answered): { readonly title: string; readonly detail: string } {
   const from = before ?? 0, to = after ?? 0;
+  const running = grows ? "running cost moves in step" : "running cost stays the same";
   switch (reply) {
-    case "add-places": return { title: `Plan ${count(to)} places`, detail: `${count(to - from)} more, if running cost really stays the same` };
+    case "add-places": return { title: `Plan ${count(to)} places`, detail: `${count(to - from)} more, and ${running}` };
+    case "cut-places": return { title: `Plan ${count(to)} places`, detail: `${count(from - to)} fewer, and ${running}` };
     case "cut-running-cost": return { title: `Cut running cost to ${money(to)}`, detail: `${money(from - to)} less` };
     case "cut-unit-cost": return { title: `Cut cost per person to ${money(to)}`, detail: `${money(from - to)} less for each person` };
     case "relax-promise": return { title: "Promise less", detail: relaxedText(attack.part, to) };
-    case "confirm-first": return { title: "Find out before you start", detail: `Go ahead only once you know ${conditionPhrase(conditionOf(attack.keys[0]!, from, to), unit)}` };
+    case "confirm-first": return { title: "Find out before you start", detail: `Start only once you know ${conditionPhrase(conditionOf(attack.keys[0]!, from, to), unit)}` };
+    case "watch": return { title: "Watch for it", detail: `You can’t confirm this before you start. Review the plan if ${watchPhrase(conditionOf(attack.keys[0]!, from, to))}` };
     case "accept": return { title: "Accept the risk", detail: "Carry on and write it down" };
   }
 }
@@ -81,27 +89,36 @@ export function roundText(round: ChallengeRound): string {
   return `${BREAK_REASONS[round.attack.part]} if ${attackText(round.attack, round.best, round.unit, "breaking")}`;
 }
 
-/** The last condition set on each end of each unknown. */
-export function conditionsFrom(rounds: readonly ChallengeRound[]): Condition[] {
+/** The last limit set on each end of each unknown, either to confirm before starting or to watch for. */
+export function conditionsFrom(rounds: readonly ChallengeRound[], kind: "confirm-first" | "watch"): Condition[] {
   const conditions = new Map<string, Condition>();
   for (const round of rounds) {
     const key = round.attack.keys[0];
-    if (round.reply !== "confirm-first" || !key || round.before === null || round.after === null) continue;
+    if (round.reply !== kind || !key || round.before === null || round.after === null) continue;
     const condition = conditionOf(key, round.before, round.after);
     conditions.set(`${key}:${condition.end}`, condition);
   }
   return [...conditions.values()];
 }
 
-/** The ranges as they were before any "find out first" reply narrowed them inside the game. */
+/** The ranges as they were before any reply narrowed them inside the game. */
 export function rangesBefore(game: Game): Ranges {
   let ranges = game.state.ranges;
   for (const round of [...game.rounds].reverse()) {
     const key = round.attack.keys[0];
-    if (round.reply !== "confirm-first" || !key || round.before === null || round.after === null) continue;
+    if ((round.reply !== "confirm-first" && round.reply !== "watch") || !key || round.before === null || round.after === null) continue;
     ranges = { ...ranges, [key]: { ...ranges[key], [conditionOf(key, round.before, round.after).end]: round.before } };
   }
   return ranges;
+}
+
+/** What the result still depends on, so it is never read as better than it is. */
+export function reliesOn({ conditions, watch, acceptedRisks }: Pick<Agreed, "conditions" | "watch" | "acceptedRisks">): string[] {
+  return [
+    ...(conditions.length > 0 ? ["what is still to be confirmed turns out well"] : []),
+    ...(watch.length > 0 ? ["turnout stays inside the limits"] : []),
+    ...(acceptedRisks.length > 0 ? ["the accepted risks do not happen"] : [])
+  ];
 }
 
 /**
@@ -112,7 +129,11 @@ export function agreementFrom(game: Game, next: Attack | null): { readonly agree
   const { plan, world, promise, accepted } = game.state;
   const signature = inputSignature({ plan, world, promise, ranges: rangesBefore(game) });
   return {
-    agreed: { signature, conditions: conditionsFrom(game.rounds), acceptedRisks: accepted, takes: next ? next.keys.length : null },
+    agreed: {
+      signature, rounds: game.rounds.length,
+      conditions: conditionsFrom(game.rounds, "confirm-first"), watch: conditionsFrom(game.rounds, "watch"),
+      acceptedRisks: accepted, takes: next ? next.keys.length : null
+    },
     game: { ...game, signature }
   };
 }

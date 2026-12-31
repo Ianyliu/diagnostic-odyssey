@@ -1,8 +1,8 @@
-import { answerCommitment, answerFirstQuestion, answerLearning, rangeText } from "./answers.ts";
-import { BREAK_REASONS, UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS, count, joinWords, money, promisePartText, unknownValue } from "./format.ts";
-import { AT_ONCE, conditionPhrase } from "./challengeGame.ts";
+import { answerChallenge, answerCommitment, answerFirstQuestion, answerLearning, rangeText } from "./answers.ts";
+import { AT_ONCE, conditionPhrase, reliesOn, watchPhrase } from "./challengeGame.ts";
 import type { KnownFact } from "./evidence.ts";
-import { inputSignature, type Decision, type LabInputs, type LabState } from "./labStore.ts";
+import { BASIS_LABELS, BREAK_REASONS, UNKNOWN_CLAUSES, UNKNOWN_LABELS, UNKNOWN_OWNERS, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "./format.ts";
+import { inputSignature, type DecisionValue, type LabInputs, type LabState } from "./labStore.ts";
 import type { CorridorMonth } from "./model/commitment.ts";
 import { PROMISE_PARTS, UNKNOWN_KEYS, evaluate } from "./model/plan.ts";
 
@@ -11,7 +11,7 @@ import { PROMISE_PARTS, UNKNOWN_KEYS, evaluate } from "./model/plan.ts";
 export const COMMITMENT_STATEMENT =
   "Only the lines under “What we know” are reviewed evidence. Every other number is a planning assumption or follows from one by arithmetic. None of it is a forecast, an effect or a saving, and it is not part of the Planning Brief.";
 
-export const DECISIONS: Readonly<Record<Decision, string>> = {
+export const DECISIONS: Readonly<Record<DecisionValue, string>> = {
   go: "Go ahead",
   "go-if": "Go ahead only if the conditions are met",
   "not-yet": "Do not start yet"
@@ -23,12 +23,15 @@ export interface CommitmentDocument {
   readonly plan: string;
   readonly expected: string;
   readonly promise: readonly string[];
+  readonly promiseIsExample: boolean;
   readonly unknown: readonly string[];
   readonly conditions: readonly string[];
+  readonly watch: readonly string[];
   readonly acceptedRisks: readonly string[];
   readonly strength: string;
   readonly findOutFirst: string;
   readonly checkIns: readonly string[];
+  readonly checkInsAssume: string;
   readonly teach: string;
 }
 
@@ -39,41 +42,54 @@ export function checkInMonths(months: readonly CorridorMonth[]): CorridorMonth[]
 }
 
 export function checkInText(month: CorridorMonth): string {
-  const expected = `plan is ${count(month.plan)}`;
-  if (month.low !== null && month.high !== null) return `Month ${month.month}: stop and rethink if fewer than ${count(month.low)} or more than ${count(month.high)} people have come forward (${expected})`;
-  if (month.low !== null) return `Month ${month.month}: stop and rethink if fewer than ${count(month.low)} people have come forward (${expected})`;
-  if (month.high !== null) return `Month ${month.month}: stop and rethink if more than ${count(month.high)} people have come forward (${expected})`;
+  const expected = `the plan expects ${count(month.plan)}`;
+  if (month.low !== null && month.high !== null) return `Month ${month.month}: review if fewer than ${count(month.low)} or more than ${count(month.high)} people have come forward (${expected})`;
+  if (month.low !== null) return `Month ${month.month}: review if fewer than ${count(month.low)} people have come forward (${expected})`;
+  if (month.high !== null) return `Month ${month.month}: review if more than ${count(month.high)} people have come forward (${expected})`;
   return `Month ${month.month}: ${count(month.plan)} people expected; turnout alone cannot break the promise`;
 }
 
+const ARRIVALS = { even: "evenly", "slow-start": "slowly at first", "early-rush": "mostly early" } as const;
+
 export function buildCommitment(inputs: LabInputs, state: LabState, known: readonly KnownFact[]): CommitmentDocument {
-  const { plan, world, ranges, promise } = inputs;
+  const { plan, world, ranges, promise, examples } = inputs;
+  const signature = inputSignature(inputs);
   const outcome = evaluate(plan, world);
-  const { months } = answerCommitment(inputs, state);
-  const { order } = answerFirstQuestion(inputs, state);
-  // A challenge answered for other numbers says nothing about this plan.
-  const agreed = state.agreed?.signature === inputSignature(inputs) ? state.agreed : null;
-  const first = order.wrongNow > 0 ? order.steps[0]! : null;
+  const { lines } = answerCommitment(inputs, state);
+  const { first } = answerFirstQuestion(inputs, state);
+  // A challenge or a decision made about other numbers says nothing about this plan.
+  const agreed = state.agreed?.signature === signature ? state.agreed : null;
+  const decision = state.decision?.signature === signature ? state.decision.value : null;
+  const today = lowerFirst(answerChallenge(inputs).sentence);
+  const relies = agreed ? reliesOn(agreed) : [];
+  const after = !agreed ? "" : agreed.takes === null ? "nothing else inside our ranges breaks the promise" : `it takes ${AT_ONCE[agreed.takes]} to break the promise`;
   return {
-    decision: state.decision === null ? "Not decided" : DECISIONS[state.decision],
+    decision: decision === null ? "Not decided" : DECISIONS[decision],
     known: known.map(fact => `${fact.text}. ${fact.caution} Source: ${fact.source}`),
     plan: `${count(plan.places)} places over ${count(plan.months)} months, ${money(plan.fixedCost)} to run plus ${money(plan.costPerPerson)} per person`,
-    expected: `${count(outcome.demand)} people come forward, ${count(outcome.served)} are served, for ${money(outcome.cost)}`,
-    promise: PROMISE_PARTS.flatMap(part => (promise[part] === null ? [] : [capitalize(promisePartText(part, promise[part]))])),
-    unknown: UNKNOWN_KEYS.map(key =>
-      `${UNKNOWN_LABELS[key]}: best guess ${unknownValue(key, world[key], plan.costPerPerson)}, could be ${rangeText(key, ranges[key], plan.costPerPerson)}`),
-    conditions: (agreed?.conditions ?? []).map(condition => `We have confirmed that ${conditionPhrase(condition, plan.costPerPerson)}`),
-    acceptedRisks: (agreed?.acceptedRisks ?? []).map(risk => `${BREAK_REASONS[risk.part]}, if we are wrong about ${joinWords(risk.keys.map(key => UNKNOWN_LABELS[key].toLowerCase()))}`),
-    strength: !agreed ? "Not tested against this plan"
-      : agreed.takes === null ? `Nothing inside our ranges breaks the promise${agreed.conditions.length > 0 ? ", once the conditions are met" : ""}`
-        : `It takes ${AT_ONCE[agreed.takes]} to break the promise${agreed.conditions.length > 0 ? ", once the conditions are met" : ""}`,
-    findOutFirst: first ? `${UNKNOWN_QUESTIONS[first.key]} Ask: ${UNKNOWN_OWNERS[first.key].replace(/^./, letter => letter.toLowerCase())}` : "Nothing outstanding changes the choice between the options",
-    checkIns: months ? checkInMonths(months).map(checkInText) : [],
+    expected: `${count(outcome.demand)} people come forward, ${count(outcome.served)} are served${outcome.left >= 0.5 ? ` and ${count(outcome.left)} are left without a place` : ""}, for ${money(outcome.cost)}`,
+    promise: PROMISE_PARTS.flatMap(part => (promise[part] === null ? [] : [upperFirst(promisePartText(part, promise[part]))])),
+    promiseIsExample: examples.promise,
+    unknown: UNKNOWN_KEYS.map(key => {
+      const answer = [...state.answers].reverse().find(item => item.key === key);
+      const basis = examples.ranges.includes(key) ? "example range, not yet ours" : answer ? `from ${BASIS_LABELS[answer.basis]}, ${answer.on}, not reviewed` : "our guess";
+      return `${UNKNOWN_LABELS[key]}: best guess ${unknownValue(key, world[key], plan.costPerPerson)}, could be ${rangeText(key, ranges[key], plan.costPerPerson)} (${basis})`;
+    }),
+    conditions: (agreed?.conditions ?? []).map(condition => `Confirm that ${conditionPhrase(condition, plan.costPerPerson)}`),
+    watch: (agreed?.watch ?? []).map(condition => `Review the plan if ${watchPhrase(condition)}`),
+    acceptedRisks: (agreed?.acceptedRisks ?? []).map(risk => `${BREAK_REASONS[risk.part]}, if we are wrong about ${joinWords(risk.keys.map(key => lowerFirst(UNKNOWN_LABELS[key])))}`),
+    strength: !agreed ? `As things stand, ${today} Not yet challenged`
+      : relies.length === 0 ? upperFirst(after) : `As things stand, ${today} If ${joinWords(relies)}, ${after}`,
+    findOutFirst: first.length > 0
+      ? `${upperFirst(joinWords(first.map(key => UNKNOWN_CLAUSES[key])))}. Ask: ${joinWords(first.map(key => lowerFirst(UNKNOWN_OWNERS[key])))}`
+      : "Nothing outstanding changes the choice",
+    checkIns: lines ? checkInMonths(lines.months).map(checkInText) : [],
+    checkInsAssume: !lines ? "" : `These limits assume people come forward ${ARRIVALS[state.arrivals]} and that staffing and cost go to plan. ${
+      lines.safe ? "Early counts also vary by chance, so a near miss is a reason to look, not a verdict."
+        : "If staffing and cost both turn out at the worst end of our ranges, no turnout keeps the promise."}`,
     teach: answerLearning(inputs, state).sentence
   };
 }
-
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export function commitmentMarkdown(document: CommitmentDocument, exportedAt: string): string {
   const list = (items: readonly string[], empty: string) => (items.length > 0 ? items.map(item => `- ${item}`).join("\n") : `- ${empty}`);
@@ -82,21 +98,22 @@ export function commitmentMarkdown(document: CommitmentDocument, exportedAt: str
     `> ${COMMITMENT_STATEMENT}`,
     `**Decision:** ${document.decision}`,
     "## What we know", list(document.known, "No reviewed evidence is cited"),
-    "## The plan", `- ${document.plan}`,
-    `- If the best guesses are right: ${document.expected}`,
-    "## We promise to", list(document.promise, "No promise set"),
+    "## The plan", `- ${document.plan}\n- If the best guesses are right: ${document.expected}`,
+    `## We promise to${document.promiseIsExample ? " (example values, not yet ours)" : ""}`, list(document.promise, "No promise set"),
     "## We do not know", list(document.unknown, "Nothing listed"),
-    "## We start only if", list(document.conditions, "No conditions set"),
+    "## Before we start", list(document.conditions, "No conditions set"),
+    "## While it runs", list([...document.watch, ...document.checkIns], "No level of turnout keeps the promise"),
+    ...(document.checkInsAssume ? [document.checkInsAssume] : []),
     "## We accept that this could happen", list(document.acceptedRisks, "No risks accepted yet"),
     "## How sturdy it is", `- ${document.strength}`,
     "## Find out first", `- ${document.findOutFirst}`,
-    "## Check-ins", list(document.checkIns, "None: no level of turnout keeps the promise"),
     "## What the pilot could show", document.teach,
     `_Made in the Diagnostic Odyssey Strategy Lab concepts, ${exportedAt.slice(0, 10)}. Kept only in this file._`
   ].join("\n\n") + "\n";
 }
 
 export function commitmentJson(inputs: LabInputs, state: LabState, known: readonly KnownFact[], exportedAt: string): string {
+  const { plan } = inputs;
   return JSON.stringify({
     schema: "diagnostic-odyssey.strategy-lab-concept.commitment.v1",
     kind: "planning_assumptions_not_evidence",
@@ -104,6 +121,12 @@ export function commitmentJson(inputs: LabInputs, state: LabState, known: readon
     exported_at: exportedAt,
     commitment: buildCommitment(inputs, state, known),
     reviewed_evidence_cited: known.map(({ id, text, source, caution }) => ({ id, text, source, reading_rule: caution })),
-    inputs: { plan: inputs.plan, best_guess: inputs.world, ranges: inputs.ranges, promise: inputs.promise, arrivals: state.arrivals, measurement: state.learning, rule: state.rule }
+    inputs: {
+      plan: { places: plan.places, running_cost: plan.fixedCost, cost_per_person: plan.costPerPerson, months: plan.months, running_cost_grows_with_places: plan.grows },
+      timing: { arrivals: state.arrivals, places: state.drawn ? "set by hand" : state.staffing, monthly_shares: plan.timing },
+      best_guess: inputs.world, ranges: inputs.ranges, still_examples: inputs.examples,
+      answers: state.answers.map(({ key, basis, on, before, after }) => ({ unknown: key, basis, on, before, after, reviewed: false })),
+      promise: inputs.promise, measurement: state.learning
+    }
   }, null, 2);
 }

@@ -1,18 +1,17 @@
 import type { LabConceptId } from "../data/labConcepts.ts";
-import { BREAK_REASONS, count, joinWords, plural, points, unknownValue } from "./format.ts";
+import { BREAK_REASONS, UNKNOWN_CLAUSES, count, joinWords, lowerFirst, plural, points, unknownValue } from "./format.ts";
 import type { LabInputs, LabState } from "./labStore.ts";
-import { planSignature } from "./labStore.ts";
-import { arrivalsByMonth, placesByMonth, runCalendar, type CalendarResult } from "./model/calendar.ts";
+import { arrivalShares, openingShares, runCalendar, type CalendarResult } from "./model/calendar.ts";
 import { brokenAsPlanned, findAttack, type Attack } from "./model/challenge.ts";
-import { corridor, type CorridorMonth } from "./model/commitment.ts";
-import { orderQuestions, type QuestionOrder } from "./model/firstQuestion.ts";
+import { corridor, type Corridor } from "./model/commitment.ts";
+import { measureDoubt, type Doubt } from "./model/firstQuestion.ts";
 import { detectable, type Detectable } from "./model/learning.ts";
 import { axisFor, holdInterval, verdictWithin, type HoldInterval, type Verdict } from "./model/limits.ts";
 import { UNKNOWN_KEYS, evaluate, type PromisePart, type Range, type UnknownKey } from "./model/plan.ts";
 
 /**
  * One plain sentence per question, written from the same numbers the figures draw. Shared by the
- * overview and the concept pages, so the two can never disagree.
+ * overview, the concept pages and the commitment, so they can never disagree.
  */
 
 export interface LimitsAnswer { readonly sentence: string; readonly axis: Range; readonly hold: HoldInterval | null; readonly verdict: Verdict }
@@ -29,27 +28,26 @@ function beyond(key: UnknownKey, low: string | null, high: string | null): strin
 
 export function answerLimits(inputs: LabInputs, key: UnknownKey): LimitsAnswer {
   const { plan, world, ranges, promise } = inputs;
-  const axis = axisFor(key, world, ranges[key]);
-  const hold = holdInterval(plan, world, promise, key, axis);
-  const verdict = verdictWithin(plan, world, ranges, promise);
+  const hold = holdInterval(plan, world, promise, key);
   const show = (value: number) => unknownValue(key, value, plan.costPerPerson);
-  let sentence: string;
-  if (!hold) sentence = "The promise does not hold at any value of this unknown. Change the plan or the promise.";
-  else if (!hold.lowBreaks && !hold.highBreaks) sentence = "Nothing on this scale breaks it.";
-  else {
-    sentence = `It stops working if ${beyond(key, hold.lowBreaks && show(hold.low), hold.highBreaks && show(hold.high))}.`;
-  }
-  return { sentence, axis, hold, verdict };
+  const sentence = !hold
+    ? "It never works. No value of this unknown keeps the promise, so the plan or the promise has to change."
+    : !hold.lowBreaks && !hold.highBreaks
+      ? "No value of this unknown breaks it while the others stay at your best guess."
+      : `It stops working if ${beyond(key, hold.lowBreaks && show(hold.low), hold.highBreaks && show(hold.high))}.`;
+  return { sentence, axis: axisFor(key, world, ranges[key], hold), hold, verdict: verdictWithin(plan, world, ranges, promise) };
 }
 
 export function rangeProblem(hold: HoldInterval | null, range: Range): "low" | "high" | "both" | "none" | "always-broken" {
   if (!hold) return "always-broken";
   const low = hold.lowBreaks !== null && range.low < hold.low;
   const high = hold.highBreaks !== null && range.high > hold.high;
+  // A range that misses the working stretch altogether never works.
+  if ((low && range.high < hold.low) || (high && range.low > hold.high)) return "always-broken";
   return low && high ? "both" : low ? "low" : high ? "high" : "none";
 }
 
-export interface QuestionAnswer { readonly sentence: string; readonly order: QuestionOrder; readonly rivals: readonly UnknownKey[] }
+export interface QuestionAnswer { readonly sentence: string; readonly doubt: Doubt; readonly first: readonly UnknownKey[] }
 
 /** Tested combinations as "n in 100", never rounded to 0 or 100 unless exact. */
 export function outOfHundred(part: number, whole: number): string {
@@ -59,26 +57,31 @@ export function outOfHundred(part: number, whole: number): string {
   return value < 1 ? "<1" : value > 99 ? ">99" : String(Math.round(value));
 }
 
-const ASK: Readonly<Record<UnknownKey, string>> = {
-  uptake: "how many will come forward",
-  eligible: "how many people are eligible",
-  delivery: "how many places can be staffed",
-  unitCost: "what each person will cost"
-};
-
 export function answerFirstQuestion(inputs: LabInputs, state: LabState): QuestionAnswer {
-  const order = orderQuestions(inputs.options, inputs.world, inputs.ranges, inputs.promise, state.rule);
-  const first = order.steps[0]!;
-  // Two questions within three in every hundred are a tie: the order would turn on the spacing of the grid.
-  const rivals = UNKNOWN_KEYS.filter(key => key !== first.key && order.alone[key] < order.wrongNow && order.alone[key] - first.wrong <= order.tested * 0.03);
-  const sentence = order.wrongNow === 0
-    ? "Nothing. The same choice comes out in every combination tested."
-    : first.wrong === order.wrongNow
-      ? "No single answer changes the choice. It takes at least two."
-      : rivals.length > 0
-        ? `Find out ${joinWords([first.key, ...rivals].map(key => ASK[key])).replace(/ and (?=[^,]*$)/, " or ")}. Each settles about as much.`
-        : `Find out ${ASK[first.key]}. No other single answer does more to settle the choice.`;
-  return { sentence, order, rivals };
+  const doubt = measureDoubt(inputs.options, inputs.world, inputs.ranges, inputs.promise, state.rule);
+  const choice = state.rule === null ? "whether to go ahead" : "which option to choose";
+  if (doubt.wrongNow === 0) {
+    const settled = state.rule !== null ? "The same choice comes out in every combination tested."
+      : doubt.leading === null ? "The promise is broken in every combination tested." : "The promise is kept in every combination tested.";
+    return { sentence: `Nothing changes ${choice}. ${settled}`, doubt, first: [] };
+  }
+  const single = doubt.best[0]!;
+  if (single.wrong === doubt.wrongNow) {
+    const together = doubt.best.find(set => set.wrong < doubt.wrongNow)!;
+    return {
+      sentence: `No single answer settles anything. Find out ${joinWords(together.keys.map(key => UNKNOWN_CLAUSES[key]))}, together.`,
+      doubt, first: together.keys
+    };
+  }
+  // Within three in every hundred is a tie: the order would turn on the spacing of the grid.
+  const tied = UNKNOWN_KEYS.filter(key => !single.keys.includes(key) && doubt.alone[key] < doubt.wrongNow && doubt.alone[key] - single.wrong <= doubt.tested * 0.03);
+  const first = [...single.keys, ...tied];
+  return {
+    sentence: tied.length > 0
+      ? `Find out ${joinWords(first.map(key => UNKNOWN_CLAUSES[key]), "or")}. Each does about as much to settle ${choice}.`
+      : `Find out ${UNKNOWN_CLAUSES[single.keys[0]!]}. No other single answer does more to settle ${choice}.`,
+    doubt, first
+  };
 }
 
 export interface CalendarAnswer {
@@ -86,27 +89,25 @@ export interface CalendarAnswer {
   readonly result: CalendarResult;
   readonly arrivals: readonly number[];
   readonly places: readonly number[];
-  /** What the yearly total says, for comparison. */
-  readonly yearlyTurnedAway: number;
 }
 
-export function answerCalendar(inputs: LabInputs, state: LabState): CalendarAnswer {
+/** The months behind the plan, from the same timing every other question uses. */
+export function answerCalendar(inputs: LabInputs): CalendarAnswer {
   const { plan, world } = inputs;
   const months = Math.max(1, Math.round(plan.months));
   const outcome = evaluate(plan, world);
-  const arrivals = arrivalsByMonth(state.arrivals, outcome.demand, months);
-  const drawn = state.drawnPlaces;
-  const places = drawn && drawn.for === planSignature(plan) ? drawn.places : placesByMonth(state.staffing, plan.places, months);
+  const arrivals = (plan.timing?.arrive ?? arrivalShares("even", months)).map(share => share * outcome.demand);
+  const places = (plan.timing?.open ?? openingShares("even", months)).map(share => share * outcome.staffed);
   const result = runCalendar(arrivals, places);
   const { longestLine, stillWaiting } = result;
   const sentence = longestLine.people === 0
     ? "No. Every month has room for everyone who comes forward."
     : longestLine.month === months && months > 1
       ? `Yes. The line is longest at the end, with ${count(stillWaiting)} people still waiting.`
-    : stillWaiting === longestLine.people
-      ? `Yes. The line reaches ${count(longestLine.people)} people by month ${longestLine.month} and never gets shorter.`
-      : `Yes. The line peaks at ${count(longestLine.people)} people in month ${longestLine.month}, and ${stillWaiting === 0 ? "clears by the end" : `${count(stillWaiting)} are still waiting at the end`}.`;
-  return { sentence, result, arrivals, places, yearlyTurnedAway: outcome.turnedAway };
+      : Math.round(stillWaiting) === Math.round(longestLine.people)
+        ? `Yes. The line reaches ${count(longestLine.people)} people by month ${longestLine.month} and never gets shorter.`
+        : `Yes. The line peaks at ${count(longestLine.people)} people in month ${longestLine.month}, and ${stillWaiting === 0 ? "clears by the end" : `${count(stillWaiting)} are still waiting at the end`}.`;
+  return { sentence, result, arrivals, places };
 }
 
 export interface ChallengeAnswer { readonly sentence: string; readonly attack: Attack | null; readonly broken: readonly PromisePart[] }
@@ -118,7 +119,7 @@ export function answerChallenge(inputs: LabInputs): ChallengeAnswer {
   const broken = brokenAsPlanned(state);
   const attack = broken.length > 0 ? null : findAttack(state);
   const sentence = broken.length > 0
-    ? `Nothing has to go wrong. ${joinWords(broken.map(part => BREAK_REASONS[part]).map((text, index) => (index === 0 ? text : text.toLowerCase())))} even if all goes to plan.`
+    ? `Nothing has to go wrong. ${joinWords(broken.map((part, index) => (index === 0 ? BREAK_REASONS[part] : lowerFirst(BREAK_REASONS[part]))))} even if all goes to plan.`
     : attack
       ? attack.keys.length === 1
         ? "One thing going wrong is enough."
@@ -129,42 +130,43 @@ export function answerChallenge(inputs: LabInputs): ChallengeAnswer {
 
 export interface LearningAnswer { readonly sentence: string; readonly people: number; readonly seen: Detectable | null }
 
-export function answerLearning(inputs: LabInputs, state: LabState): LearningAnswer {
-  const people = state.learningPeople ?? evaluate(inputs.plan, inputs.world).served;
+/** `trial` is a size being tried on the page. The commitment never passes one: it describes the plan. */
+export function answerLearning(inputs: LabInputs, state: LabState, trial: number | null = null): LearningAnswer {
+  const people = Math.round(trial ?? evaluate(inputs.plan, inputs.world).served);
+  const { sitesPerGroup } = state.learning;
   const seen = detectable(people, state.learning);
-  const sites = plural(state.learning.sitesPerGroup, "site");
   const sentence = !seen
-    ? state.learning.sitesPerGroup < 2
-      ? "Very little. With one site per group, any difference could be the site itself."
+    ? sitesPerGroup < 2
+      ? "Very little. With one site, any difference could be the site itself."
       : "Very little. Too few people would be measured."
     : seen.rise === null
-      ? `Very little. With ${count(people)} people at ${sites}, no possible rise would stand out.`
-      : `Only a rise of ${points(seen.rise)} or more. With ${count(people)} people at ${sites}, anything smaller would look like chance.`;
+      ? `Very little. With ${count(people)} people at ${plural(sitesPerGroup, "site")}, even the largest possible rise could be missed.`
+      : `Only a rise of about ${points(seen.rise)} or more, and only if ${sitesPerGroup} similar sites without the program are measured too.`;
   return { sentence, people, seen };
 }
 
-export interface CommitmentAnswer { readonly sentence: string; readonly months: readonly CorridorMonth[] | null }
+export interface CommitmentAnswer { readonly sentence: string; readonly lines: Corridor | null }
 
 export function answerCommitment(inputs: LabInputs, state: LabState): CommitmentAnswer {
-  const months = corridor(inputs.plan, inputs.world, inputs.ranges, inputs.promise, state.arrivals);
-  const check = months?.[Math.min(2, months.length - 1)];
+  const lines = corridor(inputs.plan, inputs.world, inputs.ranges, inputs.promise, state.arrivals);
+  const check = lines?.months[Math.min(2, lines.months.length - 1)];
   let sentence: string;
-  if (!months || !check) sentence = "Nothing yet. No level of turnout keeps this promise, so there is nothing to agree to.";
-  else if (check.low === null && check.high === null) sentence = "Turnout alone cannot break this promise.";
+  if (!lines || !check) sentence = "Nothing yet. No level of turnout keeps this promise, so there is nothing to agree to.";
+  else if (check.low === null && check.high === null) sentence = "Turnout alone cannot break this promise, so there is no turnout limit to agree.";
   else {
     const range = check.low !== null && check.high !== null
       ? `between ${count(check.low)} and ${count(check.high)} people`
       : check.low !== null ? `at least ${count(check.low)} people` : `no more than ${count(check.high!)} people`;
-    sentence = `To stop and rethink unless ${range} have come forward by month ${check.month}.`;
+    sentence = `To review the plan unless ${range} have come forward by month ${check.month}.`;
   }
-  return { sentence, months };
+  return { sentence, lines };
 }
 
 export function answerSentence(id: LabConceptId, inputs: LabInputs, state: LabState): string {
   switch (id) {
     case "limits": return answerLimits(inputs, "uptake").sentence;
     case "first-question": return answerFirstQuestion(inputs, state).sentence;
-    case "calendar": return answerCalendar(inputs, state).sentence;
+    case "calendar": return answerCalendar(inputs).sentence;
     case "challenge": return answerChallenge(inputs).sentence;
     case "learning": return answerLearning(inputs, state).sentence;
     case "commitment": return answerCommitment(inputs, state).sentence;

@@ -1,22 +1,21 @@
 import { formatPlanningCurrency, formatPlanningNumber } from "../data/planningNumberFormatting.ts";
+import type { Basis } from "./labStore.ts";
 import type { PlanPromise, PromisePart, UnknownKey } from "./model/plan.ts";
 
 export const count = (value: number): string => formatPlanningNumber(Math.round(value));
 export const people = (value: number): string => `${count(value)} ${Math.round(value) === 1 ? "person" : "people"}`;
 export const money = (value: number): string => formatPlanningCurrency(value);
 export const plural = (value: number, one: string, many = `${one}s`): string => `${count(value)} ${value === 1 ? one : many}`;
+export const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+export const upperFirst = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Whole percent where that is exact enough, one decimal otherwise. */
 export function percent(share: number): string {
-  const value = share * 100;
-  const rounded = Math.round(value * 10) / 10;
+  const rounded = Math.round(share * 1000) / 10;
   return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}%`;
 }
 
-export const points = (share: number): string => {
-  const value = Math.round(share * 100);
-  return `${value} ${value === 1 ? "point" : "points"}`;
-};
+export const points = (share: number): string => plural(Math.round(share * 100), "point");
 
 export const UNKNOWN_LABELS: Readonly<Record<UnknownKey, string>> = {
   uptake: "Share who come forward",
@@ -30,6 +29,14 @@ export const UNKNOWN_QUESTIONS: Readonly<Record<UnknownKey, string>> = {
   eligible: "How many people are eligible?",
   delivery: "How many of the planned places can really be staffed?",
   unitCost: "What will each person really cost?"
+};
+
+/** The same, inside a sentence: "Find out …". */
+export const UNKNOWN_CLAUSES: Readonly<Record<UnknownKey, string>> = {
+  uptake: "how many will come forward",
+  eligible: "how many people are eligible",
+  delivery: "how many places can be staffed",
+  unitCost: "what each person will cost"
 };
 
 /** Who could answer. These are roles to ask, not confirmed data sources. */
@@ -46,6 +53,13 @@ export const UNKNOWN_REQUEST_FIELD: Readonly<Partial<Record<UnknownKey, "reach" 
   delivery: "capacity"
 };
 
+export const BASIS_LABELS: Readonly<Record<Basis, string>> = {
+  guess: "a guess",
+  estimate: "an estimate from people who would know",
+  similar: "results from a similar program",
+  records: "a count from our own records"
+};
+
 /** With a cost per person, `unitCost` reads as dollars; without one it reads as a change from plan. */
 export function unknownValue(key: UnknownKey, value: number, costPerPerson: number | null = null): string {
   if (key === "eligible") return count(value);
@@ -59,7 +73,7 @@ export function unknownValue(key: UnknownKey, value: number, costPerPerson: numb
 
 export const BREAK_REASONS: Readonly<Record<PromisePart, string>> = {
   minPeople: "Too few people served",
-  maxTurnedAway: "Too many turned away",
+  maxLeft: "Too many left without a place",
   maxCostPerPerson: "Too expensive per person",
   maxBudget: "Over budget"
 };
@@ -67,19 +81,19 @@ export const BREAK_REASONS: Readonly<Record<PromisePart, string>> = {
 export function promisePartText(part: PromisePart, value: number): string {
   switch (part) {
     case "minPeople": return `serve at least ${people(value)}`;
-    case "maxTurnedAway": return value === 0 ? "turn nobody away" : `turn away no more than ${percent(value)}`;
+    case "maxLeft": return value === 0 ? "leave nobody without a place" : `leave no more than ${percent(value)} without a place`;
     case "maxCostPerPerson": return `spend no more than ${money(value)} per person served`;
     case "maxBudget": return `spend no more than ${money(value)} in total`;
   }
 }
 
-export function joinWords(parts: readonly string[]): string {
+export function joinWords(parts: readonly string[], word = "and"): string {
   if (parts.length < 2) return parts.join("");
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return `${parts.slice(0, -1).join(", ")} ${word} ${parts[parts.length - 1]}`;
 }
 
 export function promiseSentence(promise: PlanPromise): string {
   const parts = (Object.keys(promise) as PromisePart[])
     .flatMap(part => { const value = promise[part]; return value === null ? [] : [promisePartText(part, value)]; });
-  return parts.length === 0 ? "No promise set" : joinWords(parts);
+  return parts.length === 0 ? "nothing yet" : joinWords(parts);
 }
