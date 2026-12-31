@@ -95,7 +95,9 @@ Reproducible download/ingestion helpers for sources that permit scripted retriev
 /burden/human        Mental-health/human burden
 /local-context       02 Local context (34-indicator WV constraint matrix + Use in Strategy Lab)
 /pilot               03 Strategy Lab (presets, sliders, visuals, Decision Inspector, Compare Strategies, sensitivity)
+/lab/route           Route to a decision (experiment; left out of production builds)
 /lab/*               Strategy Lab concepts (experiment; left out of production builds)
+/designs             Design candidates and design history (experiment; left out of production builds)
 /brief               04 Planning Brief (Known·Assumed·Unknown memo, Insights, JSON/PDF, Analyze with AI)
 /data-requests       Data requests (optional companion; Known/Assumed/Unknown strip, opt-in Brief selection)
 /evidence            Intervention evidence & limits (supporting route)
