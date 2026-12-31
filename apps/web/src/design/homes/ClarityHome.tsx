@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { canDisplayDistributionSummary } from "@diagnostic-odyssey/contracts";
 import { calculateScenario } from "@diagnostic-odyssey/scenario-engine";
 import { useArtifact } from "../../data/ArtifactContext";
-import { formatEstimateInterval, formatEstimateValue } from "../../data/formatEstimateValue";
+import { formatEstimateInterval, formatEstimateValue, formatNativeValue } from "../../data/formatEstimateValue";
 import { createPilotInputDraft } from "../../data/pilotInputDraft";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting";
 import { createPlanningScenarioDefaults } from "../../data/planningScenarioDefaults";
-import { figureOf, measureLink, useReviewed } from "./shared";
+import { AUDIENCE, figureOf, measureLink, useReviewed } from "./shared";
 
 /**
  * Restored: "Cupertino Clarity" of 23 November 2026 (e4f9dd2), a branch that was never merged. Its first
@@ -37,7 +38,7 @@ export function ClarityHome() {
     <div className="dh dh-clarity dh-inner">
       <header>
         <h1>See what your pilot would take.</h1>
-        <p className="dh-sub">National evidence, local conditions and your own numbers, kept strictly apart.</p>
+        <p className="dh-sub">{AUDIENCE}</p>
         <div className="dh-actions">
           <Link className="button" to="/burden">Start with the evidence</Link>
           <Link className="button secondary" to="/pilot">Open Strategy Lab</Link>
@@ -65,15 +66,15 @@ export function ClarityHome() {
         </section>
 
         <section className="dh-card is-evidence" aria-labelledby="dh-reality">
-          <h2 id="dh-reality">What a year looks like</h2>
+          <h2 id="dh-reality">What is known</h2>
           <p className="dh-card-note">Reviewed, adults 18–64 with current Long COVID, U.S. 2024</p>
-          {spending && <p className="dh-giant"><Link to={measureLink(spending)}>{formatEstimateValue(spending)}</Link><span>average health care spending per person, for all causes</span><small>{formatEstimateInterval(spending)}</small></p>}
+          {spending && <p className="dh-giant"><Link to={measureLink(spending)}>{formatEstimateValue(spending)}</Link><span>average health care spending per person, for all causes{spending.distribution_summary && canDisplayDistributionSummary(spending) && `. Half spent less than ${formatNativeValue(spending.distribution_summary.p50, spending.unit)}`}</span><small>{formatEstimateInterval(spending)}</small></p>}
           {hours && <p className="dh-giant"><Link to={measureLink(hours)}>{figureOf(hours)} hours</Link><span>on medical bills and insurance, average per person</span><small>{formatEstimateInterval(hours)}</small></p>}
-          <Link className="text-button" to="/burden">All {measureCount} measures</Link>
+          <p className="dh-card-note is-last">Not costs caused by Long COVID, and not figures for West Virginia. <Link to="/burden">All {measureCount} measures</Link></p>
         </section>
 
-        <Link className="dh-card is-tile" to="/burden"><b>Burden</b><span>{measureCount} reviewed national measures, each with its interval.</span></Link>
         <Link className="dh-card is-tile" to="/local-context"><b>Local context</b><span>{localCount} statewide West Virginia indicators.</span></Link>
+        <Link className="dh-card is-tile" to="/data-requests"><b>Still missing</b><span>Lost work, local cases, the effect of care navigation, and who would come forward.</span></Link>
         <Link className="dh-card is-tile" to="/brief"><b>Planning Brief</b><span>Evidence, assumptions and gaps, ready to print.</span></Link>
       </div>
     </div>

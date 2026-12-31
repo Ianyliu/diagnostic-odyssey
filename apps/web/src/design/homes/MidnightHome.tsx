@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
 import { LandingJourney } from "../../components/LandingJourney";
 import { StrategyTeaserSandbox } from "../../components/StrategyTeaserSandbox";
-import { BriefFinale, HeadlineFigures, useReviewed } from "./shared";
+import { AUDIENCE, BriefFinale, HeadlineFigures, useReviewed } from "./shared";
 
 /**
  * Restored: the Strategic Atlas homepage of 23–24 November 2026 (a839a6a, 706e56d), which never reached
  * production. Its order and first screen are kept. Its figures, route and calculator are today's.
  */
-export function MidnightHome({ advisorAvailable }: { advisorAvailable: boolean }) {
+export function MidnightHome() {
   const { measureCount, localCount } = useReviewed();
   return (
     <div className="dh dh-midnight">
@@ -15,11 +15,10 @@ export function MidnightHome({ advisorAvailable }: { advisorAvailable: boolean }
         <div className="dh-inner">
           <p className="dh-eyebrow">Edition 01 · Long COVID (U.S.) · West Virginia</p>
           <h1 id="overview-title">See the burden. <em>Find the leverage.</em></h1>
-          <p className="dh-sub">Understand the hidden burden of illness. Investigate local conditions and plan a feasible response, with reviewed evidence and assumptions kept apart.</p>
+          <p className="dh-sub">{AUDIENCE} Reviewed evidence, local conditions and your own assumptions, kept apart from first question to final brief.</p>
           <div className="dh-actions">
             <Link className="button" to="/burden">Explore the burden</Link>
             <Link className="dh-ghost" to="/pilot">Open Strategy Lab</Link>
-            {advisorAvailable && <Link className="dh-ghost" to="/advisor">Strategy AI</Link>}
           </div>
           <LandingJourney />
           <p className="dh-sources"><span>Grounded in <strong>AHRQ MEPS</strong>, <strong>HRSA</strong> and <strong>Census ACS</strong></span><span>National burden, local access and pilot assumptions are never blended</span></p>

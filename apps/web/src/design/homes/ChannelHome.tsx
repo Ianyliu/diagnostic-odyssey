@@ -11,7 +11,7 @@ import type { AskKey } from "../../lab/model/route";
 import { routeFor, routeOrder, turnoutText } from "../../lab/routeWords";
 import { useLab } from "../../lab/useLab";
 import "../../lab/lab.css";
-import { BriefFinale, HeadlineFigures, useReviewed } from "./shared";
+import { AUDIENCE, BriefFinale, HeadlineFigures, MissingLines } from "./shared";
 
 /**
  * Hybrid. From the Strategic Atlas: the midnight stage, the centred headline and a route that runs to a
@@ -20,13 +20,12 @@ import { BriefFinale, HeadlineFigures, useReviewed } from "./shared";
  */
 export function ChannelHome() {
   const { scenario } = useArtifact();
-  const { measureCount, localCount } = useReviewed();
   return (
     <div className="dh dh-channel">
       <section className="dh-hero ink" aria-labelledby="overview-title">
         <div className="dh-inner">
           <h1 id="overview-title">Know what to ask <em>before you spend.</em></h1>
-          <p className="dh-sub">Every pilot rests on guesses. See which one to check first, and how far your plan can bend before it breaks.</p>
+          <p className="dh-sub">{AUDIENCE} See which guess to check first, and how far your plan can bend before it breaks.</p>
           <div className="dh-actions">
             <Link className="button" to={labConceptsEnabled ? LAB_ROUTE.to : "/pilot"}>Try it with your plan</Link>
             <Link className="dh-ghost" to="/burden">See the evidence</Link>
@@ -35,20 +34,12 @@ export function ChannelHome() {
         </div>
       </section>
 
-      <section className="dh-inner dh-section" aria-labelledby="dh-known">
-        <h2 id="dh-known">Start from what is known</h2>
+      <section className="dh-inner dh-section" aria-labelledby="dh-figures">
+        <h2 id="dh-figures">Start from what is known</h2>
         <HeadlineFigures />
       </section>
 
-      <section className="dh-inner dh-section" aria-labelledby="dh-how">
-        <h2 id="dh-how">Four steps, kept apart</h2>
-        <ol className="dh-steps">
-          <li className="is-known"><Link to="/burden">Burden</Link><span>{measureCount} reviewed national measures, each with its interval.</span></li>
-          <li className="is-known"><Link to="/local-context">Local context</Link><span>{localCount} statewide indicators for West Virginia. Conditions, not cases.</span></li>
-          <li className="is-assumed"><Link to="/pilot">Strategy Lab</Link><span>Your own numbers, and what they add up to.</span></li>
-          <li className="is-unknown"><Link to="/data-requests">Data requests</Link><span>What is still missing, and who to ask.</span></li>
-        </ol>
-      </section>
+      <div className="dh-inner dh-section dh-sentence"><MissingLines /></div>
 
       <BriefFinale title="Walk into the room with a brief you can defend.">What is known, what you assume and what is still missing, on paper and clearly marked.</BriefFinale>
     </div>
@@ -64,14 +55,14 @@ function LiveChannel({ scenario }: { scenario: Scenario }) {
   const { plan, world, promise } = lab;
   const { end } = route;
   const fits = end !== null && world.uptake >= end.low && world.uptake <= end.high;
-  const example = lab.examples.promise.length === 4;
+  const example = lab.examples.promise.length + lab.examples.ranges.length > 0;
   return (
     <figure className="dh-live">
       <figcaption>
         <p aria-live="polite">
-          {end ? <>This plan works if <strong>{turnoutText(end)}</strong> come forward. {fits ? `The best guess, ${percent(world.uptake)}, fits.` : <b>The best guess, {percent(world.uptake)}, no longer fits.</b>}</> : <b>With these answers, no level of turnout works.</b>}
+          {end ? <>With these answers, the plan holds while <strong>{turnoutText(end)}</strong> come forward. {fits ? `The best guess, ${percent(world.uptake)}, fits.` : <b>The best guess, {percent(world.uptake)}, no longer fits.</b>}</> : <b>With these answers, the plan breaks at every level of turnout.</b>}
         </p>
-        <small>{example ? "Example" : "Your"} plan: {count(plan.places)} places for {count(plan.months)} months, {money(evaluate(plan, world).cost)}. It works if it can {promiseSentence(promise)}.</small>
+        <small>{example ? "An example, with example ranges" : "Your plan"}: {count(plan.places)} places for {count(plan.months)} months, {money(evaluate(plan, world).cost)}. To hold, it has to {promiseSentence(promise)}.</small>
       </figcaption>
       <div className="lab-page"><ChannelFigure route={route} turnout={lab.ranges.uptake} guess={world.uptake} height={270} /></div>
       <ol className="lab-page dh-live-stops">

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { canExportEstimate, type Estimate } from "@diagnostic-odyssey/contracts";
 import { useArtifact } from "../../data/ArtifactContext";
+import { LAB_ROUTE, labConceptsEnabled } from "../../data/labConcepts";
 import { formatEstimateInterval, formatEstimateValue } from "../../data/formatEstimateValue";
 import { selectHeadlineFindings } from "../../data/headlineFindings";
 
@@ -16,6 +17,9 @@ export function useReviewed() {
   };
 }
 
+/** Who it is for, as the October site said it. Nothing since has said it as plainly. */
+export const AUDIENCE = "For state health departments and Medicaid programs planning Long COVID care navigation.";
+
 /** The label that follows says "hours per person", so the figure is the number alone. */
 export function figureOf(estimate: Estimate): string {
   return estimate.unit === "hours/person/year" && typeof estimate.value === "number"
@@ -23,7 +27,40 @@ export function figureOf(estimate: Estimate): string {
     : formatEstimateValue(estimate);
 }
 
+/** A share needs to say of whom. */
+export const labelOf = (label: string, estimate: Estimate): string => (estimate.unit === "proportion" ? `of eligible respondents ${label}` : label);
+
 export const measureLink = (estimate: Estimate): string => `/burden#burden-measure-${estimate.estimate_id}`;
+
+export function KnownLines() {
+  const { headlines } = useReviewed();
+  return (
+    <section aria-labelledby="dh-known">
+      <h2 id="dh-known">What is known</h2>
+      <ul className="dh-lines is-known">
+        {headlines.map(({ spec, estimate }) => (
+          <li key={spec.estimateId}><Link to={measureLink(estimate)}>{figureOf(estimate)}</Link> {labelOf(spec.label(estimate), estimate)}. <small>{formatEstimateInterval(estimate)}</small></li>
+        ))}
+      </ul>
+      <p className="dh-note">Reviewed national survey estimates, AHRQ MEPS 2024. Spending is for all causes, so it is not what Long COVID itself costs. None of these are figures for West Virginia. <Link to="/burden">Every measure</Link></p>
+    </section>
+  );
+}
+
+/** What no loaded record can answer. Each line leads to the page that says why. */
+export function MissingLines() {
+  return (
+    <section aria-labelledby="dh-missing">
+      <h2 id="dh-missing">What is still missing</h2>
+      <ul className="dh-lines is-missing">
+        <li><Link to="/burden/work">How much work it costs people.</Link> No measure of lost work has been released here.</li>
+        <li><Link to="/local-context">How many people in West Virginia have it.</Link> No local estimate has been reviewed here, and the national one cannot be scaled down into one.</li>
+        <li><Link to="/evidence">Whether care navigation changes any of this.</Link> No reviewed evidence of an effect is loaded.</li>
+        <li><Link to={labConceptsEnabled ? LAB_ROUTE.to : "/pilot"}>How many people would come forward.</Link> Only running a pilot settles that, so agree beforehand what you will do about it.</li>
+      </ul>
+    </section>
+  );
+}
 
 /** Four reviewed national figures, each with its interval and a way to its record. */
 export function HeadlineFigures() {
@@ -35,7 +72,7 @@ export function HeadlineFigures() {
         {headlines.map(({ spec, estimate }) => (
           <li key={spec.estimateId}>
             <Link to={measureLink(estimate)}><strong>{figureOf(estimate)}</strong></Link>
-            <span>{spec.label(estimate)}</span>
+            <span>{labelOf(spec.label(estimate), estimate)}</span>
             <small>{formatEstimateInterval(estimate)}</small>
           </li>
         ))}

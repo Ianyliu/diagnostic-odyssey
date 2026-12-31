@@ -12,7 +12,7 @@ import { useSyncExternalStore } from "react";
 declare const __DO_DESIGN_CANDIDATES__: boolean;
 export const designCandidatesEnabled = typeof __DO_DESIGN_CANDIDATES__ === "boolean" && __DO_DESIGN_CANDIDATES__;
 
-export const DESIGN_IDS = ["current", "midnight", "clarity", "channel", "sentence"] as const;
+export const DESIGN_IDS = ["current", "midnight", "clarity", "channel", "sentence", "night"] as const;
 export type DesignId = (typeof DESIGN_IDS)[number];
 
 export const DESIGN_KEY = "diagnostic-odyssey.design";

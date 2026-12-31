@@ -16,8 +16,8 @@
   --do-reviewed-text: #9cc4f5;
   --do-assumption-text: #c9b6ff;
   --do-error-text: #ff99b3;
-  --do-error-bg: #2c1a30;
-  --do-error-border: #a33d58;
+  --do-error-bg: #46203a;
+  --do-error-border: #e0708c;
   background-color: var(--do-canvas);
   color: var(--do-text);
 }
@@ -82,7 +82,6 @@ html[data-design="clarity"][data-theme="dark"] {
   --do-focus: #6cb2ff;
 }
 html[data-design="clarity"] :is(h1, h2, h3) { font-weight: 700; letter-spacing: -0.03em; }
-html[data-design="clarity"] .atlas-stage-number { display: none; }
 html[data-design="clarity"] .atlas-nav-divider { display: none; }
 html[data-design="clarity"] .button { border-radius: 999px; }
 html[data-design="clarity"] :is(.atlas-bento-card, .ledger-group) { border: 0; border-radius: 20px; background: var(--do-surface); box-shadow: 0 1px 3px color-mix(in srgb, var(--do-shadow-color) 8%, transparent); }
@@ -97,8 +96,8 @@ html[data-design="clarity"] .burden-domain-stack { gap: 16px; }
   html[data-design="clarity"] .primary-nav a.active::after { display: none; }
 }
 
-/* --- Channel (hybrid) --------------------------------------------------------------------------- */
-html[data-design="channel"] .site-header {
+/* --- Channel and Midnight sentence (hybrids) --------------------------------------------------------------------------- */
+html:is([data-design="channel"], [data-design="night"]) .site-header {
   --do-canvas: #101b32;
   --do-surface: #17233f;
   --do-surface-elevated: #1d2b4b;
@@ -115,9 +114,9 @@ html[data-design="channel"] .site-header {
   background: #101b32;
   backdrop-filter: none;
 }
-html[data-design="channel"] .brand-mark { box-shadow: 0 0 0 1px #2b3a5e; }
-html[data-design="channel"] h1 { letter-spacing: -0.028em; }
-html[data-design="channel"] .ledger-group { border-top: 2px solid var(--do-text); }
+html:is([data-design="channel"], [data-design="night"]) .brand-mark { box-shadow: 0 0 0 1px #2b3a5e; }
+html:is([data-design="channel"], [data-design="night"]) h1 { letter-spacing: -0.028em; }
+html:is([data-design="channel"], [data-design="night"]) .ledger-group { border-top: 2px solid var(--do-text); }
 
 /* --- Plain sentence (new) ----------------------------------------------------------------------- */
 html[data-design="sentence"] {
@@ -155,7 +154,6 @@ html[data-design="sentence"][data-theme="dark"] {
   --do-focus: #91aaff;
 }
 html[data-design="sentence"] .brand-mark { display: none; }
-html[data-design="sentence"] .atlas-stage-number { display: none; }
 html[data-design="sentence"] .site-header { background: var(--do-canvas); backdrop-filter: none; }
 html[data-design="sentence"] .page-heading h1 { font-size: clamp(2.4rem, 5vw, 4rem); letter-spacing: -0.03em; }
 html[data-design="sentence"] .button { padding-inline: 22px; }

@@ -45,8 +45,8 @@ test("every skin keeps text, controls and focus readable in light and dark", () 
     check(`${id} dark`, dark, `html[data-design="${id}"][data-theme="dark"]`);
   }
   check("dark stage", light, ".ink");
-  check("Channel header", light, 'html[data-design="channel"] .site-header');
-  assert.equal(checked.length, 10);
+  check("dark header", light, 'html:is([data-design="channel"], [data-design="night"]) .site-header');
+  assert.equal(checked.length, 12);
 });
 
 test("no skin changes what the colours for known, assumed, missing and error mean", () => {

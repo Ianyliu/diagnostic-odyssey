@@ -29,7 +29,7 @@ export default function DesignsPage() {
     <section className="page page-stack designs-page">
       <header className="page-heading">
         <h1>Design comparison</h1>
-        <p>Five designs of the same application, and every design that came before. Choosing one changes how all pages look. The data, the calculations and the exports stay the same.</p>
+        <p>Six designs of the same application, and every design that came before. Choosing one changes how all pages look. The data, the calculations and the exports stay the same.</p>
       </header>
 
       <section aria-labelledby="designs-choose">

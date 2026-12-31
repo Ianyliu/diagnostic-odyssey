@@ -31,6 +31,12 @@ const CRITICAL_PRELOAD_FONTS = [
   "ibm-plex-mono-latin-600"
 ];
 
+// Design candidates (/designs) are left out of production, under the same rule as the Strategy Lab concepts.
+const designCandidates = process.env.VITE_DESIGN_CANDIDATES === "on" ||
+  (process.env.VITE_DESIGN_CANDIDATES !== "off" && process.env.VERCEL_ENV !== "production");
+// Their headlines use the italic. Fonts are "optional", so without a preload a first visit never shows it.
+if (designCandidates) CRITICAL_PRELOAD_FONTS.push("newsreader-latin-wght-italic");
+
 /** Avoid late webfont-swap CLS while preloading core Latin faces in build output. */
 function stableWebfontLoading(): Plugin {
   return {
@@ -87,10 +93,7 @@ export default defineConfig({
       (process.env.VITE_STRATEGY_LAB_CONCEPTS !== "off" && process.env.VERCEL_ENV !== "production")
     ),
     // Design candidates and the design history (/designs), under the same rule.
-    __DO_DESIGN_CANDIDATES__: JSON.stringify(
-      process.env.VITE_DESIGN_CANDIDATES === "on" ||
-      (process.env.VITE_DESIGN_CANDIDATES !== "off" && process.env.VERCEL_ENV !== "production")
-    )
+    __DO_DESIGN_CANDIDATES__: JSON.stringify(designCandidates)
   },
   build: {
     assetsInlineLimit: 0
