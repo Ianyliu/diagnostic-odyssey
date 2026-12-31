@@ -37,6 +37,13 @@ export function choosePlaces(lab: Editable, places: number): void {
   if (labStore.get().drawnFrom !== null) labStore.set({ drawnFrom: null });
 }
 
+/** Take over the plan a challenge ended with. An unchanged plan stays unpinned and keeps following Strategy Lab. */
+export function adoptPlan(lab: Editable, { places, fixedCost, costPerPerson, core, rate }: PlanChoices): void {
+  if (places === lab.plan.places && fixedCost === lab.plan.fixedCost && costPerPerson === lab.plan.costPerPerson) return;
+  editPlan(lab, { plan: { places, fixedCost, costPerPerson, core, rate } });
+  if (places !== lab.plan.places) labStore.set({ drawnFrom: null });
+}
+
 function resize(lab: Editable, places: number): void {
   const { fixedCost, core, rate } = withPlaces(lab.plan, places);
   editPlan(lab, { plan: { places, fixedCost, core, rate } });

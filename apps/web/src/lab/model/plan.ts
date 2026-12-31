@@ -145,16 +145,19 @@ export function evaluate(plan: LabPlan, world: World): Outcome {
   return { demand, staffed, served, left: demand - served, cost: programResourceRequirement(scenario, served).total };
 }
 
+/** Room for rounding in the last places, whatever the size of the numbers. */
+const slack = (size: number) => 1e-6 + 1e-9 * Math.abs(size);
+
 export function holdsPart(part: PromisePart, outcome: Outcome, promise: PlanPromise): boolean {
   const limit = promise[part];
   if (limit === null) return true;
   switch (part) {
     // Timed totals are fractional, so allow for rounding in the last place.
-    case "minPeople": return outcome.served >= limit - 1e-6;
-    case "maxLeft": return outcome.left <= limit * outcome.demand + 1e-6;
+    case "minPeople": return outcome.served >= limit - slack(limit);
+    case "maxLeft": return outcome.left <= limit * outcome.demand + slack(outcome.demand);
     // Money spent with nobody served has no cost per person, so it cannot meet a limit on it.
-    case "maxCostPerPerson": return outcome.served > 0 && outcome.cost <= limit * outcome.served + 1e-6;
-    case "maxBudget": return outcome.cost <= limit + 1e-6;
+    case "maxCostPerPerson": return outcome.served > 0 && outcome.cost <= limit * outcome.served + slack(outcome.cost);
+    case "maxBudget": return outcome.cost <= limit + slack(limit);
   }
 }
 

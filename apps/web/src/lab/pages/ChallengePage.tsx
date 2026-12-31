@@ -6,7 +6,7 @@ import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, limits
 import { scale, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { BREAK_REASONS, UNKNOWN_LABELS, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "../format";
-import { editPlan } from "../labEdits";
+import { adoptPlan } from "../labEdits";
 import { inputSignature, labStore, type Game } from "../labStore";
 import { findAttack, repliesTo, type Attack, type GameState, type Reply } from "../model/challenge";
 import { evaluate, type UnknownKey } from "../model/plan";
@@ -30,11 +30,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
   const answerWith = (reply: Reply) => { if (attack) show(playRound(game, attack, reply)); };
   const keep = () => {
     const result = agreementFrom(game);
-    const { places, fixedCost, costPerPerson, core, rate } = game.state.plan;
-    // Leave an unchanged plan unpinned, so it keeps following Strategy Lab.
-    if (places !== lab.plan.places || fixedCost !== lab.plan.fixedCost || costPerPerson !== lab.plan.costPerPerson) {
-      editPlan(lab, { plan: { places, fixedCost, costPerPerson, core, rate } });
-    }
+    adoptPlan(lab, game.state.plan);
     labStore.set({ promise: game.state.promise, agreed: result.agreed, game: result.game });
     toHeading();
   };

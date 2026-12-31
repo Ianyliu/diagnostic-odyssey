@@ -2,7 +2,7 @@ import { BREAK_REASONS, count, joinWords, money, percent, unknownValue } from ".
 import { inputSignature, type Agreed, type ChallengeRound, type Condition, type Game, type LabInputs } from "./labStore.ts";
 import { findAttack, roundCondition, type Attack, type GameState, type Reply, type ReplyKind } from "./model/challenge.ts";
 import { holdInterval } from "./model/limits.ts";
-import type { PromisePart, Ranges, UnknownKey } from "./model/plan.ts";
+import type { PlanPromise, PromisePart, Ranges, UnknownKey } from "./model/plan.ts";
 
 /** The words and bookkeeping of the challenge, apart from how it is drawn. */
 
@@ -135,7 +135,10 @@ export function finalLimits(game: Game, kind: "confirm-first" | "watch"): Condit
   const { plan, world, promise } = game.state;
   const before = rangesBefore(game);
   return conditionsFrom(game.rounds, kind).flatMap(({ key, end }) => {
-    const hold = holdInterval(plan, world, promise, key);
+    // A risk that was accepted is not a limit to agree on, so leave its part of the promise out here.
+    const accepted = game.state.accepted.filter(risk => risk.keys.length === 1 && risk.keys[0] === key).map(risk => risk.part);
+    const asked = accepted.reduce<PlanPromise>((all, part) => ({ ...all, [part]: null }), promise);
+    const hold = holdInterval(plan, world, asked, key);
     const limit = end === "low" ? (hold?.lowBreaks ? hold.low : null) : (hold?.highBreaks ? hold.high : null);
     if (limit === null || (end === "low" ? before[key].low >= limit : before[key].high <= limit)) return [];
     return [{ key, end, value: roundCondition(key, limit, end) }];

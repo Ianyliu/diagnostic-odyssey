@@ -184,6 +184,14 @@ test("when no size works at one end, the advice says so instead of inventing a t
   assert.equal(cover.kind, "hopeless");
 });
 
+test("leaving nobody without a place is possible, at any size of program", () => {
+  const timed: LabPlan = { ...plan, months: 18, timing: planTiming("early-rush", "even", null, 18) };
+  const there: World = { eligible: 18_000, uptake: 0.35, delivery: 1, unitCost: 1 };
+  const cover = placesCovering(timed, there, { minPeople: null, maxLeft: 0, maxCostPerPerson: null, maxBudget: null }, "uptake", { low: 0.35, high: 0.35 });
+  assert.equal(cover.kind, "covers");
+  if (cover.kind === "covers") assert.ok(keepsPromise(withPlaces(timed, cover.low + 1), there, { minPeople: null, maxLeft: 0, maxCostPerPerson: null, maxBudget: null }));
+});
+
 test("too small a program can cost too much per person, and so can too large a one", () => {
   const cover = placesCovering(plan, world, { minPeople: null, maxLeft: null, maxCostPerPerson: 420, maxBudget: null }, "uptake", { low: 0.25, high: 0.25 });
   assert.ok(cover.kind === "covers" && cover.low > 1000 && cover.high !== null && cover.high > 3000 && cover.high < 4500, JSON.stringify(cover));

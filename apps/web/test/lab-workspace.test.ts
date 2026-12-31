@@ -12,9 +12,10 @@ import { answerCalendar, answerChallenge, answerCommitment, answerFirstQuestion,
 import { agreementFrom, limitsMoved, newGame, playRound, rangesBefore, replyText, roundText, roundsKey } from "../src/lab/challengeGame.ts";
 import { COMMITMENT_STATEMENT, buildCommitment, commitmentJson, commitmentMarkdown } from "../src/lab/commitmentDocument.ts";
 import { knownFacts } from "../src/lab/evidence.ts";
-import { chooseArrivals, chooseOpening, choosePlaces, editPlan, followScenario, placesFor, recordAnswer, setCoreShare, setMonthlyPlaces, setRange, type Editable } from "../src/lab/labEdits.ts";
+import { adoptPlan, chooseArrivals, chooseOpening, choosePlaces, editPlan, followScenario, placesFor, recordAnswer, setCoreShare, setMonthlyPlaces, setRange, type Editable } from "../src/lab/labEdits.ts";
 import { initialLabState, inputSignature, labInputs, labStore, scenarioFromLab, scenarioKey, type LabState } from "../src/lab/labStore.ts";
 import { clearTheLine } from "../src/lab/model/calendar.ts";
+import { withPlaces } from "../src/lab/model/plan.ts";
 import { findAttack, repliesTo, type ReplyKind } from "../src/lab/model/challenge.ts";
 
 const NOW = "2026-12-30T12:00:00Z";
@@ -329,6 +330,34 @@ test("limits kept from a challenge are those of the plan it ended with", () => {
   for (const item of agreed.watch) assert.ok(Math.abs(item.value - hold[item.end]) < 0.002, `${item.end} ${item.value}`);
   assert.equal(limitsMoved(game), true, "adding places moved the turnout limit, and the page says so");
   assert.ok(agreed.takes === null || agreed.takes >= 2);
+});
+
+test("a size kept from a challenge is not undone by choosing how places open", () => {
+  labStore.reset();
+  setMonthlyPlaces(live(), Array.from({ length: 12 }, (_, index) => (index === 3 ? 285 : 250)));
+  assert.equal(live().plan.places, 3420);
+  adoptPlan(live(), { ...live().plan, ...withPlaces(live().plan, 4000) });
+  chooseOpening(live(), "build-up");
+  assert.equal(live().plan.places, 4000);
+  labStore.reset();
+  adoptPlan(live(), live().plan);
+  assert.equal(live().state.edit, null, "an unchanged plan keeps following Strategy Lab");
+  labStore.reset();
+});
+
+test("a limit is never taken from a risk that was accepted", () => {
+  const inputs = labInputs(initialLabState(), scenario);
+  let game = newGame(inputs, 1);
+  // Accept being too expensive at low turnout; watch for everything else.
+  for (let attack = findAttack(game.state); attack && attack.keys.length === 1; attack = findAttack(game.state)) {
+    const replies = repliesTo(game.state, attack);
+    const wanted: readonly ReplyKind[] = attack.part === "maxCostPerPerson" ? ["accept"] : ["watch", "confirm-first"];
+    game = playRound(game, attack, replies.find(reply => wanted.includes(reply.kind)) ?? replies.at(-1)!);
+  }
+  const { agreed } = agreementFrom(game);
+  assert.ok(agreed.acceptedRisks.some(risk => risk.part === "maxCostPerPerson"));
+  assert.deepEqual(agreed.watch.map(item => item.end), ["high"], "no lower turnout limit, because that risk was accepted");
+  assert.equal(limitsMoved(game), false);
 });
 
 test("an answer keeps its source and its dollars, and loses both when the number is edited", () => {
