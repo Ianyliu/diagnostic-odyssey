@@ -195,20 +195,24 @@ All run on the final code, `c782756`, on the cluster. The baseline, `c1ca8af`, p
 | --- | --- |
 | `npm run check`, every step of it: types, lint, unit, tooling, characterization, bakeoff, artifacts, doc links, build | Pass. 719 unit tests, up from 662; no existing test changed |
 | `npm run check:full` extras: Python, R, repeated build | Pass |
-| Unit tests with the network off | Pass |
+| Unit tests with the network off, and with coverage | Pass. 94.5% of lines covered |
 | New browser suite for the concepts | 21 of 21. Four widths, both themes, WCAG A and AA, keyboard and pointer, downloads, and the Brief unchanged |
-| Thirteen existing browser suites, including accessibility, the Planning Brief, exports, motion and boardroom | Pass |
+| Sixteen existing browser suites, including accessibility, the Planning Brief, exports, motion, boardroom and AI handoff | Pass |
+| Planning Brief downloads compared with `main` at all six stages | JSON identical byte for byte, and the same text in the PDFs |
+| CI's four feature combinations, with every PDF page checked | Pass |
+| Firefox | The repository's smoke suite passes. All seven concept pages work at two widths and in both themes, by keyboard and by dragging |
 | The new pages under the production security policy, through the repository's proxy | No violations. The repository's own security suite passes too |
 | Production-mode build | Contains no file or text from the concepts |
 | Live production site | Unchanged. Still `main` at `c1ca8af` |
 
 **Not run, or not clean:**
 
-- **GitHub CI has not run.** It starts when a pull request opens. No workflow runs the new browser suite yet.
-- **`ai-handoff` browser suite:** 11 of 26 checks need a second test server that my setup does not start. The same 11 fail on
-  `main`.
+- **GitHub CI has not run.** It starts when a pull request opens. I ran the build, test and browser steps of its workflows on the
+  cluster instead. No workflow runs the new browser suite yet.
+- **`acquisition-hints` browser suite:** 6 of 12 checks fail because its test page never appears. The same 6 fail on `main`, and
+  its workflow is set to run only for pull request 98.
 - **The Preview itself:** it built successfully, but it needs a Vercel sign-in, so I tested the same code locally instead.
-- Not run: Firefox, `landing-evidence` (needs a system Chrome), `workstream-h`, and anything that calls a live AI model.
+- Not run: Safari, the candidate-evidence workflows, and anything that calls a live AI model.
 - Accessibility was checked by tool and by keyboard, not with a screen reader or by disabled users.
 
 ## What needs your decision
