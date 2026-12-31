@@ -2,42 +2,47 @@ import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { focusTarget } from "../../data/fragmentNavigation";
 import { answerChallenge } from "../answers";
-import { AT_ONCE, agreementFrom, attackText, consequence, newGame, playRound, replyText, roundText } from "../challengeGame";
+import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, newGame, playRound, reliesOn, replyText, roundText } from "../challengeGame";
 import { scale, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
-import { BREAK_REASONS, UNKNOWN_LABELS, count, money, promisePartText, unknownValue } from "../format";
+import { BREAK_REASONS, UNKNOWN_LABELS, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "../format";
 import { inputSignature, labStore, type Game } from "../labStore";
 import { findAttack, repliesTo, type Attack, type GameState, type Reply } from "../model/challenge";
 import { evaluate, type UnknownKey } from "../model/plan";
-import type { Lab } from "../useLab";
+import { editPlan, type Lab } from "../useLab";
 
 export function ChallengePage({ lab }: { lab: Lab }) {
   const opening = useMemo(() => answerChallenge(lab), [lab]);
   const heading = useRef<HTMLHeadingElement>(null);
   const signature = inputSignature(lab);
-  const stored = lab.state.game;
+  const { agreed, game: stored } = lab.state;
   const game = stored && stored.signature === signature ? stored : newGame(lab, opening.attack?.keys.length ?? 1);
   const attack = useMemo(() => (opening.broken.length > 0 ? null : findAttack(game.state)), [game.state, opening.broken.length]);
   // Once everything of this size is answered, stop and say so. Going further is the analyst's choice.
   const resting = attack !== null && attack.keys.length > game.level;
-  const kept = lab.state.agreed?.signature === signature && game.rounds.length > 0;
+  // Rounds played after keeping are not in the commitment until they are kept too.
+  const kept = agreed?.signature === signature && agreed.rounds === game.rounds.length && game.rounds.length > 0;
+  const relies = reliesOn({ conditions: conditionsFrom(game.rounds, "confirm-first"), watch: conditionsFrom(game.rounds, "watch"), acceptedRisks: game.state.accepted });
 
-  const show = (next: Game) => {
-    labStore.set({ game: next });
-    requestAnimationFrame(() => { if (heading.current) focusTarget(heading.current); });
-  };
+  const toHeading = () => requestAnimationFrame(() => { if (heading.current) focusTarget(heading.current); });
+  const show = (next: Game) => { labStore.set({ game: next }); toHeading(); };
   const answerWith = (reply: Reply) => { if (attack) show(playRound(game, attack, reply)); };
   const keep = () => {
     const result = agreementFrom(game, attack);
-    labStore.set({ plan: game.state.plan, promise: game.state.promise, agreed: result.agreed, game: result.game });
-    requestAnimationFrame(() => { if (heading.current) focusTarget(heading.current); });
+    const { places, fixedCost, costPerPerson } = game.state.plan;
+    // Leave an unchanged plan unpinned, so it keeps following Strategy Lab.
+    if (places !== lab.plan.places || fixedCost !== lab.plan.fixedCost || costPerPerson !== lab.plan.costPerPerson) {
+      editPlan(lab, { plan: { places, fixedCost, costPerPerson } });
+    }
+    labStore.set({ promise: game.state.promise, agreed: result.agreed, game: result.game });
+    toHeading();
   };
 
   return (
     <LabPage
       id="challenge" lab={lab} answer={opening.sentence}
       limits={<>
-        <p>The opponent is a search, not an AI. It looks only inside the ranges you gave, for the fewest things that break the promise and then the smallest move that does it.</p>
+        <p>This is a search, not an AI. It looks only inside your ranges for the fewest things that break the promise. Among those it takes the one needing the smallest shift, moving each unknown the same share of the way from your best guess to its bad end.</p>
         <p>It says what could break the plan, not how likely that is. If it finds nothing, the plan is only as safe as your ranges are honest.</p>
       </>}
     >
@@ -47,12 +52,12 @@ export function ChallengePage({ lab }: { lab: Lab }) {
         <section className="lab-arena" aria-labelledby="challenge-round">
           {attack && !resting ? (
             <>
-              <h2 id="challenge-round" ref={heading} tabIndex={-1}>Round {game.rounds.length + 1}</h2>
+              <h2 id="challenge-round" ref={heading} tabIndex={-1}>Challenge {game.rounds.length + 1}</h2>
               <p className="lab-attack">
                 {attack.keys.length === 1 ? "What if " : "What if, all at once, "}{attackText(attack, game.state.world, game.state.plan.costPerPerson, "breaking")}? {BREAK_REASONS[attack.part]}.
               </p>
               <p className="lab-lead">
-                Your range goes further, to where {attackText(attack, game.state.world, game.state.plan.costPerPerson, "worst")}. {consequence(attack)} You promised to {promisePartText(attack.part, game.state.promise[attack.part]!)}.
+                Your range goes further, to where {attackText(attack, game.state.world, game.state.plan.costPerPerson, "worst")}. {consequence(attack)} {lab.examples.promise ? "The example promise is" : "You promised"} to {promisePartText(attack.part, game.state.promise[attack.part]!)}.
               </p>
               <div className="lab-tracks">
                 {attack.keys.map(key => <AttackTrack key={key} unknown={key} attack={attack} state={game.state} />)}
@@ -60,7 +65,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
               <h3>What do you do?</h3>
               <div className="lab-replies">
                 {repliesTo(game.state, attack).map(reply => {
-                  const text = replyText({ attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson });
+                  const text = replyText({ attack, reply: reply.kind, before: reply.before, after: reply.after, unit: game.state.plan.costPerPerson, grows: game.state.plan.grows });
                   return (
                     <button key={reply.kind} type="button" className="lab-reply" onClick={() => answerWith(reply)}>
                       <strong>{text.title}</strong><span>{text.detail}</span>
@@ -71,19 +76,13 @@ export function ChallengePage({ lab }: { lab: Lab }) {
             </>
           ) : (
             <>
-              <h2 id="challenge-round" ref={heading} tabIndex={-1}>{game.rounds.length === 0 ? "No way through" : game.rounds.length === 1 ? "After one round" : `After ${game.rounds.length} rounds`}</h2>
+              <h2 id="challenge-round" ref={heading} tabIndex={-1}>{game.rounds.length === 0 ? "Nothing found" : `After ${game.rounds.length === 1 ? "one challenge" : `${game.rounds.length} challenges`}`}</h2>
               <Strength takes={attack ? attack.keys.length : null} />
               <p className="lab-attack">
-                {attack
-                  ? `Now it takes ${AT_ONCE[attack.keys.length]}.`
-                  : "Nothing inside your ranges breaks it, even all at once."}
+                {relies.length > 0 && `If ${joinWords(relies)}, `}
+                {(text => (relies.length > 0 ? text : upperFirst(text)))(attack ? `it takes ${AT_ONCE[attack.keys.length]}.` : "nothing else inside your ranges breaks it.")}
               </p>
-              {game.rounds.length > 0 && (
-                <p className="lab-lead">
-                  {game.rounds.some(round => round.reply === "confirm-first") && "That holds only once your conditions are met. "}
-                  {game.state.accepted.length > 0 && "It leaves out the risks you accepted."}
-                </p>
-              )}
+              {relies.length > 0 && <p className="lab-lead">Until then, nothing has changed: {lowerFirst(opening.sentence)}</p>}
               <div className="lab-actions">
                 {game.rounds.length > 0 && (kept
                   ? <Link className="button" to="/lab/commitment">See it in the commitment</Link>
@@ -100,13 +99,8 @@ export function ChallengePage({ lab }: { lab: Lab }) {
           <h2 id="challenge-log">What you decided</h2>
           <ol className="lab-log">
             {game.rounds.map((round, index) => {
-              const text = replyText(round);
-              return (
-                <li key={index}>
-                  <span>{roundText(round)}</span>
-                  <strong>{text.title}.</strong> {text.detail}.
-                </li>
-              );
+              const text = replyText({ ...round, grows: game.state.plan.grows });
+              return <li key={index}><span>{roundText(round)}</span><strong>{text.title}.</strong> {text.detail}.</li>;
             })}
           </ol>
           <Change lab={lab} game={game} />
@@ -132,14 +126,11 @@ function Strength({ takes }: { takes: number | null }) {
 
 function Change({ lab, game }: { lab: Lab; game: Game }) {
   const { plan, world } = game.state;
-  const moved = plan.places !== lab.plan.places || plan.fixedCost !== lab.plan.fixedCost || plan.costPerPerson !== lab.plan.costPerPerson;
-  if (!moved) return null;
+  if (plan.places === lab.plan.places && plan.fixedCost === lab.plan.fixedCost && plan.costPerPerson === lab.plan.costPerPerson) return null;
   const before = evaluate(lab.plan, lab.world), after = evaluate(plan, world);
   return (
     <p className="lab-note">
-      {before.served === after.served && before.cost === after.cost
-        ? "At your best guess, the number served and the total cost have not changed. The changes only matter when something goes wrong."
-        : `At your best guess the plan now serves ${count(after.served)} people for ${money(after.cost)}. It was ${count(before.served)} for ${money(before.cost)}.`}
+      At your best guess the plan now serves {count(after.served)} people for {money(after.cost)}. Before these decisions it was {count(before.served)} for {money(before.cost)}.
     </p>
   );
 }

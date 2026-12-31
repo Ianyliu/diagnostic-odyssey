@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DetailDrawer } from "../../components/DetailDrawer";
 import { LAB_CONCEPTS, LAB_HOME, type LabConceptId } from "../../data/labConcepts";
-import { count, money, percent, promiseSentence } from "../format";
-import { labStore } from "../labStore";
+import { UNKNOWN_LABELS, count, joinWords, lowerFirst, money, percent, promiseSentence } from "../format";
+import { labStore, scenarioKey } from "../labStore";
 import { evaluate } from "../model/plan";
 import { useLabHandoff, type Lab } from "../useLab";
 import { LabInputsEditor } from "./LabInputsEditor";
@@ -11,15 +11,19 @@ import { LabInputsEditor } from "./LabInputsEditor";
 /** The plan in one line, the same on every concept page, with the one place to change it. */
 export function PlanLine({ lab }: { lab: Lab }) {
   const [open, setOpen] = useState(false);
-  const { plan, world, promise } = lab;
+  const { plan, world, promise, examples } = lab;
   const outcome = evaluate(plan, world);
   return (
     <div className="lab-plan-line">
-      <p>
-        <strong>{count(plan.places)} places</strong> over {count(plan.months)} months. {money(plan.fixedCost)} to run, plus {money(plan.costPerPerson)} per person.{" "}
-        <span className="lab-assumed">You expect {count(outcome.demand)} people: {percent(world.uptake)} of {count(world.eligible)}.</span>{" "}
-        You promise to {promiseSentence(promise)}.
-      </p>
+      <div>
+        <p>
+          <strong>{count(plan.places)} places</strong> over {count(plan.months)} months. {money(plan.fixedCost)} to run, plus {money(plan.costPerPerson)} per person.{" "}
+          <span className="lab-assumed">You expect {count(outcome.demand)} people: {percent(world.uptake)} of {count(world.eligible)}.</span>{" "}
+          {examples.promise ? "The example promise is" : "You promise"} to {promiseSentence(promise)}.
+        </p>
+        <Examples lab={lab} />
+        <Moved lab={lab} />
+      </div>
       <button type="button" className="button secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>Change the plan</button>
       <DetailDrawer open={open} eyebrow="Strategy Lab" title="The plan" onClose={() => setOpen(false)}>
         <LabInputsEditor lab={lab} />
@@ -29,18 +33,50 @@ export function PlanLine({ lab }: { lab: Lab }) {
   );
 }
 
+/** Example numbers never pass for the analyst's own until they say so. */
+export function Examples({ lab }: { lab: Lab }) {
+  const { promise, ranges } = lab.examples;
+  if (!promise && ranges.length === 0) return null;
+  const what = [
+    ...(promise ? ["the promise"] : []),
+    ...(ranges.length === 4 ? ["the ranges"] : ranges.map(key => `the range for ${lowerFirst(UNKNOWN_LABELS[key])}`))
+  ];
+  return (
+    <p className="lab-examples">
+      <span>Still example numbers: {joinWords(what)}.</span>
+      <button type="button" className="text-button" onClick={() => labStore.set({ confirmed: true })}>Use them as ours</button>
+    </p>
+  );
+}
+
+function Moved({ lab }: { lab: Lab }) {
+  const { edit } = lab.state;
+  if (!lab.moved || !edit) return null;
+  return (
+    <p className="lab-examples" role="status">
+      <span>The scenario in Strategy Lab has changed since you edited this plan.</span>
+      <button type="button" className="text-button" onClick={() => labStore.set({ edit: null })}>Use the new scenario</button>
+      <button type="button" className="text-button" onClick={() => labStore.set({ edit: { ...edit, base: scenarioKey(lab.scenario) } })}>Keep my plan</button>
+    </p>
+  );
+}
+
 /** Says where the numbers came from and offers the two ways to bring the lab and the application together. */
 export function PlanSource({ lab }: { lab: Lab }) {
   const { applyPlan } = useLabHandoff(lab);
   if (!lab.differs) {
-    return <p className="lab-source-line">This is the scenario applied in <Link to="/pilot">Strategy Lab</Link>. Changes here stay in the lab until you apply them.</p>;
+    return (
+      <p className="lab-source-line">
+        This matches the scenario applied in <Link to="/pilot">Strategy Lab</Link>, where places are called program capacity and the share who come forward is called intended reach. Changes here stay in the lab until you apply them.
+      </p>
+    );
   }
   return (
     <div className="lab-source">
       <p>You have changed the plan. The Planning Brief still uses the scenario applied in Strategy Lab.</p>
       <div className="lab-actions">
         <button type="button" className="button secondary" onClick={applyPlan}>Use this plan in Strategy Lab</button>
-        <button type="button" className="text-button" onClick={() => labStore.set({ plan: null, world: null })}>Go back to the applied scenario</button>
+        <button type="button" className="text-button" onClick={() => labStore.set({ edit: null })}>Go back to the applied scenario</button>
       </div>
     </div>
   );

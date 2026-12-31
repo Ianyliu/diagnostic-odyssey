@@ -15,6 +15,12 @@
 .lab-plan-line strong { color: var(--do-text); font-weight: 650; }
 .lab-plan-line .button { flex: none; }
 .lab-assumed { color: var(--do-assumption-text); }
+.lab-assumed small { color: var(--do-text-muted); }
+.lab-plan-line > div { display: grid; gap: 2px; min-width: 0; }
+.lab-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin: 0; }
+.lab-page .lab-examples .text-button { min-height: 40px; }
+.lab-examples span { padding-left: 10px; border-left: 2px dashed var(--do-assumption-text); color: var(--do-text); font-size: 0.88rem; font-weight: 600; }
+.lab-quiet { margin: 0; color: var(--do-text-muted); font-size: 0.86rem; }
 
 /* --- Inputs, sorted by kind ------------------------------------------------------------------ */
 .lab-inputs { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.5fr) minmax(0, 0.86fr); gap: 0 32px; }
@@ -34,6 +40,9 @@
 .lab-field-error { color: var(--do-error-text); font-size: 0.78rem; font-weight: 600; }
 .lab-field-fixed { display: flex; align-items: center; min-height: 44px; padding-left: 11px; font-size: 0.95rem; font-weight: 600; }
 .is-unknown .lab-field-input { border-style: dashed; border-color: var(--do-assumption-text); }
+.lab-check-field { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.86rem; }
+.lab-check-field input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--do-text); }
+.lab-check-field label { display: flex; align-items: center; min-height: 44px; }
 .lab-unknown { display: grid; gap: 6px; }
 .lab-unknown-name { font-size: 0.9rem; font-weight: 650; }
 .lab-unknown-name small { color: var(--do-text-muted); font-size: 0.8rem; font-weight: 450; }
@@ -46,6 +55,12 @@
 
 /* Overview: answers on the left, the plan beside them, so a change and its effect are seen together. */
 .lab-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 384px); gap: 56px; align-items: start; }
+.lab-home-line { display: none; }
+.lab-home-map { display: grid; gap: 10px; min-width: 0; }
+.lab-home-map h2 { font-size: clamp(1.3rem, 2.2vw, 1.6rem); }
+.lab-home-map h2 a { color: var(--do-text-muted); text-decoration: none; }
+.lab-home-map h2 a:hover { color: var(--do-accent); }
+.lab-home-map .lab-answer { max-width: 40ch; margin: 0 0 8px; font-family: var(--do-font-display); font-size: clamp(1.35rem, 2.6vw, 1.85rem); line-height: 1.28; letter-spacing: -0.012em; }
 .lab-home-answers { display: grid; gap: 24px; min-width: 0; }
 .lab-home aside { display: grid; gap: 14px; justify-items: start; min-width: 0; }
 .lab-home .lab-inputs { grid-template-columns: minmax(0, 1fr); gap: 24px; width: 100%; }
@@ -81,6 +96,8 @@
 .lab-choice label:hover span { border-color: var(--do-control-border); }
 .lab-choice input:checked + span { border-color: var(--do-text); background: var(--do-text); color: var(--do-canvas); }
 .lab-choice input:focus-visible + span { outline: 2px solid var(--do-focus); outline-offset: 2px; }
+.lab-choice small { display: block; margin-top: 1px; font-size: 0.78rem; font-weight: 450; opacity: 0.85; }
+.lab-choice.has-effects label span { display: grid; align-content: center; padding-block: 7px; }
 .lab-choice-note { color: var(--do-text-muted); font-size: 0.84rem; }
 
 /* --- Figures --------------------------------------------------------------------------------- */
@@ -97,6 +114,7 @@
 .lab-key.is-arrivals::before, .lab-key.is-plan::before { height: 0; border-top: 2.5px solid var(--do-text); border-radius: 0; }
 .lab-key.is-plan::before { border-top: 2.5px dashed var(--do-assumption-text); }
 .lab-key.is-corridor::before { border: 1.5px solid var(--do-text); background: var(--do-surface); }
+.lab-key.is-safe::before { background: color-mix(in srgb, var(--do-text) 16%, var(--do-surface)); }
 .lab-key.is-guess::before { width: 11px; border-radius: 50%; background: var(--do-assumption-text); }
 .lab-key.is-fog::before { background: repeating-linear-gradient(45deg, var(--do-gap-border) 0 1.5px, var(--do-gap-bg) 1.5px 5px); }
 
@@ -143,12 +161,14 @@
 .lab-drop { stroke: var(--do-assumption-text); stroke-width: 1.5; stroke-dasharray: 3 4; }
 
 .lab-corridor { fill: var(--do-surface); }
+.lab-corridor.is-mini { stroke: var(--do-control-border); stroke-width: 1; }
+.lab-corridor-safe { fill: color-mix(in srgb, var(--do-text) 9%, var(--do-surface)); }
+.lab-figure .lab-corridor-note { margin-top: 12px; font-size: 0.88rem; }
 .lab-corridor-edge { fill: none; stroke: var(--do-text); stroke-width: 1.5; }
 .lab-corridor-plan { fill: none; stroke: var(--do-assumption-text); stroke-width: 2.5; stroke-dasharray: 8 5; }
 .lab-check { stroke: var(--do-control-border); stroke-width: 1; }
 .lab-check-dot { fill: var(--do-text); }
 .lab-page svg .lab-check-label { fill: var(--do-text); font-weight: 650; }
-.lab-page svg .lab-corridor-word { font-family: var(--do-font-display); font-size: 15px; font-style: italic; }
 .lab-seen { fill: var(--do-text); stroke: var(--do-surface); stroke-width: 2; }
 .lab-seen.is-below, .lab-seen.is-above { fill: var(--do-error-text); }
 .lab-checkin { display: grid; grid-template-columns: 110px 220px minmax(0, 1fr); align-items: end; gap: 12px 16px; margin-top: 18px; }
@@ -197,8 +217,18 @@
 .lab-stair-bar { grid-column: 1 / -1; min-width: 0; }
 .lab-stair-track { fill: var(--do-border); }
 .lab-stair-fill { fill: var(--do-gap-border); }
-.lab-ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; color: var(--do-text-muted); font-size: 0.88rem; }
-.lab-ask .text-button { min-height: 44px; }
+.lab-asks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+.lab-asks > li { display: grid; align-content: start; gap: 4px; padding-block: 16px 8px; border-top: 1px solid var(--do-border); }
+.lab-asks p { margin: 0; color: var(--do-text-muted); font-size: 0.92rem; line-height: 1.55; }
+.lab-answer-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin: 4px 0 12px; padding: 16px; border: 1px dashed var(--do-assumption-text); border-radius: var(--do-radius-control); }
+.lab-select { display: grid; gap: 5px; grid-column: 1 / -1; color: var(--do-text-muted); font-size: 0.78rem; font-weight: 550; }
+.lab-select select { min-height: 44px; padding: 0 11px; border: 1px solid var(--do-control-border); border-radius: var(--do-radius-control); background: var(--do-surface); color: var(--do-text); font: inherit; font-size: 0.92rem; }
+.lab-answer-form .button { grid-column: 1 / -1; }
+.lab-answer-form .lab-quiet { grid-column: 1 / -1; }
+.lab-changes { display: grid; gap: 8px; }
+.lab-changes ul { margin: 0; padding: 0; list-style: none; }
+.lab-changes li { max-width: 86ch; padding-left: 12px; border-left: 2px solid var(--do-text); line-height: 1.55; }
+.lab-changes li + li { margin-top: 10px; }
 
 .lab-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 40px; }
 .lab-compare h2 { font-family: var(--do-font-body); font-size: 0.86rem; font-weight: 550; letter-spacing: 0; color: var(--do-text-muted); }
@@ -250,7 +280,10 @@
 .lab-next a { display: inline-flex; align-items: center; min-height: 44px; color: var(--do-text); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--do-control-border); }
 
 @media (max-width: 1040px) {
+  /* The plan moves to one line with a drawer above the answers, so a change and its effect share a screen. */
   .lab-home { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .lab-home aside { display: none; }
+  .lab-home-line { display: block; }
   .lab-inputs { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .lab-inputs .is-chosen, .lab-inputs .is-promised { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .atlas-drawer .lab-inputs .is-chosen, .atlas-drawer .lab-inputs .is-promised { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -259,6 +292,7 @@
 @media (max-width: 720px) {
   .lab-page { gap: 26px; }
   .lab-plan-line { flex-direction: column; }
+  .lab-asks { grid-template-columns: minmax(0, 1fr); }
   .lab-inputs .is-chosen, .lab-inputs .is-promised { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-questions li { grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 16px; }
   .lab-mini { width: 84px; height: 38px; margin-top: 5px; }

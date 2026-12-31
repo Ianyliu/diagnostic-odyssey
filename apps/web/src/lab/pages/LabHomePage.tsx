@@ -1,26 +1,35 @@
 import { useDeferredValue, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { LAB_CONCEPTS } from "../../data/labConcepts";
-import { answerSentence } from "../answers";
+import { answerLimits, answerSentence } from "../answers";
+import { Examples, PlanLine, PlanSource } from "../components/LabFrame";
 import { LabInputsEditor } from "../components/LabInputsEditor";
-import { PlanSource } from "../components/LabFrame";
+import { LimitsMap } from "../components/LimitsMap";
 import { Miniature } from "../components/Miniature";
 import { labStore } from "../labStore";
 import type { Lab } from "../useLab";
 
-/** The integrated view: one plan, six questions, each answered now and opened with a click. */
+/** The integrated view: one plan, one figure, and the other five questions answered from the same numbers. */
 export function LabHomePage({ lab }: { lab: Lab }) {
-  // Typing stays responsive while the six answers catch up.
+  // Typing and dragging stay responsive while the other answers catch up.
   const settled = useDeferredValue(lab);
-  const answers = useMemo(() => LAB_CONCEPTS.map(concept => ({ concept, answer: answerSentence(concept.id, settled, settled.state) })), [settled]);
+  const limits = useMemo(() => answerLimits(lab, "uptake"), [lab]);
+  const answers = useMemo(() => LAB_CONCEPTS.slice(1).map(concept => ({ concept, answer: answerSentence(concept.id, settled, settled.state) })), [settled]);
+  const [first] = LAB_CONCEPTS;
   return (
     <section className="page page-stack lab-page is-home">
       <header className="page-heading lab-heading">
         <h1>Before you commit</h1>
-        <p>Six questions about one plan. Change a number and watch the answers move.</p>
+        <p>One plan, six questions. Change a number, or drag the line, and every answer follows.</p>
       </header>
+      <div className="lab-home-line"><PlanLine lab={lab} /></div>
       <div className="lab-home">
         <div className="lab-home-answers">
+          <section className="lab-home-map" aria-labelledby="lab-home-limits">
+            <h2 id="lab-home-limits"><Link to={first!.to}>{first!.question}</Link></h2>
+            <p className="lab-answer" aria-live="polite">{limits.sentence}</p>
+            <LimitsMap lab={lab} unknown="uptake" axis={limits.axis} compact />
+          </section>
           <ol className="lab-questions">
             {answers.map(({ concept, answer }) => (
               <li key={concept.id}>
@@ -33,10 +42,11 @@ export function LabHomePage({ lab }: { lab: Lab }) {
             ))}
           </ol>
           <p className="atlas-guardrail-line">
-            <strong>Arithmetic on your assumptions.</strong> Nothing here is reviewed evidence, a forecast, an effect or a saving. The Planning Brief changes only when you use a plan in Strategy Lab. This is a design concept and is not part of the released product.
+            <strong>Arithmetic on your assumptions.</strong> Nothing here is reviewed evidence, a forecast, an effect or a saving. The Planning Brief changes only if you use a plan in Strategy Lab or create a data request. The recognition window plays no part here: it sets person-months in Strategy Lab, not whether the plan can run. This is a design concept and is not part of the released product.
           </p>
         </div>
         <aside aria-label="The plan">
+          <Examples lab={lab} />
           <LabInputsEditor lab={lab} />
           <PlanSource lab={lab} />
           <button type="button" className="text-button" onClick={() => labStore.reset()}>Reset the lab</button>

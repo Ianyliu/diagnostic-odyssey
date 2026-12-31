@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { UNKNOWN_LABELS } from "../format";
 import { labStore } from "../labStore";
 import { UNKNOWN_KEYS, type LabPlan, type PlanPromise, type PromisePart, type UnknownKey } from "../model/plan";
-import type { Lab } from "../useLab";
+import { choosePlaces, editPlan, setRange, type Lab } from "../useLab";
 
 interface NumberFieldProps {
   readonly label: string;
@@ -11,23 +11,24 @@ interface NumberFieldProps {
   readonly max: number;
   readonly unit?: string | undefined;
   readonly hideLabel?: boolean;
-  /** An empty field switches the limit off instead of being an error. */
-  readonly optional?: boolean;
+  /** An empty field is allowed and means "none"; the placeholder says what that is. */
+  readonly empty?: string;
   readonly onCommit: (value: number | null) => void;
 }
 
 /** Keeps what was typed until it is a usable number; only usable numbers reach the lab. */
-export function NumberField({ label, value, min, max, unit, hideLabel = false, optional = false, onCommit }: NumberFieldProps) {
+export function NumberField({ label, value, min, max, unit, hideLabel = false, empty, onCommit }: NumberFieldProps) {
   const id = useId();
   const shown = value === null ? "" : String(Number(value.toFixed(2)));
   const [draft, setDraft] = useState(shown);
   useEffect(() => { setDraft(current => (current.trim() !== "" && Number(current) === Number(shown) ? current : shown)); }, [shown]);
   const parse = (text: string): number | null | undefined => {
-    if (text.trim() === "") return optional ? null : undefined;
+    if (text.trim() === "") return empty === undefined ? undefined : null;
     const parsed = Number(text);
     return Number.isFinite(parsed) && parsed >= min && parsed <= max ? parsed : undefined;
   };
   const invalid = parse(draft) === undefined;
+  const limit = (bound: number) => bound.toLocaleString("en-US", { maximumFractionDigits: 2 });
   return (
     <div className="lab-field">
       <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
@@ -38,7 +39,7 @@ export function NumberField({ label, value, min, max, unit, hideLabel = false, o
           inputMode="decimal"
           autoComplete="off"
           value={draft}
-          placeholder={optional ? "no limit" : undefined}
+          placeholder={empty}
           aria-invalid={invalid || undefined}
           aria-describedby={invalid ? `${id}-error` : undefined}
           onChange={event => {
@@ -50,61 +51,56 @@ export function NumberField({ label, value, min, max, unit, hideLabel = false, o
         />
         {unit && unit !== "$" && <span aria-hidden="true">{unit}</span>}
       </span>
-      {invalid && <small id={`${id}-error`} className="lab-field-error">Enter a number from {min.toLocaleString("en-US")} to {max.toLocaleString("en-US")}.</small>}
+      {invalid && <small id={`${id}-error`} className="lab-field-error">Enter a number from {limit(min)} to {limit(max)}.</small>}
     </div>
   );
 }
 
+/** How each unknown is typed: shares as percentages, cost in dollars, people as a count. */
+export function unknownUnits(key: UnknownKey, plan: LabPlan): { readonly scale: number; readonly unit?: string; readonly max: number } {
+  if (key === "eligible") return { scale: 1, max: 1e8 };
+  if (key === "uptake") return { scale: 100, unit: "%", max: 100 };
+  if (key === "delivery") return { scale: 100, unit: "%", max: 200 };
+  return plan.costPerPerson > 0 ? { scale: plan.costPerPerson, unit: "$", max: plan.costPerPerson * 10 } : { scale: 100, unit: "%", max: 1000 };
+}
+
 const PROMISE_FIELDS: readonly { part: PromisePart; label: string; unit?: string; scale: number; max: number }[] = [
   { part: "minPeople", label: "Serve at least", unit: "people", scale: 1, max: 1e8 },
-  { part: "maxTurnedAway", label: "Turn away no more than", unit: "%", scale: 100, max: 100 },
-  { part: "maxCostPerPerson", label: "Cost per person served, at most", unit: "$", scale: 1, max: 1e9 },
-  { part: "maxBudget", label: "Total cost, at most", unit: "$", scale: 1, max: 1e12 }
+  { part: "maxLeft", label: "Leave without a place", unit: "%", scale: 100, max: 100 },
+  { part: "maxCostPerPerson", label: "Cost per person served", unit: "$", scale: 1, max: 1e9 },
+  { part: "maxBudget", label: "Total cost", unit: "$", scale: 1, max: 1e12 }
 ];
 
 /** The lab's one set of inputs, sorted by what kind of number each is. */
 export function LabInputsEditor({ lab }: { lab: Lab }) {
-  const { plan, world, ranges, promise, state } = lab;
-  const setPlan = (patch: Partial<LabPlan>) => labStore.set({ plan: { ...plan, ...patch } });
-  const setWorld = (patch: Partial<Pick<typeof world, "eligible" | "uptake">>) =>
-    labStore.set({ world: { eligible: world.eligible, uptake: world.uptake, ...patch } });
-  const setRange = (key: UnknownKey, end: "low" | "high", value: number) =>
-    labStore.set({ ranges: { ...state.ranges, [key]: { ...ranges[key], [end]: value } } });
-  const setPromise = (part: PromisePart, value: number | null) =>
-    labStore.set({ promise: { ...promise, [part]: value } as PlanPromise });
-
-  const display: Readonly<Record<UnknownKey, { scale: number; unit?: string; max: number }>> = {
-    uptake: { scale: 100, unit: "%", max: 100 },
-    eligible: { scale: 1, max: 1e8 },
-    delivery: { scale: 100, unit: "%", max: 200 },
-    unitCost: { scale: 100, unit: "%", max: 500 }
-  };
-
+  const id = useId();
+  const { plan, world, ranges, promise } = lab;
   return (
     <div className="lab-inputs">
       <fieldset className="is-chosen">
         <legend>What you choose</legend>
-        <NumberField label="Places" value={plan.places} min={0} max={1e8} onCommit={value => setPlan({ places: value ?? 0 })} />
-        <NumberField label="Running cost" unit="$" value={plan.fixedCost} min={0} max={1e12} onCommit={value => setPlan({ fixedCost: value ?? 0 })} />
-        <NumberField label="Planned cost per person" unit="$" value={plan.costPerPerson} min={0} max={1e9} onCommit={value => setPlan({ costPerPerson: value ?? 0 })} />
-        <NumberField label="Length" unit="months" value={plan.months} min={1} max={60} onCommit={value => setPlan({ months: value ?? 1 })} />
+        <NumberField label="Places" value={plan.places} min={0} max={1e8} onCommit={value => choosePlaces(lab, value ?? 0)} />
+        <NumberField label="Running cost" unit="$" value={plan.fixedCost} min={0} max={1e12} onCommit={value => editPlan(lab, { plan: { fixedCost: value ?? 0 } })} />
+        <NumberField label="Planned cost per person" unit="$" value={plan.costPerPerson} min={0} max={1e9} onCommit={value => editPlan(lab, { plan: { costPerPerson: value ?? 0 } })} />
+        <NumberField label="Length" unit="months" value={plan.months} min={1} max={60} onCommit={value => editPlan(lab, { plan: { months: Math.round(value ?? 1) } })} />
+        <div className="lab-check-field">
+          <input id={`${id}g`} type="checkbox" checked={plan.grows} onChange={event => editPlan(lab, { plan: { grows: event.target.checked } })} />
+          <label htmlFor={`${id}g`}>Running cost moves with the number of places</label>
+        </div>
       </fieldset>
 
       <fieldset className="is-unknown">
         <legend>What you don’t know</legend>
         <p className="lab-inputs-note">Nothing in the reviewed evidence sets these. Give your best guess, then how wrong it could be.</p>
         {UNKNOWN_KEYS.map((key, index) => {
-          const { scale, unit, max } = display[key];
-          const editable = key === "uptake" || key === "eligible";
+          const { scale, unit, max } = unknownUnits(key, plan);
           return (
             <div key={key} className="lab-unknown" role="group" aria-label={UNKNOWN_LABELS[key]}>
-              <span className="lab-unknown-name">{UNKNOWN_LABELS[key]}{!editable && <small> as a share of plan</small>}</span>
+              <span className="lab-unknown-name">{UNKNOWN_LABELS[key]}</span>
               <div className="lab-unknown-fields">
-                <NumberField hideLabel={index > 0} label="Lowest" unit={unit} value={ranges[key].low * scale} min={0} max={world[key] * scale} onCommit={value => setRange(key, "low", (value ?? 0) / scale)} />
-                {editable
-                  ? <NumberField hideLabel={index > 0} label="Best guess" unit={unit} value={world[key] * scale} min={0} max={max} onCommit={value => setWorld({ [key]: (value ?? 0) / scale })} />
-                  : <div className="lab-field"><span className="sr-only">Best guess</span><span className="lab-field-fixed">100%</span></div>}
-                <NumberField hideLabel={index > 0} label="Highest" unit={unit} value={ranges[key].high * scale} min={world[key] * scale} max={max} onCommit={value => setRange(key, "high", (value ?? 0) / scale)} />
+                <NumberField hideLabel={index > 0} label="Lowest" unit={unit} value={ranges[key].low * scale} min={0} max={world[key] * scale} onCommit={value => setRange(lab, key, { ...ranges[key], low: (value ?? 0) / scale })} />
+                <NumberField hideLabel={index > 0} label="Best guess" unit={unit} value={world[key] * scale} min={0} max={max} onCommit={value => editPlan(lab, { world: { [key]: (value ?? 0) / scale } })} />
+                <NumberField hideLabel={index > 0} label="Highest" unit={unit} value={ranges[key].high * scale} min={world[key] * scale} max={max} onCommit={value => setRange(lab, key, { ...ranges[key], high: (value ?? 0) / scale })} />
               </div>
             </div>
           );
@@ -113,12 +109,12 @@ export function LabInputsEditor({ lab }: { lab: Lab }) {
 
       <fieldset className="is-promised">
         <legend>What you promise</legend>
-        <p className="lab-inputs-note">The plan works only while all of these hold. Clear a field to drop it.</p>
+        <p className="lab-inputs-note">The plan works only while all of these hold. Except the first, each is an upper limit. Clear one to drop it.</p>
         {PROMISE_FIELDS.map(({ part, label, unit, scale, max }) => (
           <NumberField
-            key={part} label={label} unit={unit} optional min={0} max={max}
+            key={part} label={label} unit={unit} empty="no limit" min={0} max={max}
             value={promise[part] === null ? null : promise[part] * scale}
-            onCommit={value => setPromise(part, value === null ? null : value / scale)}
+            onCommit={value => labStore.set({ promise: { ...promise, [part]: value === null ? null : value / scale } satisfies PlanPromise })}
           />
         ))}
       </fieldset>
