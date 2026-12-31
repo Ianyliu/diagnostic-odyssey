@@ -92,7 +92,7 @@ await check("the overview answers move with the plan, and nothing outside the la
   await heading(page, "Before you commit");
   const limits = page.locator(".lab-home-map .lab-answer");
   assert.match(await limits.innerText(), /fewer than 12\.5% or more than 31\.3%/);
-  assert.match(await page.locator(".lab-home aside .lab-examples").innerText(), /Still example numbers: the promise, the ranges and how running cost splits/);
+  assert.match(await page.locator(".lab-home aside .lab-examples").innerText(), /Still example numbers: the promise, the ranges, the timing and how running cost splits/);
   assert.match(await page.locator(".lab-home-map .lab-lead").innerText(), /^Your best guess keeps the promise, but it is broken in \d+ of every 100 combinations inside your ranges\. That is a count, not a chance\.$/);
   await field(page, "Places").fill("2000");
   await limits.getByText(/more than 20\.8%/).waitFor();
@@ -100,14 +100,17 @@ await check("the overview answers move with the plan, and nothing outside the la
   assert.match(await page.locator(".lab-home aside .lab-source").innerText(), /still uses the scenario applied in Strategy Lab/);
   // An unusable number is refused in place and the last good one stays in force.
   await field(page, "Places").fill("lots");
-  assert.match(await page.locator(".lab-field-error").innerText(), /Enter a number from 0/);
+  assert.match(await page.locator(".lab-field-error").innerText(), /Enter a number from 0 to [\d,]+\. Still using 2,000\./);
   assert.match(await limits.innerText(), /20\.8%/);
   // The other answers follow the same plan.
   const waiting = page.locator(".lab-questions li", { hasText: "Will people have to wait?" });
   assert.match(await waiting.innerText(), /1,000 people still waiting/);
   // Examples are kept one at a time.
   const keeps = page.locator(".lab-home aside").getByRole("button", { name: /^Keep the example for/ });
-  assert.equal(await keeps.count(), 6);
+  // The less common inputs are folded away until they are wanted.
+  assert.equal(await page.locator(".lab-home aside").getByLabel("Places are").isVisible(), false);
+  for (const fold of await page.locator(".lab-home aside .lab-fold summary").all()) await fold.click();
+  assert.equal(await keeps.count(), 8);
   while (await keeps.count()) await keeps.first().click();
   assert.equal(await page.locator(".lab-home aside .lab-examples").count(), 0);
   // How places open is part of the plan, and every answer follows it.
@@ -199,11 +202,18 @@ await check("find out first: request, answer, and what the answer changed", asyn
   await eligible.getByRole("button", { name: "Use this answer" }).click();
   assert.match(await eligible.innerText(), /11,000 to 13,000, from results from a similar program/);
   assert.match(await page.locator(".lab-changes").innerText(), /People eligible was 7,200 to 16,800 and is now 11,000 to 13,000, based on results from a similar program/);
-  assert.match(await page.locator(".lab-changes").innerText(), /When it came in, the choice/);
+  assert.match(await page.locator(".lab-changes").innerText(), /By itself it can no longer break the plan\. When it came in, the doubt over all four together went from \d+ to \d+ of 100/);
 
+  const spread = await page.locator(".lab-lead").first().innerText();
   assert.equal(await page.locator(".is-options").count(), 0, "nothing is compared until a rule is chosen");
   await pick(page, "the one serving most people");
   assert.equal(await page.locator(".is-options tbody tr").count(), 3);
+  const [own] = spread.match(/\d+ of every 100/);
+  await page.getByRole("navigation", { name: "Strategy Lab concepts" }).getByRole("link", { name: /^Before you commit/ }).click();
+  await heading(page, "Before you commit");
+  assert.match(await page.locator(".lab-home-map .lab-lead").innerText(), new RegExp(own), "comparing options does not change what is said about the plan");
+  await page.goBack();
+  await heading(page, "What should we find out first?");
   await page.getByRole("button", { name: "Stop comparing" }).click();
   assert.equal(await page.locator(".is-options").count(), 0);
   assert.deepEqual(page.problems, []);
@@ -287,6 +297,10 @@ await check("learning: people, sites and today’s share all move the blur, and 
   await people.focus();
   await page.keyboard.press("Home");
   assert.match(await answer(page), /^Very little/);
+  await page.getByRole("button", { name: "Go back to the plan" }).click();
+  assert.match(await page.getByRole("row", { name: /Twice as many people/ }).innerText(), /about \$1,050,000 more/, "more people need more places too");
+  await people.focus();
+  await page.keyboard.press("Home");
   await bar(page, "Commitment");
   await heading(page, "What exactly are we agreeing to?");
   assert.match(await page.locator(".lab-terms").innerText(), /A true rise of about 13 points/);
@@ -312,7 +326,7 @@ await check("commitment: check-in, downloads, and the one deliberate way into St
   const markdown = await save("Download the draft");
   assert.match(markdown, /^# Pilot commitment \(draft\)/);
   assert.match(markdown, /\*\*Decision:\*\* Do not start yet/);
-  assert.match(markdown, /We promise to \(example values, not yet ours\)/);
+  assert.match(markdown, /Serve at least 500 people \(example\)/);
   assert.match(markdown, /not part of the Planning Brief/);
   const json = JSON.parse(await save("Download as JSON"));
   assert.equal(json.kind, "planning_assumptions_not_evidence");
