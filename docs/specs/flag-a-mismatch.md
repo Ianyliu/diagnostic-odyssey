@@ -1,6 +1,6 @@
 # Flag a mismatch: design specification
 
-Issue #22. Lets someone say that a figure or a planning input does not match what they see in practice. A flag is a
+Implemented in PR #199 (issue #22 closed). Lets someone say that a figure or a planning input does not match what they see in practice. A flag is a
 request for attention. It is never evidence and never changes a figure.
 
 ## How it works

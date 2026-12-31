@@ -1,23 +1,23 @@
 # CI workflows: inventory, equivalence and qualification status
 
-Last reconciled during the 2026-11-25 maintenance campaign (branch `chore/audit-docs-ci-tests-debt-20261125`).
+Historical equivalence qualification: 2026-11-25 maintenance campaign (branch `chore/audit-docs-ci-tests-debt-20261125`). Current workflow inventory and pins reconciled December 30, 2026, after #199.
 
 > [!IMPORTANT]
 > Statically verified with actionlint 1.7.12 and a programmatic before/after diff of all 16 workflows; integration
 > results on GitHub are recorded in the pull request and in the [audit report](../audit-2026-11-25/README.md#integration-qualification).
 
-## Workflow matrix (after)
+## Current workflow matrix (18 files)
 
 | Workflow | Role | Triggers | Jobs (timeout) | Concurrency | Gates and responsibilities |
 | --- | --- | --- | --- | --- | --- |
-| `acquisition-browser-qa.yml` | Historical PR browser QA | pull_request (paths filtered) | `rendered-acquisition` (25 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Runs only for PR #98 (stale; see open items) |
+| `acquisition-browser-qa.yml` | Historical PR browser QA | pull_request (paths filtered) | `rendered-acquisition` (25 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Runs only for PR #98; skipped otherwise, not a failure (see open items) |
 | `ai-handoff-core.yml` | PR exact-head verification | pull_request (paths filtered) | `exact-head` (20 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Typecheck, tests, lint, build, Python unit tests, reviewed-artifact inventory, browser AI-handoff checks |
 | `boardroom-qa.yml` | PR browser QA (added 2026-12-10, after this reconciliation) | pull_request (paths filtered), workflow_dispatch | `boardroom` (20 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Builds, then runs `tests/browser/boardroom.mjs`: *Present* from the Brief at three sizes in both themes, keyboard run-through, reflow, no inline styles, axe on slides and overlays, focus return |
-| `ci.yml` | Core CI | push (main only), pull_request | `verify` (20 min), `r-analysis-tests` (15 min) (before: `verify` (10 min), `r-analysis-tests` (15 min)) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Typecheck, unit, tooling, characterization, Python validators, reviewed-artifact inventory, lint, build, repeated-build byte stability; separate R synthetic tests |
+| `ci.yml` | Core CI | push (main only), pull_request | `verify` (20 min), `r-analysis-tests` (15 min) (before: `verify` (10 min), `r-analysis-tests` (15 min)) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Typecheck, unit, tooling, docs links, characterization, offline provider bakeoff, Python validators and research-horizon scan tests, reviewed-artifact inventory, lint, build, repeated-build byte stability; separate R synthetic tests |
 | `firefox-smoke.yml` | PR cross-engine smoke (added 2026-12-11, after this reconciliation) | pull_request (paths: every web-build input: `apps/web/**`, `packages/**`, active-artifact manifest and its verifier, root `package.json`, lockfile, `tsconfig.base.json`, `.nvmrc`, the spec, the workflow), workflow_dispatch | `firefox` (20 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Builds, then runs `tests/browser/cross-engine-smoke.mjs` on Playwright's Firefox: every route at 390 and 1440 px in both themes (heading, no page/console errors, no overflow) and Strategy Lab → Brief JSON → boardroom. Not a replacement for the Chrome suites; see `docs/testing.md` for what it leaves untested |
 | `future-ai-experience.yml` | PR browser QA (+R) | pull_request (paths filtered), workflow_dispatch | `concept-browser` (20 min), `integrated-r` (15 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Concept/Studio browser checks with build flags on/off; integrated R tests |
 | `gate0-accessibility.yml` | PR accessibility gate | pull_request (paths filtered) | `exact-head-web` (20 min), `exact-head-r` (15 min) | PR: one group per PR, superseded runs cancelled; other events: unique per-run group | Exact-head web gate with axe, reflow, contrast, keyboard; R synthetic tests |
-| `jules-pr-review.yml` | Automated PR review | pull_request | `review` (40 min) | unchanged (cancels superseded runs) | Third-party reviewer action; uses a repository secret |
+| `jules-pr-review.yml` | Automated PR review | pull_request | `review` (40 min) | unchanged (cancels superseded runs) | Disabled manually; retained historical third-party reviewer action |
 | `local-context-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `generate-candidate` (20 min) | never cancelled (dispatch-only evidence) | HRSA+ACS candidate generation, verification, aggregate artifact upload |
 | `meps-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `generate-candidate` (30 min) | never cancelled (dispatch-only evidence) | Survey-aware MEPS candidate generation with real data |
 | `meps-linked-condition-candidate.yml` | Evidence generation (manual) | workflow_dispatch | `linked-condition-candidate` (30 min) | never cancelled (dispatch-only evidence) | Linked-condition candidate generation |
@@ -34,7 +34,7 @@ declared its own scoped permissions.
 
 ## What changed, and what provably did not
 
-Programmatic comparison of `main@5b81f5f` against the branch for all 16 workflows:
+Historical November 25 programmatic comparison of `main@5b81f5f` against the maintenance branch for all 16 workflows:
 
 - **Unchanged:** every job id, every trigger event, every job `if:` condition, every top-level `permissions`. Path
   filters only gained entries (listed below); none was removed.
@@ -87,21 +87,21 @@ workflows do not call it).
 
 ## Required status check compatibility
 
-Branch protection was not inspected or changed. Job ids and workflow names were not renamed, so any existing
+In the November maintenance campaign branch protection was not inspected or changed. On December 30, rulesets returned an empty list, but current branch protection could not be read with the available permissions; no settings were changed. Job ids and workflow names were not renamed, so any existing
 required check keeps its identity (for example `CI / verify`, `CI / r-analysis-tests`). Path-filtered workflows cannot
 be required checks without a separate aggregate; none was added because no names changed. If a required-check list
 is ever migrated, add a final `needs:` job and require only that aggregate.
 
 ## External action pins
 
-All SHAs were matched against upstream tags with `git ls-remote --tags` (the floating `v4`/`v2`/`v1` tags point at the same commit).
+Current pins as written in the December 30 workflow files. The November pins and upstream-tag verification are preserved in the historical audit.
 
 | Action | Pinned commit | Release |
 | --- | --- | --- |
-| `actions/checkout` | `11d5960a326750d5838078e36cf38b85af677262` | v4.4.0 |
-| `actions/setup-node` | `49933ea5288caeca8642d1e84afbd3f7d6820020` | v4.4.0 |
-| `actions/upload-artifact` | `ea165f8d65b6e75b540449e92b4886f43607fa02` | v4.6.2 |
-| `r-lib/actions/setup-r` | `f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05` | v2.14.0 |
+| `actions/checkout` | `3d3c42e5aac5ba805825da76410c181273ba90b1` | v7.0.1 |
+| `actions/setup-node` | `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` | v7.2.0 |
+| `actions/upload-artifact` | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | v7.0.2 |
+| `r-lib/actions/setup-r` | `1e03434f9fdf4224c0fdecbfa86c12cc9505979a` | v2.14.1 |
 | `sanjay3290/jules-pr-reviewer` | `66c23eff45e2103fb3d2d6873ba073e6e281ef31` | v1.0.2 |
 
 Dependabot ([`.github/dependabot.yml`](../../.github/dependabot.yml)) proposes updates weekly for npm, GitHub Actions
@@ -115,9 +115,11 @@ auto-merge. R packages are not covered.
   survey 4.5, testthat 3.3.2 (R 4.5.2).
 - Pre-existing actionlint/shellcheck warnings (unused loop variables, SC2155) remain in ten workflows; no real actionlint
   errors exist.
-- `jules-pr-review.yml` passes a repository secret to a third-party action on `pull_request`; forks do not receive it.
+- `jules-pr-review.yml` is disabled manually as of December 30. If re-enabled, it passes a repository secret to a third-party action on `pull_request`; forks do not receive it.
 
 ## Qualification status
+
+December 30 post-merge snapshot (`main@c1ca8af5`): `verify` and `r-analysis-tests` succeeded and the primary Vercel deployment succeeded. The isolated design-preview Vercel failure is a deployment configuration, not an Actions test; see [Vercel projects](vercel-projects.md). The table below records the historical November qualification, not a fresh local rerun.
 
 | Stage | Status |
 | --- | --- |

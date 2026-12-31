@@ -1,6 +1,6 @@
 # Dependency-ordered implementation plan
 
-> **Current status (Edition 01 · Strategic Atlas):** Phases P0–P7, reviewed 2024 MEPS national burden (21 estimates + 2 Typical Ranges), reviewed statewide West Virginia HRSA + 2024 ACS context (34 indicators), specialized linked-condition `Candidate A`, Planning Insights, Strategy AI Studio, and Strategic Atlas UI consolidation (PR #150) are implemented on `main`. See [README.md](../README.md), [Architecture](architecture.md), and [Design and motion](design-and-motion.md) for current behavior.
+> **Current status (Edition 01 · Strategic Atlas):** Phases P0–P7, reviewed 2024 MEPS national burden (21 estimates + 2 Typical Ranges), reviewed statewide West Virginia HRSA + 2024 ACS context (34 indicators), specialized linked-condition `Candidate A`, Planning Insights, Strategy AI Studio, and Strategic Atlas UI consolidation (PR #150) are implemented on `main`. December 2026 additions include the backlog integration (#196), known/assumed/unknown redesign (#197), and session-only mismatch reporting (#199). The ME/CFS adapter proves compatibility, not an analytical release. See the [backlog reconciliation](governance/backlog-2026-12-29.md) for pending reviews and decisions. See [README.md](../README.md), [Architecture](architecture.md), and [Design and motion](design-and-motion.md) for current behavior.
 
 ## P0 — Architecture and contracts
 1. Establish npm workspace, TypeScript baseline, ignore policy, environment template.
@@ -28,7 +28,7 @@
 
 ## P4 — Analytical data ingestion
 
-**2024 MEPS HC-256 national Long COVID pipeline and statewide West Virginia HRSA + ACS local-context pipeline: reviewed Edition 01 artifacts promoted and active in runtime (`21` national estimates, `2` Typical Ranges, `34` WV indicators, plus specialized linked-condition `Candidate A`); county-level context and PLACES/CMS remain deferred.**
+**2024 MEPS HC-256 national Long COVID pipeline and statewide West Virginia HRSA + ACS local-context pipeline: reviewed Edition 01 artifacts promoted and active in runtime (`21` national estimates, `2` Typical Ranges, `34` WV indicators, plus specialized linked-condition `Candidate A`); reviewed county-level context and CMS remain deferred. CDC PLACES is a candidate-only map preview, outside analytical exports.**
 
 1. Source manifests and pipeline-specific raw-data requirements are separated.
 2. HC-256 acquisition/loader and frozen variable/estimand map are implemented.
