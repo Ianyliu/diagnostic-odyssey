@@ -79,6 +79,9 @@ for (const width of [390, 1440]) for (const theme of ["light", "dark"]) {
   });
 }
 
+const field = (scope, name) => scope.getByRole("textbox", { name, exact: true });
+const pick = (page, text) => page.locator(".lab-choice label", { hasText: text }).click();
+
 await check("the overview answers move with the plan, and nothing outside the lab does", async () => {
   const page = await open("/brief");
   await page.locator("#brief-national-burden h2").waitFor();
@@ -87,24 +90,40 @@ await check("the overview answers move with the plan, and nothing outside the la
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Strategy Lab/ }).click();
   await page.getByRole("link", { name: "Before you commit", exact: true }).click();
   await heading(page, "Before you commit");
-  const first = page.locator(".lab-questions li").first();
-  assert.match(await first.innerText(), /fewer than 12\.5% or more than 31\.3%/);
-  await page.getByLabel("Places", { exact: true }).fill("2000");
-  await first.getByText(/more than 20\.8%/).waitFor();
-  assert.match(await page.locator(".lab-source").innerText(), /still uses the scenario applied in Strategy Lab/);
+  const limits = page.locator(".lab-home-map .lab-answer");
+  assert.match(await limits.innerText(), /fewer than 12\.5% or more than 31\.3%/);
+  assert.match(await page.locator(".lab-home aside .lab-examples").innerText(), /Still example numbers: the promise and the ranges/);
+  await field(page, "Places").fill("2000");
+  await limits.getByText(/more than 20\.8%/).waitFor();
+  assert.equal(await field(page, "Running cost").inputValue(), "200000", "running cost moves with places");
+  assert.match(await page.locator(".lab-home aside .lab-source").innerText(), /still uses the scenario applied in Strategy Lab/);
   // An unusable number is refused in place and the last good one stays in force.
-  await page.getByLabel("Places", { exact: true }).fill("lots");
+  await field(page, "Places").fill("lots");
   assert.match(await page.locator(".lab-field-error").innerText(), /Enter a number from 0/);
-  assert.match(await first.innerText(), /20\.8%/);
+  assert.match(await limits.innerText(), /20\.8%/);
+  // The other answers follow the same plan.
+  const waiting = page.locator(".lab-questions li", { hasText: "Will people have to wait?" });
+  assert.match(await waiting.innerText(), /1,000 people still waiting/);
+  await page.getByRole("button", { name: "Use them as ours" }).click();
+  assert.equal(await page.locator(".lab-home aside .lab-examples").count(), 0);
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Planning Brief/ }).click();
   // Navigation finishes asynchronously; wait for the Brief itself, not just for a heading.
   await page.locator("#brief-national-burden h2").waitFor();
   assert.equal(await brief(), before, "the Brief is untouched by lab edits");
   await page.goBack();
   await heading(page, "Before you commit");
-  assert.equal(await page.getByLabel("Places", { exact: true }).inputValue(), "2000", "the lab remembers its plan within the tab");
+  assert.equal(await field(page, "Places").inputValue(), "2000", "the lab remembers its plan within the tab");
   assert.deepEqual(await page.evaluate(() => [Object.keys(window.localStorage).filter(key => /lab/i.test(key)), Object.keys(window.sessionStorage).filter(key => /lab/i.test(key))]), [[], []]);
   assert.deepEqual(page.problems, []);
+});
+
+await check("a phone gets the plan above the answers", async () => {
+  const page = await open("/lab", { width: 390 });
+  assert.equal(await page.locator(".lab-home aside").isVisible(), false);
+  await page.getByRole("button", { name: "Change the plan" }).click();
+  await field(page.getByRole("dialog"), "Places").fill("2000");
+  await page.keyboard.press("Escape");
+  assert.match(await page.locator(".lab-home-map .lab-answer").innerText(), /more than 20\.8%/);
 });
 
 await check("limits: the map works by keyboard and by dragging", async () => {
@@ -113,7 +132,7 @@ await check("limits: the map works by keyboard and by dragging", async () => {
   await places.focus();
   await page.keyboard.press("ArrowUp");
   assert.equal(await places.getAttribute("aria-valuetext"), "3,050 places");
-  assert.match(await page.locator(".lab-plan-line").innerText(), /3,050 places/);
+  assert.match(await page.locator(".lab-plan-line").innerText(), /3,050 places over 12 months\. \$305,000 to run/);
   const low = page.getByRole("slider", { name: /^Lowest: share who come forward/ });
   await low.scrollIntoViewIfNeeded();
   const box = await low.locator(".lab-grip").boundingBox();
@@ -123,47 +142,86 @@ await check("limits: the map works by keyboard and by dragging", async () => {
   await page.mouse.up();
   const text = await low.getAttribute("aria-valuetext");
   assert.ok(Number.parseFloat(text) >= 13, `dragged to ${text}`);
-  const row = page.getByRole("row", { name: /Share who come forward/ });
-  assert.match(await row.innerText(), /breaks at the high end/);
+  assert.match(await page.getByRole("row", { name: /Share who come forward/ }).innerText(), /breaks at the high end/);
   for (const unknown of ["People eligible", "Places actually staffed", "Cost per person"]) {
-    await page.locator(".lab-choice label", { hasText: unknown }).click();
-    assert.match(await answer(page), /^It stops working if|^Nothing on this scale/);
+    await pick(page, unknown);
+    assert.match(await answer(page), /^It stops working if|^No value of this unknown/);
+    assert.ok((await page.locator(".lab-map-hold").getAttribute("d")).length > 20, `${unknown} draws an area`);
   }
+  assert.deepEqual(page.problems, []);
   return { low: text };
 });
 
-await check("find out first: the order is explained and a question becomes a data request", async () => {
+await check("limits: a best guess far from the working stretch still finds it", async () => {
+  const page = await open("/lab/limits");
+  await page.getByRole("button", { name: "Change the plan" }).click();
+  const row = page.getByRole("dialog").getByRole("group", { name: "Share who come forward" });
+  await field(row, "Best guess").fill("5");
+  await page.keyboard.press("Escape");
+  assert.match(await answer(page), /fewer than 12\.5% or more than 31\.3%/);
+});
+
+await check("find out first: request, answer, and what the answer changed", async () => {
   const page = await open("/lab/first-question");
   const values = await page.locator(".lab-stair-value").allInnerTexts();
   const numbers = values.map(value => (value === "Settled" ? 0 : Number.parseInt(value, 10)));
   assert.deepEqual(numbers, [...numbers].sort((a, b) => b - a), values.join(", "));
-  await page.getByRole("button", { name: "Create a data request" }).first().click();
-  await page.getByRole("link", { name: "See the data request" }).click();
-  await heading(page, /.+/);
+  const turnout = page.locator(".lab-asks > li", { hasText: "What share of eligible people will come forward?" });
+  await turnout.getByRole("button", { name: "Create a data request" }).click();
+  await turnout.getByText(/The request is in the Planning Brief/).waitFor();
+  await turnout.getByRole("link", { name: "See the data request" }).click();
   await page.getByText(/What share of the eligible population can the pilot realistically/).first().waitFor();
   await page.goBack();
   await heading(page, "What should we find out first?");
-  await page.locator(".lab-choice label", { hasText: "the one serving most people" }).click();
-  await page.getByLabel("Focused Clinic Pilot: places").fill("2500");
+
+  const eligible = page.locator(".lab-asks > li", { hasText: "How many people are eligible?" });
+  await eligible.getByRole("button", { name: "I have an answer" }).click();
+  await field(eligible, "Lowest").fill("13000");
+  await eligible.getByText(/has to lie between/).waitFor();
+  assert.equal(await eligible.getByRole("button", { name: "Use this answer" }).isDisabled(), true);
+  await field(eligible, "Lowest").fill("11000");
+  await field(eligible, "Highest").fill("13000");
+  await eligible.getByLabel("Where it comes from").selectOption("similar");
+  await eligible.getByRole("button", { name: "Use this answer" }).click();
+  assert.match(await eligible.innerText(), /11,000 to 13,000, from results from a similar program/);
+  assert.match(await page.locator(".lab-changes").innerText(), /People eligible went from 7,200 to 16,800 to 11,000 to 13,000, based on results from a similar program/);
+  assert.match(await page.locator(".lab-changes").innerText(), /Today’s choice/);
+
+  assert.equal(await page.locator(".is-options").count(), 0, "nothing is compared until a rule is chosen");
+  await pick(page, "the one serving most people");
+  assert.equal(await page.locator(".is-options tbody tr").count(), 3);
+  await page.getByRole("button", { name: "Stop comparing" }).click();
+  assert.equal(await page.locator(".is-options").count(), 0);
   assert.deepEqual(page.problems, []);
   return values;
 });
 
-await check("calendar: a yearly total that fits still leaves a line, and it can be cleared", async () => {
+await check("calendar: opening late leaves a line, moves the limits and the commitment, and can be cleared", async () => {
   const page = await open("/lab/calendar");
-  assert.match(await answer(page), /^Yes\. The line reaches 374 people by month 3/);
-  assert.match(await page.locator(".lab-compare").innerText(), /Everyone fits\.[\s\S]*374 never start/);
+  assert.equal(await answer(page), "No. Every month has room for everyone who comes forward.");
+  assert.match(await page.locator(".has-effects").innerText(), /everyone starts[\s\S]*375 still waiting[\s\S]*750 still waiting/);
+  await pick(page, "Built up over four months");
+  assert.match(await answer(page), /^Yes\. The line reaches 375 people by month 3/);
+  assert.match(await page.locator(".lab-compare").innerText(), /Everyone fits\.[\s\S]*until 31\.3%[\s\S]*375 are still waiting[\s\S]*until 27\.3%/);
+  await bar(page, "Commitment");
+  await heading(page, "What exactly are we agreeing to?");
+  assert.match(await page.locator(".lab-terms").innerText(), /2,625 are served and 375 are left without a place/);
+  assert.match(await answer(page), /between 375 and 820 people/);
+  await bar(page, "Month by month");
+  await heading(page, "Will people have to wait?");
+  // After a route change the shell moves focus to the heading; act only once that has happened.
+  await page.waitForFunction(() => document.activeElement?.tagName === "H1");
   const month = page.getByRole("slider", { name: "Places in month 1", exact: true });
   await month.focus();
   await page.keyboard.press("PageUp");
-  assert.match(await answer(page), /^Yes\. The line reaches \d+ people/);
   assert.equal(await page.getByText("Set by hand").count(), 1);
-  await page.getByRole("button", { name: "Add them to the calendar" }).click();
+  await page.getByRole("button", { name: "Add them to the plan" }).click();
   assert.match(await answer(page), /clears by the end/);
-  await page.locator(".lab-choice label", { hasText: "Full from day one" }).click();
-  assert.equal(await answer(page), "No. Every month has room for everyone who comes forward.");
+  await pick(page, "All open from day one");
+  assert.match(await answer(page), /^No\./);
   await page.getByText("Month by month as a table").click();
   assert.equal(await page.locator("#lab-calendar-table tbody tr").count(), 12);
+  assert.deepEqual(page.problems, []);
 });
 
 await check("challenge: rounds, resting point, commitment, and what goes stale when the plan changes", async () => {
@@ -173,50 +231,62 @@ await check("challenge: rounds, resting point, commitment, and what goes stale w
   while (await page.locator(".lab-reply").count()) {
     rounds += 1;
     assert.ok(rounds < 12);
-    await page.locator(".lab-reply", { hasText: "Find out before you start" }).click();
+    await page.locator(".lab-reply", { hasText: /^(?:Find out before you start|Watch for it)/ }).click();
     await page.waitForFunction(() => document.activeElement?.id === "challenge-round");
   }
-  assert.match(await page.locator(".lab-arena").innerText(), /Now it takes two things at once/);
+  const arena = page.locator(".lab-arena");
+  assert.match(await arena.innerText(), /it takes two things at once[\s\S]*Until then, nothing has changed: one thing going wrong is enough/);
   assert.equal(await page.locator(".lab-log li").count(), rounds);
   await page.getByRole("button", { name: "Keep these decisions" }).click();
-  await page.getByRole("link", { name: "See it in the commitment" }).click();
+  // Playing on after keeping must offer to keep again, not pretend the new rounds are already in.
+  await page.getByRole("button", { name: "Try two things at once" }).click();
+  await page.locator(".lab-reply", { hasText: "Accept the risk" }).click();
+  await bar(page, "Commitment");
   await heading(page, "What exactly are we agreeing to?");
   const term = name => page.locator(".lab-terms > div", { has: page.locator("dt", { hasText: name }) });
-  assert.match(await term("We start only if").innerText(), /We have confirmed that at least 12\.5%/);
+  assert.match(await term("Before we start").innerText(), /Confirm that at least 80% of the places can be staffed/);
+  assert.match(await term("While it runs").innerText(), /Review the plan if turnout is heading below 12\.5%/);
+  assert.match(await term("How sturdy it is").innerText(), /^How sturdy it is\s+As things stand, one thing going wrong is enough\. If /);
   assert.match(await term("What we know").innerText(), /95% CI[\s\S]*not the number eligible here/);
+  await pick(page, "go ahead only if the conditions are met");
   await page.getByRole("button", { name: "Change the plan" }).click();
-  await page.getByRole("dialog").getByLabel("Places", { exact: true }).fill("3900");
+  await field(page.getByRole("dialog"), "Places").fill("3900");
   await page.keyboard.press("Escape");
-  await page.getByText(/plan has changed since you challenged it/).waitFor();
-  assert.match(await term("We start only if").innerText(), /No conditions set/);
+  await page.getByText(/plan has changed since your decision and challenge/).waitFor();
+  assert.match(await term("Before we start").innerText(), /No conditions set/);
+  assert.equal(await page.locator('input[name="lab-decision"]:checked').count(), 0, "the old decision is not carried over");
   assert.deepEqual(page.problems, []);
   return { rounds };
 });
 
-await check("learning: people, sites and today's share all move the blur", async () => {
+await check("learning: people, sites and today’s share all move the blur, and trying a size stays on the page", async () => {
   const page = await open("/lab/learning");
-  assert.match(await answer(page), /^Only a rise of 13 points or more/);
-  await page.getByLabel("Sites with the program").fill("12");
-  assert.match(await answer(page), /^Only a rise of 9 points or more/);
-  await page.getByLabel("Sites with the program").fill("1");
-  assert.match(await answer(page), /one site per group/);
-  await page.getByLabel("Sites with the program").fill("6");
+  assert.match(await answer(page), /^Only a rise of about 13 points or more, and only if 6 similar sites/);
+  await field(page, "Sites with the program").fill("12");
+  assert.match(await answer(page), /^Only a rise of about 9 points or more, and only if 12 similar sites/);
+  await field(page, "Sites with the program").fill("1");
+  assert.match(await answer(page), /With one site, any difference could be the site itself/);
+  await field(page, "Sites with the program").fill("6");
   const people = page.getByRole("slider", { name: "People in the pilot" });
   await people.focus();
   await page.keyboard.press("Home");
   assert.match(await answer(page), /^Very little/);
+  await bar(page, "Commitment");
+  await heading(page, "What exactly are we agreeing to?");
+  assert.match(await page.locator(".lab-terms").innerText(), /Only a rise of about 13 points or more/);
+  await page.goBack();
   await page.getByRole("button", { name: "Go back to the plan" }).click();
-  assert.match(await answer(page), /With 3,000 people/);
+  assert.match(await answer(page), /13 points/);
   assert.deepEqual(page.problems, []);
 });
 
 await check("commitment: check-in, downloads, and the one deliberate way into Strategy Lab and the Brief", async () => {
   const page = await open("/lab/commitment");
-  await page.getByLabel("People who have come forward").fill("300");
-  await page.getByText("Below the corridor by 75. Stop and rethink.").waitFor();
-  await page.getByLabel("People who have come forward").fill("800");
-  await page.getByText("Inside the corridor. Keep going.").waitFor();
-  await page.locator(".lab-choice label", { hasText: "do not start yet" }).click();
+  await field(page, "People who have come forward").fill("300");
+  await page.getByText("75 below the corridor. Review the plan.").waitFor();
+  await field(page, "People who have come forward").fill("800");
+  await page.getByText("Inside the corridor, as long as staffing and cost go to plan.").waitFor();
+  await pick(page, "do not start yet");
   const save = async name => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name }).click()]);
     const path = `${output}/${download.suggestedFilename()}`;
@@ -226,20 +296,30 @@ await check("commitment: check-in, downloads, and the one deliberate way into St
   const markdown = await save("Download the draft");
   assert.match(markdown, /^# Pilot commitment \(draft\)/);
   assert.match(markdown, /\*\*Decision:\*\* Do not start yet/);
+  assert.match(markdown, /We promise to \(example values, not yet ours\)/);
   assert.match(markdown, /not part of the Planning Brief/);
   const json = JSON.parse(await save("Download as JSON"));
   assert.equal(json.kind, "planning_assumptions_not_evidence");
 
   await page.getByRole("button", { name: "Change the plan" }).click();
-  await page.getByRole("dialog").getByLabel("Places", { exact: true }).fill("3400");
+  await field(page.getByRole("dialog"), "Places").fill("3400");
   await page.getByRole("dialog").getByRole("button", { name: "Use this plan in Strategy Lab" }).click();
   await page.keyboard.press("Escape");
   await bar(page, "Strategy Lab");
   await heading(page, "Scope a feasible pilot");
   assert.equal(await page.locator("#pilot-capacity").inputValue(), "3400");
   assert.equal(await page.locator("#pilot-reach").inputValue(), "25");
+  // Changing Strategy Lab afterwards is noticed, and the lab does not mix the two plans.
+  await page.getByRole("button", { name: /^Focused Clinic Pilot/ }).click();
+  await page.getByRole("link", { name: "Before you commit", exact: true }).click();
+  await heading(page, "Before you commit");
+  await bar(page, "Limits");
+  await page.getByText(/scenario in Strategy Lab has changed since you edited this plan/).waitFor();
+  assert.match(await page.locator(".lab-plan-line").innerText(), /3,400 places/);
+  await page.getByRole("button", { name: "Use the new scenario" }).click();
+  assert.match(await page.locator(".lab-plan-line").innerText(), /600 places/);
   await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Planning Brief/ }).click();
-  await page.getByText(/3,400/).first().waitFor();
+  await page.locator("#brief-national-burden h2").waitFor();
   assert.deepEqual(page.problems, []);
 });
 
