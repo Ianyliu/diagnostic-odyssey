@@ -1,0 +1,16 @@
+.archive-label { position: fixed; bottom: 12px; left: 12px; z-index: 2147483000; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; max-width: min(640px, calc(100vw - 24px)); padding: 8px 14px; border-radius: 8px; background: #101b32; color: #f5f7ff; font: 500 13px/1.45 system-ui, sans-serif; box-shadow: 0 6px 24px rgb(16 27 50 / 30%); }
+.archive-label strong { font-weight: 700; }
+.archive-label a { color: #f5f7ff; text-underline-offset: 3px; }
+@media print { .archive-label { display: none; } }
+.archive-index { margin: 0; background: #f5f7fc; color: #101b32; font: 400 17px/1.55 system-ui, sans-serif; }
+.archive-index main { width: min(1240px, calc(100% - 40px)); margin-inline: auto; padding-block: 56px 96px; }
+.archive-index h1 { margin: 0 0 12px; font: 500 clamp(2rem, 4vw, 3rem)/1.1 Georgia, serif; letter-spacing: -0.02em; }
+.archive-index main > p { max-width: 68ch; margin: 0 0 40px; color: #4b596d; }
+.archive-index ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 40px 28px; margin: 0; padding: 0; list-style: none; }
+.archive-index li { display: grid; align-content: start; gap: 4px; }
+.archive-index li a { display: grid; gap: 10px; color: inherit; text-decoration: none; }
+.archive-index li a:focus-visible { outline: 3px solid #3157d5; outline-offset: 4px; }
+.archive-index li a:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.archive-index img { display: block; width: 100%; height: auto; border: 1px solid #d8e0ee; border-radius: 6px; background: #fff; }
+.archive-index strong { font-size: 1.1rem; }
+.archive-index span, .archive-index li p { margin: 0; color: #4b596d; font-size: 0.95rem; }
