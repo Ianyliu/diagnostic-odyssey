@@ -1,4 +1,5 @@
 import { canExportEstimate, type ArtifactBundle, type LocalContextArtifact } from "@diagnostic-odyssey/contracts";
+import { LAB_CONCEPTS, LAB_HOME, labConceptsEnabled } from "./labConcepts.ts";
 import { pilotInputFields } from "./pilotInputDraft.ts";
 
 /** Routes of the per-domain ledgers, shared with the evidence coverage matrix. */
@@ -48,6 +49,14 @@ export function buildPaletteCommands(input: {
   }));
   if (input.advisorAvailable) {
     commands.push({ id: "go:/advisor", group: "Go to", label: "Strategy AI Studio", hint: "Prompt handoff and illustrative views", keywords: "ai prompt gemini", run: { type: "navigate", to: "/advisor" } });
+  }
+  if (labConceptsEnabled) {
+    commands.push(
+      { id: `go:${LAB_HOME}`, group: "Go to", label: "Before you commit", hint: "Strategy Lab concept", keywords: "lab plan questions promise unknown", run: { type: "navigate", to: LAB_HOME } },
+      ...LAB_CONCEPTS.map(concept => ({
+        id: `go:${concept.to}`, group: "Go to" as const, label: concept.question, hint: "Strategy Lab concept", keywords: `lab ${concept.label}`, run: { type: "navigate" as const, to: concept.to }
+      }))
+    );
   }
   commands.push(
     { id: "action:lens", group: "Actions", label: "Toggle uncertainty lens", hint: "Lead with intervals instead of point estimates", keywords: "confidence interval ci range", run: { type: "action", action: "toggle-uncertainty-lens" } },

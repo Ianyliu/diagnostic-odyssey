@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import type { Scenario, ScenarioResult } from "@diagnostic-odyssey/contracts";
 // Import order is stylesheet order: each component below imports its own CSS, and the bundled
 // cascade must stay DetailDrawer, DecisionTrace, PilotDecisionVisuals, SensitivityExplorer exactly as
@@ -10,6 +10,7 @@ import { ResultsPanel } from "./pilot/ResultsPanel"; // PilotDecisionVisuals
 import { SensitivityExplorer } from "../components/SensitivityExplorer";
 import { FlagPilotDrawer } from "../components/FlagMismatch";
 import { useArtifact } from "../data/ArtifactContext";
+import { LAB_HOME, labConceptsEnabled } from "../data/labConcepts";
 import {
   createSensitivityDataRequest,
   getSensitivityDataRequestStatus,
@@ -197,6 +198,7 @@ function PilotPlannerWorkspace({
           <p>Adjust reach, capacity, and costs to see what the pilot would require under your assumptions. These calculations cannot predict effectiveness or savings.</p>
         </header>
         <div className="atlas-page-top-actions">
+          {labConceptsEnabled && <Link className="text-button" to={LAB_HOME}>Before you commit</Link>}
           <button
             type="button"
             className="text-button"

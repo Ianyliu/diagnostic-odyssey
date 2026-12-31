@@ -79,6 +79,12 @@ export default defineConfig({
       process.env.VERCEL_ENV === "preview" &&
       process.env.AI_PREVIEW_ENABLED === "on" &&
       process.env.AI_GUIDANCE_ENABLED === "on"
+    ),
+    // Experimental Strategy Lab concepts (/lab): local and Preview builds only. A production build
+    // leaves them out unless the owner sets VITE_STRATEGY_LAB_CONCEPTS=on.
+    __DO_STRATEGY_LAB_CONCEPTS__: JSON.stringify(
+      process.env.VITE_STRATEGY_LAB_CONCEPTS === "on" ||
+      (process.env.VITE_STRATEGY_LAB_CONCEPTS !== "off" && process.env.VERCEL_ENV !== "production")
     )
   },
   build: {

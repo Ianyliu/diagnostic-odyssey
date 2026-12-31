@@ -4,6 +4,7 @@ import { AppShell } from "./components/AppShell";
 import { ArtifactState } from "./components/ArtifactState";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ArtifactProvider } from "./data/ArtifactContext";
+import { labConceptsEnabled } from "./data/labConcepts";
 import { MismatchFlagsProvider } from "./data/MismatchFlagsContext";
 import { ScenarioLibraryProvider } from "./data/ScenarioLibraryContext";
 import { UncertaintyLensProvider } from "./components/UncertaintyLens";
@@ -24,6 +25,8 @@ const FutureAIExperiencePage = import.meta.env.VITE_FUTURE_AI_EXPERIENCE_DEMO !=
 // Analytical tools load on demand: the county candidate and plotting code stay out of the main bundle.
 const SynthesisPage = lazy(() => import("./pages/SynthesisPage"));
 const CountyMapPage = lazy(() => import("./pages/CountyMapPage"));
+// Experimental Strategy Lab concepts; absent from production builds (see vite.config.ts).
+const LabRoute = labConceptsEnabled ? lazy(() => import("./lab/LabRoute")) : null;
 // Boardroom mode renders without the application chrome, so it sits beside the shell, not inside it.
 const BoardroomPage = lazy(() => import("./pages/BoardroomPage"));
 const toolFallback = <p className="page" role="status">Opening…</p>;
@@ -49,6 +52,7 @@ export function App() {
               <Route path="burden/human" element={<DomainPage domainId="mental-human" title="Human & distress measures" description="K6 and PHQ-2 remain screening measures, not diagnoses." />} />
               <Route path="local-context" element={<LocalContextPage />} />
               <Route path="pilot" element={<PilotPage advisorAvailable={advisorAvailable} />} />
+              {LabRoute && <Route path="lab/*" element={<Suspense fallback={toolFallback}><LabRoute /></Suspense>} />}
               <Route path="evidence" element={<EvidencePage />} />
               <Route path="synthesis" element={<Suspense fallback={toolFallback}><SynthesisPage /></Suspense>} />
               <Route path="map" element={<Suspense fallback={toolFallback}><CountyMapPage /></Suspense>} />
