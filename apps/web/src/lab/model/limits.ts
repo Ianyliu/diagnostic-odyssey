@@ -170,10 +170,11 @@ export function placesCovering(plan: LabPlan, world: World, promise: PlanPromise
   for (const part of PROMISE_PARTS) for (const end of ["low", "high"] as const) {
     const there = withUnknown(world, key, range[end]);
     const holds = (places: number) => holdsPart(part, evaluate(withPlaces(plan, places), there), promise);
-    const perPerson = part === "maxCostPerPerson" && plan.grows && plan.places > 0;
+    const perPerson = part === "maxCostPerPerson" && plan.grows && plan.rate > 0;
     const moreHurts = part === "maxBudget" || perPerson;
-    // Cost per person is lowest while every place is used. Probe with enough places to outweigh rounding.
-    const fewest = perPerson && there.delivery > 0 ? Math.max(1, Math.min(100, evaluate(plan, there).demand) / there.delivery) : 1;
+    // Cost per person is lowest while every place is used, so look for a small program that works.
+    const fewest = perPerson && there.delivery > 0
+      ? [1, 2, 5, 10, 20, 50, 100].map(size => size / there.delivery).find(holds) ?? 1 / there.delivery : 1;
     const [good, bad] = moreHurts ? [fewest, MOST_PLACES] : [MOST_PLACES, 0];
     if (!holds(good)) return { kind: "hopeless", end, breaks: part };
     if (holds(bad)) continue;

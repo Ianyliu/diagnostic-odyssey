@@ -4,9 +4,10 @@ import { answerCalendar, answerLimits, type CalendarAnswer } from "../answers";
 import { Handle, Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { count, people, percent, plural } from "../format";
+import { placesFor, setMonthlyPlaces } from "../labEdits";
 import { labInputs, labStore } from "../labStore";
 import { clearTheLine, type ArrivalPattern, type StaffingPattern } from "../model/calendar";
-import { choosePlaces, type Lab } from "../useLab";
+import type { Lab } from "../useLab";
 
 export const ARRIVALS: readonly [ArrivalPattern, string][] = [["even", "Evenly"], ["slow-start", "Slowly at first"], ["early-rush", "Mostly early"]];
 const STAFFING: readonly [StaffingPattern, string][] = [["even", "All open from day one"], ["build-up", "Built up over four months"], ["late-opening", "Opened in month four"]];
@@ -33,19 +34,11 @@ export function CalendarPage({ lab }: { lab: Lab }) {
   const topNow = answerLimits(lab, "uptake").hold;
   const topYearly = useMemo(() => answerLimits(labInputs({ ...state, arrivals: "even", staffing: "even", drawn: null }, scenario), "uptake").hold, [state, scenario]);
 
-  /** Monthly places become shares of the plan. More places than planned means a bigger plan, at its cost. */
-  const setPlaces = (next: readonly number[]) => {
-    const staffed = plan.places * world.delivery;
-    if (staffed <= 0) return;
-    const shares = next.map(value => value / staffed);
-    const total = shares.reduce((a, b) => a + b, 0);
-    labStore.set({ drawn: total > 1 ? shares.map(share => share / total) : shares });
-    if (total > 1 + 1e-9) choosePlaces(lab, Math.ceil(plan.places * total - 1e-6));
-  };
+  const setPlaces = (next: readonly number[]) => setMonthlyPlaces(lab, next);
   const firstWait = result.months.find(month => month.waiting >= 0.5)?.month ?? 1;
   const from = Math.min(firstWait + 1, places.length);
   const cleared = result.stillWaiting > 0 ? clearTheLine(arrivals, places, from) : null;
-  const extra = cleared ? cleared.reduce((a, b) => a + b, 0) - result.totalPlaces : 0;
+  const extra = cleared ? cleared[cleared.length - 1]! - places[places.length - 1]! : 0;
 
   return (
     <LabPage
@@ -60,9 +53,9 @@ export function CalendarPage({ lab }: { lab: Lab }) {
         <fieldset className="lab-choice has-effects">
           <legend>Places are</legend>
           {outcomes.map(({ staffing, label, effect }) => (
-            <label key={staffing}><input type="radio" name="lab-staffing" checked={!state.drawn && state.staffing === staffing} onChange={() => labStore.set({ staffing, drawn: null })} /><span>{label}<small>{effect}</small></span></label>
+            <label key={staffing}><input type="radio" name="lab-staffing" checked={!lab.byHand && state.staffing === staffing} onChange={() => labStore.set({ staffing, drawn: null })} /><span>{label}<small>{effect}</small></span></label>
           ))}
-          {state.drawn && <span className="lab-choice-note">Set by hand</span>}
+          {lab.byHand && <span className="lab-choice-note">Set by hand</span>}
         </fieldset>
       </div>
 
@@ -85,7 +78,10 @@ export function CalendarPage({ lab }: { lab: Lab }) {
 
       {cleared && extra >= 0.5 && (
         <div className="lab-suggest">
-          <p><strong>{count(extra)} more places</strong>, spread evenly from month {from}, would let everyone start before the end.</p>
+          <p>
+            <strong>{plural(Math.round(extra), "more place", "more places")} a month</strong> from month {from} would let everyone start before the end.
+            {cleared && placesFor(lab, cleared) > plan.places && ` That is a program of ${count(placesFor(lab, cleared))} places, not ${count(plan.places)}${plan.grows ? ", and running cost moves with it" : ""}.`}
+          </p>
           <button type="button" className="button secondary" onClick={() => setPlaces(cleared)}>Add them to the plan</button>
         </div>
       )}

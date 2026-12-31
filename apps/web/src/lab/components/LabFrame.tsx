@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { DetailDrawer } from "../../components/DetailDrawer";
 import { LAB_CONCEPTS, LAB_HOME, type LabConceptId } from "../../data/labConcepts";
 import { UNKNOWN_LABELS, count, joinWords, lowerFirst, money, percent, promiseSentence } from "../format";
-import { labStore, scenarioKey } from "../labStore";
+import { followScenario } from "../labEdits";
+import { labStore, scenarioFromLab, scenarioKey } from "../labStore";
 import { evaluate } from "../model/plan";
 import { useLabHandoff, type Lab } from "../useLab";
 import { LabInputsEditor } from "./LabInputsEditor";
@@ -55,7 +56,7 @@ function Moved({ lab }: { lab: Lab }) {
   return (
     <p className="lab-examples" role="status">
       <span>The scenario in Strategy Lab has changed since you edited this plan.</span>
-      <button type="button" className="text-button" onClick={() => labStore.set({ edit: null })}>Use the new scenario</button>
+      <button type="button" className="text-button" onClick={() => followScenario(lab)}>Use the new scenario</button>
       <button type="button" className="text-button" onClick={() => labStore.set({ edit: { ...edit, base: scenarioKey(lab.scenario) } })}>Keep my plan</button>
     </p>
   );
@@ -64,19 +65,25 @@ function Moved({ lab }: { lab: Lab }) {
 /** Says where the numbers came from and offers the two ways to bring the lab and the application together. */
 export function PlanSource({ lab }: { lab: Lab }) {
   const { applyPlan } = useLabHandoff(lab);
+  const { plan, world } = lab;
+  const timing = plan.timing ? " It compares yearly totals, so it does not see when places open or when people arrive." : "";
+  const next = scenarioFromLab(lab.scenario, lab);
   if (!lab.differs) {
     return (
       <p className="lab-source-line">
-        This matches the scenario applied in <Link to="/pilot">Strategy Lab</Link>, where places are called program capacity and the share who come forward is called intended reach. Changes here stay in the lab until you apply them.
+        This matches the scenario applied in <Link to="/pilot">Strategy Lab</Link>, where places are called program capacity and the share who come forward is called intended reach.{timing} Changes here stay in the lab until you apply them.
       </p>
     );
   }
   return (
     <div className="lab-source">
-      <p>You have changed the plan. The Planning Brief still uses the scenario applied in Strategy Lab.</p>
+      <p>You have changed the plan. The Planning Brief still uses the scenario applied in Strategy Lab.{timing}</p>
+      {(world.delivery !== 1 || world.unitCost !== 1) && (
+        <p>Strategy Lab has one number for places and one for cost per person. It would get your best guesses: {count(next.capacity)} places at {money(next.per_participant_cost)} each.</p>
+      )}
       <div className="lab-actions">
         <button type="button" className="button secondary" onClick={applyPlan}>Use this plan in Strategy Lab</button>
-        <button type="button" className="text-button" onClick={() => labStore.set({ edit: null })}>Go back to the applied scenario</button>
+        <button type="button" className="text-button" onClick={() => followScenario(lab)}>Go back to the applied scenario</button>
       </div>
     </div>
   );

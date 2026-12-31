@@ -6,6 +6,7 @@ import {
   brokenParts,
   evaluate,
   holdsPart,
+  ratePerPlace,
   withPlaces,
   withUnknown,
   type LabPlan,
@@ -131,7 +132,7 @@ export function repliesTo(state: GameState, attack: Attack): Reply[] {
     if (after > 0 && stops(withPlaces(plan, after))) replies.push({ kind: "cut-places", before: plan.places, after, next: { ...state, plan: withPlaces(plan, after) } });
   }
 
-  const running = (fixedCost: number): LabPlan => ({ ...plan, fixedCost });
+  const running = (fixedCost: number): LabPlan => ({ ...plan, fixedCost, rate: ratePerPlace(fixedCost, plan.places) });
   if (plan.fixedCost > 0 && stops(running(0))) {
     const after = roundDown(boundary(value => stops(running(value)), plan.fixedCost, 0));
     if (stops(running(after))) replies.push({ kind: "cut-running-cost", before: plan.fixedCost, after, next: { ...state, plan: running(after) } });

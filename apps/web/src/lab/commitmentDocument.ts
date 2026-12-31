@@ -33,6 +33,7 @@ export interface CommitmentDocument {
   readonly checkIns: readonly string[];
   readonly checkInsAssume: string;
   readonly teach: string;
+  readonly teachIsExample: boolean;
 }
 
 /** Three check-ins: a quarter, half and three quarters of the way through. */
@@ -49,6 +50,7 @@ export function checkInText(month: CorridorMonth): string {
   return `Month ${month.month}: ${count(month.plan)} people expected; turnout alone cannot break the promise`;
 }
 
+const OPENING = { even: "all open from day one", "build-up": "built up over the first four months", "late-opening": "opened from month four" } as const;
 const ARRIVALS = { even: "evenly", "slow-start": "slowly at first", "early-rush": "mostly early" } as const;
 
 export function buildCommitment(inputs: LabInputs, state: LabState, known: readonly KnownFact[]): CommitmentDocument {
@@ -66,7 +68,7 @@ export function buildCommitment(inputs: LabInputs, state: LabState, known: reado
   return {
     decision: decision === null ? "Not decided" : DECISIONS[decision],
     known: known.map(fact => `${fact.text}. ${fact.caution} Source: ${fact.source}`),
-    plan: `${count(plan.places)} places over ${count(plan.months)} months, ${money(plan.fixedCost)} to run plus ${money(plan.costPerPerson)} per person`,
+    plan: `${count(plan.places)} places over ${count(plan.months)} months, ${money(plan.fixedCost)} to run plus ${money(plan.costPerPerson)} per person, ${inputs.byHand ? "opened month by month as set by hand" : OPENING[state.staffing]}`,
     expected: `${count(outcome.demand)} people come forward, ${count(outcome.served)} are served${outcome.left >= 0.5 ? ` and ${count(outcome.left)} are left without a place` : ""}, for ${money(outcome.cost)}`,
     promise: PROMISE_PARTS.flatMap(part => (promise[part] === null ? [] : [upperFirst(promisePartText(part, promise[part]))])),
     promiseIsExample: examples.promise,
@@ -84,10 +86,11 @@ export function buildCommitment(inputs: LabInputs, state: LabState, known: reado
       ? `${upperFirst(joinWords(first.map(key => UNKNOWN_CLAUSES[key])))}. Ask: ${joinWords(first.map(key => lowerFirst(UNKNOWN_OWNERS[key])))}`
       : "Nothing outstanding changes the choice",
     checkIns: lines ? checkInMonths(lines.months).map(checkInText) : [],
-    checkInsAssume: !lines ? "" : `These limits assume people come forward ${ARRIVALS[state.arrivals]} and that staffing and cost go to plan. ${
-      lines.safe ? "Early counts also vary by chance, so a near miss is a reason to look, not a verdict."
-        : "If staffing and cost both turn out at the worst end of our ranges, no turnout keeps the promise."}`,
-    teach: answerLearning(inputs, state).sentence
+    checkInsAssume: !lines ? "" : `These limits assume people come forward ${ARRIVALS[state.arrivals]}, and that eligibility, staffing and cost turn out at our best guesses. ${
+      lines.safe ? "" : "If staffing and cost both turn out at the worst end of our ranges, no turnout keeps the promise. "
+    }Early counts also vary by chance, so a near miss is a reason to look, not a verdict.`,
+    teach: answerLearning(inputs, state).sentence,
+    teachIsExample: examples.learning
   };
 }
 
@@ -107,7 +110,7 @@ export function commitmentMarkdown(document: CommitmentDocument, exportedAt: str
     "## We accept that this could happen", list(document.acceptedRisks, "No risks accepted yet"),
     "## How sturdy it is", `- ${document.strength}`,
     "## Find out first", `- ${document.findOutFirst}`,
-    "## What the pilot could show", document.teach,
+    `## What the pilot could show${document.teachIsExample ? " (example measurement plan, not yet ours)" : ""}`, document.teach,
     `_Made in the Diagnostic Odyssey Strategy Lab concepts, ${exportedAt.slice(0, 10)}. Kept only in this file._`
   ].join("\n\n") + "\n";
 }
@@ -122,8 +125,8 @@ export function commitmentJson(inputs: LabInputs, state: LabState, known: readon
     commitment: buildCommitment(inputs, state, known),
     reviewed_evidence_cited: known.map(({ id, text, source, caution }) => ({ id, text, source, reading_rule: caution })),
     inputs: {
-      plan: { places: plan.places, running_cost: plan.fixedCost, cost_per_person: plan.costPerPerson, months: plan.months, running_cost_grows_with_places: plan.grows },
-      timing: { arrivals: state.arrivals, places: state.drawn ? "set by hand" : state.staffing, monthly_shares: plan.timing },
+      plan: { places: plan.places, running_cost: plan.fixedCost, cost_per_person: plan.costPerPerson, months: plan.months, running_cost_moves_with_places: plan.grows },
+      timing: { arrivals: state.arrivals, places: inputs.byHand ? "set by hand" : state.staffing, monthly_shares: plan.timing },
       best_guess: inputs.world, ranges: inputs.ranges, still_examples: inputs.examples,
       answers: state.answers.map(({ key, basis, on, before, after }) => ({ unknown: key, basis, on, before, after, reviewed: false })),
       promise: inputs.promise, measurement: state.learning

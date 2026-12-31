@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import { UNKNOWN_LABELS } from "../format";
+import { choosePlaces, editPlan, setRange } from "../labEdits";
 import { labStore } from "../labStore";
 import { UNKNOWN_KEYS, type LabPlan, type PlanPromise, type PromisePart, type UnknownKey } from "../model/plan";
-import { choosePlaces, editPlan, setRange, type Lab } from "../useLab";
+import type { Lab } from "../useLab";
 
 interface NumberFieldProps {
   readonly label: string;

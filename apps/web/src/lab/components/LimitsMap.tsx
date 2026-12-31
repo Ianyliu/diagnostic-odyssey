@@ -1,8 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import { BREAK_REASONS, UNKNOWN_LABELS, count, lowerFirst, percent, unknownValue } from "../format";
+import { choosePlaces, setRange } from "../labEdits";
 import { placesBand } from "../model/limits";
 import { brokenParts, evaluate, holdsPart, withPlaces, withUnknown, type PromisePart, type Range, type UnknownKey } from "../model/plan";
-import { choosePlaces, setRange, type Lab } from "../useLab";
+import type { Lab } from "../useLab";
 import { Handle, Hatch, scale, ticks, useWidth } from "./figure";
 
 /**

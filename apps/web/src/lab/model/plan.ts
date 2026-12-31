@@ -24,6 +24,8 @@ export interface LabPlan {
   readonly months: number;
   /** Whether running cost moves in step when the lab considers more or fewer places. */
   readonly grows: boolean;
+  /** Running cost per place, remembered so that passing through zero places does not lose it. */
+  readonly rate: number;
   /** When places open and people arrive. Null compares yearly totals, exactly as Strategy Lab does. */
   readonly timing: Timing | null;
 }
@@ -84,6 +86,8 @@ const DEFAULT_SPREAD: Readonly<Record<UnknownKey, readonly [number, number]>> = 
 const MAX_COUNT = 1e8;
 const MAX_MONEY = 1e12;
 
+export const ratePerPlace = (fixedCost: number, places: number): number => (places > 0 ? fixedCost / places : 0);
+
 export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPlan {
   return {
     name,
@@ -92,6 +96,7 @@ export function planFromScenario(scenario: Scenario, name = "Your plan"): LabPla
     costPerPerson: scenario.per_participant_cost,
     months: scenario.horizon_months,
     grows: true,
+    rate: ratePerPlace(scenario.fixed_cost, scenario.capacity),
     timing: null
   };
 }
@@ -121,8 +126,7 @@ export function toScenario(plan: LabPlan, world: World): Scenario {
 
 /** The same plan with a different number of places, and the running cost that goes with it. */
 export function withPlaces(plan: LabPlan, places: number): LabPlan {
-  const scales = plan.grows && plan.places > 0 && places > 0;
-  return { ...plan, places, fixedCost: scales ? (plan.fixedCost * places) / plan.places : plan.fixedCost };
+  return { ...plan, places, fixedCost: plan.grows && plan.rate > 0 ? plan.rate * places : plan.fixedCost };
 }
 
 export function evaluate(plan: LabPlan, world: World): Outcome {
@@ -139,7 +143,8 @@ export function holdsPart(part: PromisePart, outcome: Outcome, promise: PlanProm
   const limit = promise[part];
   if (limit === null) return true;
   switch (part) {
-    case "minPeople": return outcome.served >= limit;
+    // Timed totals are fractional, so allow for rounding in the last place.
+    case "minPeople": return outcome.served >= limit - 1e-6;
     case "maxLeft": return outcome.left <= limit * outcome.demand + 1e-6;
     // Money spent with nobody served has no cost per person, so it cannot meet a limit on it.
     case "maxCostPerPerson": return outcome.served > 0 && outcome.cost <= limit * outcome.served + 1e-6;

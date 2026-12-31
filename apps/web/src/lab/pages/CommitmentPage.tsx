@@ -84,7 +84,7 @@ export function CommitmentPage({ lab }: { lab: Lab }) {
           <Term name="We accept that this could happen" items={paper.acceptedRisks} empty="No risks accepted yet" />
           <Term name="How sturdy it is">{paper.strength}.</Term>
           <Term name="We find out first">{paper.findOutFirst}.</Term>
-          <Term name="The pilot could show">{paper.teach}</Term>
+          <Term name={paper.teachIsExample ? "The pilot could show (example)" : "The pilot could show"}>{paper.teach}</Term>
         </dl>
         <div className="lab-actions">
           <button type="button" className="button" onClick={() => download("md")}>Download the draft</button>
@@ -151,8 +151,8 @@ function CorridorFigure({ lines, assumes }: { lines: Corridor; assumes: string }
       </div>
       <figcaption>
         <span className="lab-key is-plan">Plan</span>
-        <span className="lab-key is-corridor">Works if staffing and cost go to plan</span>
-        {safe && <span className="lab-key is-safe">Works even at their worst</span>}
+        <span className="lab-key is-corridor">Works at your best guess for staffing and cost</span>
+        {safe && <span className="lab-key is-safe">Works even with both at their worst</span>}
       </figcaption>
       <p className="lab-note lab-corridor-note">{assumes}</p>
       <div className="lab-checkin">
@@ -163,7 +163,7 @@ function CorridorFigure({ lines, assumes }: { lines: Corridor; assumes: string }
             : status === "below" ? `${count(at.low! - seen!)} below the corridor. Review the plan.`
               : status === "above" ? `${count(seen! - at.high!)} above the corridor. Review the plan: more places, or a narrower offer.`
                 : safely ? "Inside the corridor, even if staffing and cost turn out at their worst."
-                  : "Inside the corridor, as long as staffing and cost go to plan."}
+                  : "Inside the corridor, at your best guess for staffing and cost."}
         </p>
       </div>
     </figure>

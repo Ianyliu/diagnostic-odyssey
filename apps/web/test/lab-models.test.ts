@@ -11,7 +11,7 @@ import { DEFAULT_LEARNING, detectable } from "../src/lab/model/learning.ts";
 import { DOMAINS, axisFor, holdInterval, placesCovering, strictInterval, verdictWithin } from "../src/lab/model/limits.ts";
 import {
   BAD_END, DEFAULT_PROMISE, PROMISE_PARTS, UNKNOWN_KEYS, defaultRange, evaluate, holdsPart, keepsPromise,
-  labInputProblem, planFromScenario, withPlaces, withUnknown, worldFromScenario,
+  labInputProblem, planFromScenario, ratePerPlace, withPlaces, withUnknown, worldFromScenario,
   type LabPlan, type PlanPromise, type Ranges, type UnknownKey, type World
 } from "../src/lab/model/plan.ts";
 
@@ -34,8 +34,9 @@ function randomCases(count: number, seed: number, timed = true) {
   const one = <T,>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
   return Array.from({ length: count }, () => {
     const months = one([1, 3, 6, 12, 18]);
+    const places = Math.round(between(0, 5000)), fixedCost = Math.round(between(0, 500_000));
     const casePlan: LabPlan = {
-      name: "case", places: Math.round(between(0, 5000)), fixedCost: Math.round(between(0, 500_000)), costPerPerson: Math.round(between(0, 600)), months,
+      name: "case", places, fixedCost, rate: ratePerPlace(fixedCost, places), costPerPerson: Math.round(between(0, 600)), months,
       grows: random() < 0.5, timing: timed ? planTiming(one(["even", "slow-start", "early-rush"]), one(["even", "build-up", "late-opening"]), null, months) : null
     };
     const caseWorld: World = { eligible: Math.round(between(1, 20_000)), uptake: between(0.01, 0.6), delivery: between(0.6, 1), unitCost: between(0.8, 1.2) };
@@ -153,10 +154,25 @@ test("the advice about places agrees with trying every number of places", () => 
   assert.deepEqual(pinch, { kind: "conflict", needs: { end: "high", breaks: "maxLeft", places: 3360 }, allows: { end: "low", breaks: "maxCostPerPerson", places: 2400 } });
 });
 
+test("a small program that works is found even when people arrive slowly", () => {
+  const small: LabPlan = { ...plan, places: 100, fixedCost: 10_000, rate: 100, timing: planTiming("slow-start", "even", null, 12) };
+  const there: World = { eligible: 100, uptake: 1, delivery: 1, unitCost: 1 };
+  const promise: PlanPromise = { minPeople: null, maxLeft: null, maxCostPerPerson: 420, maxBudget: null };
+  const cover = placesCovering(small, there, promise, "uptake", { low: 1, high: 1 });
+  assert.equal(cover.kind, "covers");
+  assert.ok(cover.kind === "covers" && cover.high! >= 70 && cover.high! <= 80, JSON.stringify(cover));
+});
+
+test("a promise met exactly is kept, although timed totals are fractional", () => {
+  const timed: LabPlan = { ...plan, places: 700, timing: planTiming("early-rush", "even", null, 12) };
+  assert.equal(keepsPromise(timed, { ...world, eligible: 2000, uptake: 0.25 }, { minPeople: 500, maxLeft: null, maxCostPerPerson: null, maxBudget: null }), true);
+});
+
 test("running cost follows places only when the plan says so", () => {
   assert.equal(withPlaces(plan, 6000).fixedCost, plan.fixedCost * 2);
   assert.equal(withPlaces({ ...plan, grows: false }, 6000).fixedCost, plan.fixedCost);
-  assert.equal(withPlaces({ ...plan, places: 0 }, 100).fixedCost, plan.fixedCost, "nothing to scale from");
+  assert.equal(withPlaces(withPlaces(plan, 0), 3000).fixedCost, plan.fixedCost, "passing through zero loses nothing");
+  assert.equal(withPlaces({ ...plan, places: 0, rate: 0 }, 100).fixedCost, plan.fixedCost, "no cost per place is known, so none is made up");
 });
 
 test("with one option the choice is to go ahead or not; with more, only the analyst's rule decides", () => {
@@ -263,6 +279,7 @@ test("the challenge finds the fewest things that must go wrong, and offers only 
     }
     for (const reply of repliesTo(state, attack)) {
       kinds.add(reply.kind);
+      if (reply.kind === "cut-running-cost") assert.ok(Math.abs(withPlaces(reply.next.plan, reply.next.plan.places).fixedCost - reply.next.plan.fixedCost) < 1e-6, "the cut also applies to places added later");
       const again = findAttack(reply.next);
       assert.ok(!(again && again.part === attack.part && again.keys.join() === attack.keys.join()), `${reply.kind} must stop ${attack.part} by ${attack.keys.join("+")}`);
       assert.deepEqual(brokenAsPlanned(reply.next), [], `${reply.kind} must leave the plan working at the best guess`);

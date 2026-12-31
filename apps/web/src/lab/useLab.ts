@@ -1,12 +1,12 @@
 import { useMemo, useSyncExternalStore } from "react";
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { useArtifact } from "../data/ArtifactContext";
-import { createSensitivityDataRequest, getSensitivityDataRequestStatus } from "../data/dataRequestTemplates";
+import { createSensitivityDataRequest, getSensitivityDataRequestStatus, sensitivityDataRequestId } from "../data/dataRequestTemplates";
 import { createPilotInputDraft } from "../data/pilotInputDraft";
 import { knownFacts, type KnownFact } from "./evidence";
 import { UNKNOWN_REQUEST_FIELD } from "./format";
-import { labInputs, labStore, scenarioFromLab, scenarioKey, type LabInputs, type LabState, type PlanChoices } from "./labStore";
-import { withPlaces, type Range, type UnknownKey, type World } from "./model/plan";
+import { labInputs, labStore, scenarioFromLab, scenarioKey, type LabInputs, type LabState } from "./labStore";
+import type { UnknownKey } from "./model/plan";
 
 export interface Lab extends LabInputs {
   readonly state: LabState;
@@ -23,31 +23,9 @@ export function useLab(scenario: Scenario): Lab {
   return useMemo(() => ({ ...labInputs(state, scenario), state, scenario, known }), [state, scenario, known]);
 }
 
-/** Every edit pins the whole plan, together with the scenario it started from. */
-export function editPlan(lab: Lab, patch: { readonly plan?: Partial<PlanChoices>; readonly world?: Partial<World> }): void {
-  const { places, fixedCost, costPerPerson, months, grows } = lab.plan;
-  labStore.set({
-    edit: {
-      plan: { places, fixedCost, costPerPerson, months, grows, ...patch.plan },
-      world: { ...lab.world, ...patch.world },
-      base: lab.state.edit?.base ?? scenarioKey(lab.scenario)
-    }
-  });
-}
-
-/** Changing the number of places carries the running cost with it when the plan says it grows. */
-export function choosePlaces(lab: Lab, places: number): void {
-  editPlan(lab, { plan: { places, fixedCost: withPlaces(lab.plan, places).fixedCost } });
-}
-
-/** A range changed by hand is a guess again, whatever answer it came from. */
-export function setRange(lab: Lab, key: UnknownKey, range: Range): void {
-  labStore.set({ ranges: { ...lab.state.ranges, [key]: range }, answers: lab.state.answers.filter(answer => answer.key !== key) });
-}
-
 /** The two explicit ways out of the lab: the applied scenario, and the existing data requests. */
 export function useLabHandoff(lab: Lab) {
-  const { setScenario, setPilotInputDraft, analystDataRequests, upsertAnalystDataRequest } = useArtifact();
+  const { setScenario, setPilotInputDraft, analystDataRequests, selectedDataRequests, upsertAnalystDataRequest } = useArtifact();
   return {
     applyPlan() {
       const next = scenarioFromLab(lab.scenario, lab);
@@ -59,6 +37,11 @@ export function useLabHandoff(lab: Lab) {
     requestStatus(key: UnknownKey) {
       const field = UNKNOWN_REQUEST_FIELD[key];
       return field ? getSensitivityDataRequestStatus(lab.scenario, field, analystDataRequests) : null;
+    },
+    /** Whether the Brief includes it: a request can exist and be left out. */
+    requestInBrief(key: UnknownKey) {
+      const field = UNKNOWN_REQUEST_FIELD[key];
+      return field !== undefined && selectedDataRequests.some(request => request.request_id === sensitivityDataRequestId(field));
     },
     createRequest(key: UnknownKey) {
       const field = UNKNOWN_REQUEST_FIELD[key];

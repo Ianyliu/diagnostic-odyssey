@@ -9,10 +9,12 @@ import { loadReviewedMepsArtifact } from "../src/data/reviewedArtifact.ts";
 import { loadReviewedWvLocalContextArtifact } from "../src/data/reviewedLocalContext.ts";
 import { activeStageView, pageTitleForPath, stageViewsForPath, workspaceStageForPath } from "../src/data/workspaceNavigation.ts";
 import { answerCalendar, answerChallenge, answerCommitment, answerFirstQuestion, answerLearning, answerLimits, answerSentence, outOfHundred, rangeProblem } from "../src/lab/answers.ts";
-import { agreementFrom, newGame, playRound, rangesBefore, replyText, roundText } from "../src/lab/challengeGame.ts";
+import { agreementFrom, newGame, playRound, rangesBefore, replyText, roundText, roundsKey } from "../src/lab/challengeGame.ts";
 import { COMMITMENT_STATEMENT, buildCommitment, commitmentJson, commitmentMarkdown } from "../src/lab/commitmentDocument.ts";
 import { knownFacts } from "../src/lab/evidence.ts";
+import { choosePlaces, editPlan, followScenario, placesFor, recordAnswer, setMonthlyPlaces, setRange, type Editable } from "../src/lab/labEdits.ts";
 import { initialLabState, inputSignature, labInputs, labStore, scenarioFromLab, scenarioKey, type LabState } from "../src/lab/labStore.ts";
+import { clearTheLine } from "../src/lab/model/calendar.ts";
 import { findAttack, repliesTo, type ReplyKind } from "../src/lab/model/challenge.ts";
 
 const NOW = "2026-12-30T12:00:00Z";
@@ -26,11 +28,11 @@ const PRESETS = [scenario, ...PILOT_STRATEGY_PRESETS.map(preset => ({ ...scenari
 
 const edited = (state: LabState, patch: { places?: number; uptake?: number; fixedCost?: number }): LabState => {
   const { plan, world } = labInputs(state, scenario);
-  const { places, fixedCost, costPerPerson, months, grows } = plan;
+  const { places, fixedCost, costPerPerson, months, grows, rate } = plan;
   return {
     ...state,
     edit: {
-      plan: { places: patch.places ?? places, fixedCost: patch.fixedCost ?? fixedCost, costPerPerson, months, grows },
+      plan: { places: patch.places ?? places, fixedCost: patch.fixedCost ?? fixedCost, costPerPerson, months, grows, rate },
       world: { ...world, uptake: patch.uptake ?? world.uptake }, base: scenarioKey(scenario)
     }
   };
@@ -62,13 +64,13 @@ test("an edited plan stays whole when Strategy Lab changes underneath it, and sa
 
 test("examples are called examples until the analyst changes or confirms them", () => {
   const state = initialLabState();
-  assert.deepEqual(labInputs(state, scenario).examples, { promise: true, ranges: ["uptake", "eligible", "delivery", "unitCost"] });
+  assert.deepEqual(labInputs(state, scenario).examples, { promise: true, ranges: ["uptake", "eligible", "delivery", "unitCost"], learning: true });
   const partly = labInputs({ ...state, ranges: { uptake: { low: 0.1, high: 0.4 } }, promise: { ...state.promise, minPeople: 600 } }, scenario);
-  assert.deepEqual(partly.examples, { promise: false, ranges: ["eligible", "delivery", "unitCost"] });
-  assert.deepEqual(labInputs({ ...state, confirmed: true }, scenario).examples, { promise: false, ranges: [] });
+  assert.deepEqual(partly.examples, { promise: false, ranges: ["eligible", "delivery", "unitCost"], learning: true });
+  assert.deepEqual(labInputs({ ...state, confirmed: true }, scenario).examples, { promise: false, ranges: [], learning: true }, "confirming the plan does not confirm how it would be measured");
   const paper = buildCommitment(labInputs(state, scenario), state, []);
   assert.ok(paper.unknown.every(line => /example range, not yet ours/.test(line)));
-  assert.match(commitmentMarkdown(paper, NOW), /We promise to \(example values, not yet ours\)/);
+  assert.match(commitmentMarkdown(paper, NOW), /We promise to \(example values, not yet ours\)[\s\S]*What the pilot could show \(example measurement plan, not yet ours\)/);
 });
 
 test("nothing is compared until the analyst says how to choose, and a range always contains the best guess", () => {
@@ -128,7 +130,7 @@ test("counts of combinations never round to certainty, and near ties are all nam
 test("the learning answer describes the plan, names the comparison sites and does not call a miss chance", () => {
   const state: LabState = { ...initialLabState(), learningPeople: 40_000 };
   const inputs = labInputs(state, scenario);
-  assert.match(answerLearning(inputs, state).sentence, /^Only a rise of about 13 points or more, and only if 6 similar sites without the program are measured too\.$/);
+  assert.match(answerLearning(inputs, state).sentence, /^A true rise of about 13 points would be found four times in five, if 6 similar sites without the program are measured too\. Smaller ones would be missed more often\.$/);
   assert.equal(buildCommitment(inputs, state, []).teach, answerLearning(inputs, state).sentence, "a size tried on the page stays on the page");
   assert.equal(answerLearning(inputs, state, 40_000).people, 40_000);
 });
@@ -202,7 +204,8 @@ test("the commitment keeps known, assumed and unknown apart, and both downloads 
   const order = ["What we know", "The plan", "We promise to", "We do not know", "Before we start", "While it runs", "How sturdy it is"].map(name => markdown.indexOf(`## ${name}`));
   assert.ok(order.every(index => index > 0));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
-  assert.match(markdown, /assume people come forward evenly and that staffing and cost go to plan/);
+  assert.match(markdown, /assume people come forward evenly, and that eligibility, staffing and cost turn out at our best guesses\. .*Early counts also vary by chance/);
+  assert.match(paper.plan, /all open from day one$/);
   assert.doesNotMatch(markdown, /undefined|NaN|null|We have confirmed|\.\./);
 
   const json = JSON.parse(commitmentJson(inputs, state, known, NOW));
@@ -216,14 +219,95 @@ test("the commitment keeps known, assumed and unknown apart, and both downloads 
 test("an answer keeps its source and stays an assumption", () => {
   const state: LabState = {
     ...initialLabState(), ranges: { eligible: { low: 11_000, high: 13_000 } },
-    answers: [{ key: "eligible", basis: "records", on: "2026-12-30", before: { low: 7200, high: 16_800 }, after: { low: 11_000, high: 13_000 }, choiceBefore: "not go ahead", choiceAfter: "go ahead", wrongBefore: 0.5, wrongAfter: 0.3 }]
+    answers: [{ key: "eligible", basis: "records", on: "2026-12-30", before: { low: 7200, high: 16_800 }, after: { low: 11_000, high: 13_000 }, unit: 300, choiceBefore: "not go ahead", choiceAfter: "go ahead", wrongBefore: 0.5, wrongAfter: 0.3 }]
   };
   const inputs = labInputs(state, scenario);
   const paper = buildCommitment(inputs, state, []);
   assert.match(paper.unknown[1]!, /could be 11,000 to 13,000 \(from a count from our own records, 2026-12-30, not reviewed\)/);
   assert.equal(JSON.parse(commitmentJson(inputs, state, [], NOW)).inputs.answers[0].reviewed, false);
-  // Narrowing a range can raise the doubt, by ruling out combinations where the choice was easy. The page says so.
-  assert.match(read("lab/pages/FirstQuestionPage.tsx"), /answer\.wrongAfter > answer\.wrongBefore && " The doubt went up because/);
+});
+
+/** The lab as a page sees it, with the live store. */
+const live = (applied = scenario): Editable => ({ ...labInputs(labStore.get(), applied), state: labStore.get(), scenario: applied });
+
+test("typing a number of places, zero included, never corrupts the running cost", () => {
+  labStore.reset();
+  for (const places of [0, 3, 30, 300, 3000]) choosePlaces(live(), places);
+  assert.deepEqual([live().plan.places, live().plan.fixedCost, live().differs], [3000, 300_000, false]);
+  editPlan(live(), { plan: { fixedCost: 240_000 } });
+  choosePlaces(live(), 6000);
+  assert.equal(live().plan.fixedCost, 480_000, "a running cost typed by hand sets the new cost per place");
+  labStore.reset();
+});
+
+test("opening more places in any month makes a bigger program, at its cost", () => {
+  labStore.reset();
+  labStore.set({ staffing: "build-up" });
+  const { arrivals, places } = answerCalendar(live());
+  const cleared = clearTheLine(arrivals, places, 2)!;
+  const size = placesFor(live(), cleared);
+  assert.equal(size, 3420);
+  setMonthlyPlaces(live(), cleared);
+  const after = live();
+  assert.deepEqual([after.plan.places, after.plan.fixedCost, after.byHand], [3420, 342_000, true]);
+  assert.equal(answerCalendar(after).result.stillWaiting, 0);
+  answerCalendar(after).places.forEach((value, index) => assert.ok(Math.abs(value - cleared[index]!) < 1e-6));
+  // Opening fewer than planned in a month loses those places and saves nothing.
+  setMonthlyPlaces(after, cleared.map((value, index) => (index === 5 ? 0 : value)));
+  assert.equal(live().plan.places, 3420);
+  // A drawing made for another length is not used, and nothing says that it is.
+  editPlan(live(), { plan: { months: 18 } });
+  assert.equal(live().byHand, false);
+  assert.doesNotMatch(buildCommitment(live(), live().state, []).plan, /by hand/);
+  labStore.reset();
+});
+
+test("an answer keeps its source and its dollars, and loses both when the number is edited", () => {
+  labStore.reset();
+  recordAnswer(live(), "unitCost", { low: 0.9, best: 1, high: 1.1 }, "records", "2026-12-30");
+  recordAnswer(live(), "eligible", { low: 11_000, best: 12_000, high: 13_000 }, "similar", "2026-12-30");
+  assert.deepEqual(live().state.answers.map(answer => [answer.key, answer.basis, answer.unit]), [["unitCost", "records", 300], ["eligible", "similar", 300]]);
+  assert.deepEqual(live().examples.ranges, ["uptake", "delivery"]);
+  choosePlaces(live(), 3100);
+  assert.equal(live().state.answers.length, 2, "choosing places leaves answers alone");
+  editPlan(live(), { plan: { costPerPerson: 320 } });
+  assert.deepEqual(live().state.answers.map(answer => answer.key), ["eligible"], "the reported dollars no longer describe the plan");
+  editPlan(live(), { world: { eligible: 14_000 } });
+  assert.deepEqual(live().state.answers, []);
+  recordAnswer(live(), "uptake", { low: 0.2, best: 0.25, high: 0.3 }, "estimate", "2026-12-30");
+  setRange(live(), "uptake", { low: 0.1, high: 0.3 });
+  assert.deepEqual(live().state.answers, []);
+  labStore.reset();
+});
+
+test("going back to Strategy Lab does not count staffing and cost twice", () => {
+  labStore.reset();
+  editPlan(live(), { world: { delivery: 0.8 } });
+  setRange(live(), "delivery", { low: 0.7, high: 0.9 });
+  setRange(live(), "uptake", { low: 0.15, high: 0.3 });
+  const applied = scenarioFromLab(scenario, live());
+  assert.equal(applied.capacity, 2400);
+  followScenario(live(applied));
+  const after = live(applied);
+  assert.deepEqual([after.plan.places, after.world.delivery, after.state.ranges], [2400, 1, { uptake: { low: 0.15, high: 0.3 } }]);
+  labStore.reset();
+});
+
+test("a different game of the same length is not taken for the one that was kept", () => {
+  const state = initialLabState();
+  const first = play(state, ["confirm-first", "watch"]), second = play(state, ["accept"]);
+  assert.notEqual(roundsKey(first.game.rounds), roundsKey(second.game.rounds));
+  assert.equal(first.agreed.rounds, roundsKey(first.game.rounds));
+});
+
+test("no answer is recommended for a trivial gain", () => {
+  for (const applied of PRESETS) {
+    const state = initialLabState();
+    const { doubt, first } = answerFirstQuestion(labInputs(state, applied), state);
+    if (doubt.wrongNow === 0) continue;
+    const tested = first.length === 1 ? doubt.alone[first[0]!] : Math.min(...doubt.best.filter(set => set.keys.length <= first.length).map(set => set.wrong));
+    assert.ok(tested <= doubt.wrongNow * 0.9, `${applied.capacity}: ${first.join("+")}`);
+  }
 });
 
 test("an unreleased estimate is never quoted as known", () => {

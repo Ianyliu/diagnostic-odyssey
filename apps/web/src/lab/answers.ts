@@ -66,15 +66,17 @@ export function answerFirstQuestion(inputs: LabInputs, state: LabState): Questio
     return { sentence: `Nothing changes ${choice}. ${settled}`, doubt, first: [] };
   }
   const single = doubt.best[0]!;
-  if (single.wrong === doubt.wrongNow) {
-    const together = doubt.best.find(set => set.wrong < doubt.wrongNow)!;
+  // Below a tenth of the doubt, an answer is not worth naming as the one to go and get.
+  const worthwhile = (wrong: number) => wrong <= doubt.wrongNow * 0.9;
+  if (!worthwhile(single.wrong)) {
+    const together = doubt.best.find(set => worthwhile(set.wrong))!;
     return {
-      sentence: `No single answer settles anything. Find out ${joinWords(together.keys.map(key => UNKNOWN_CLAUSES[key]))}, together.`,
+      sentence: `No single answer settles much. Find out ${joinWords(together.keys.map(key => UNKNOWN_CLAUSES[key]))}, together.`,
       doubt, first: together.keys
     };
   }
   // Within three in every hundred is a tie: the order would turn on the spacing of the grid.
-  const tied = UNKNOWN_KEYS.filter(key => !single.keys.includes(key) && doubt.alone[key] < doubt.wrongNow && doubt.alone[key] - single.wrong <= doubt.tested * 0.03);
+  const tied = UNKNOWN_KEYS.filter(key => !single.keys.includes(key) && worthwhile(doubt.alone[key]) && doubt.alone[key] - single.wrong <= doubt.tested * 0.03);
   const first = [...single.keys, ...tied];
   return {
     sentence: tied.length > 0
@@ -141,7 +143,7 @@ export function answerLearning(inputs: LabInputs, state: LabState, trial: number
       : "Very little. Too few people would be measured."
     : seen.rise === null
       ? `Very little. With ${count(people)} people at ${plural(sitesPerGroup, "site")}, even the largest possible rise could be missed.`
-      : `Only a rise of about ${points(seen.rise)} or more, and only if ${sitesPerGroup} similar sites without the program are measured too.`;
+      : `A true rise of about ${points(seen.rise)} would be found four times in five, if ${sitesPerGroup} similar sites without the program are measured too. Smaller ones would be missed more often.`;
   return { sentence, people, seen };
 }
 

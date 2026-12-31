@@ -112,6 +112,11 @@ export function rangesBefore(game: Game): Ranges {
   return ranges;
 }
 
+/** Identifies the rounds of a game, so a different game of the same length is not taken for the one kept. */
+export function roundsKey(rounds: readonly ChallengeRound[]): string {
+  return rounds.map(round => [round.attack.part, round.attack.keys.join("+"), round.reply, round.after].join(":")).join("|");
+}
+
 /** What the result still depends on, so it is never read as better than it is. */
 export function reliesOn({ conditions, watch, acceptedRisks }: Pick<Agreed, "conditions" | "watch" | "acceptedRisks">): string[] {
   return [
@@ -130,7 +135,7 @@ export function agreementFrom(game: Game, next: Attack | null): { readonly agree
   const signature = inputSignature({ plan, world, promise, ranges: rangesBefore(game) });
   return {
     agreed: {
-      signature, rounds: game.rounds.length,
+      signature, rounds: roundsKey(game.rounds),
       conditions: conditionsFrom(game.rounds, "confirm-first"), watch: conditionsFrom(game.rounds, "watch"),
       acceptedRisks: accepted, takes: next ? next.keys.length : null
     },

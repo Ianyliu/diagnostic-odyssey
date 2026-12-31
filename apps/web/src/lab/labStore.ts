@@ -10,6 +10,7 @@ import {
   defaultRange,
   labInputProblem,
   planFromScenario,
+  ratePerPlace,
   rangeAround,
   worldFromScenario,
   type LabPlan,
@@ -50,8 +51,8 @@ export interface Game {
 /** What a finished challenge settled, valid only for the inputs in `signature`. */
 export interface Agreed {
   readonly signature: string;
-  /** How many rounds had been played when it was kept; more since then means it is out of date. */
-  readonly rounds: number;
+  /** Which rounds were kept. A different or longer game since then is not in the commitment. */
+  readonly rounds: string;
   /** Things to confirm before starting. */
   readonly conditions: readonly Condition[];
   /** Turnout limits, which can only be watched once the pilot runs. */
@@ -74,6 +75,8 @@ export interface Answer {
   readonly on: string;
   readonly before: Range;
   readonly after: Range;
+  /** Planned cost per person at the time, so a cost someone reported keeps its dollars. */
+  readonly unit: number;
   /** Today's choice before and after, in words, and how often it would be wrong (shares of the combinations tested). */
   readonly choiceBefore: string;
   readonly choiceAfter: string;
@@ -118,7 +121,7 @@ const preset = (id: string): LabOption => {
   const { values } = found;
   return {
     id, name: found.label, places: values.capacity, fixedCost: values.fixed_cost, costPerPerson: values.per_participant_cost,
-    months: values.horizon_months, grows: true, timing: null
+    months: values.horizon_months, grows: true, rate: ratePerPlace(values.fixed_cost, values.capacity), timing: null
   };
 };
 
@@ -171,7 +174,9 @@ export interface LabInputs {
   /** True when the applied scenario was changed after the lab's plan was edited. */
   readonly moved: boolean;
   /** Which numbers are still the lab's examples rather than the analyst's own. */
-  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[] };
+  readonly examples: { readonly promise: boolean; readonly ranges: readonly UnknownKey[]; readonly learning: boolean };
+  /** True while the months drawn by hand fit the plan's length and are in use. */
+  readonly byHand: boolean;
   readonly problem: string | null;
 }
 
@@ -203,8 +208,11 @@ export function labInputs(current: LabState, scenario: Scenario): LabInputs {
     moved: edit !== null && edit.base !== scenarioKey(scenario),
     examples: {
       promise: !current.confirmed && current.promise === DEFAULT_PROMISE,
-      ranges: current.confirmed ? [] : UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined)
+      ranges: current.confirmed ? [] : UNKNOWN_KEYS.filter(key => current.ranges[key] === undefined),
+      // Confirming the plan says nothing about how it would be measured.
+      learning: current.learning === DEFAULT_LEARNING
     },
+    byHand: drawn !== null,
     problem: labInputProblem(plan, world)
   };
 }

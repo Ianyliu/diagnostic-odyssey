@@ -2,14 +2,15 @@ import { useMemo, useRef } from "react";
 import { Link } from "react-router-dom";
 import { focusTarget } from "../../data/fragmentNavigation";
 import { answerChallenge } from "../answers";
-import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, newGame, playRound, reliesOn, replyText, roundText } from "../challengeGame";
+import { AT_ONCE, agreementFrom, attackText, conditionsFrom, consequence, newGame, playRound, reliesOn, replyText, roundText, roundsKey } from "../challengeGame";
 import { scale, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { BREAK_REASONS, UNKNOWN_LABELS, count, joinWords, lowerFirst, money, promisePartText, unknownValue, upperFirst } from "../format";
+import { editPlan } from "../labEdits";
 import { inputSignature, labStore, type Game } from "../labStore";
 import { findAttack, repliesTo, type Attack, type GameState, type Reply } from "../model/challenge";
 import { evaluate, type UnknownKey } from "../model/plan";
-import { editPlan, type Lab } from "../useLab";
+import type { Lab } from "../useLab";
 
 export function ChallengePage({ lab }: { lab: Lab }) {
   const opening = useMemo(() => answerChallenge(lab), [lab]);
@@ -21,7 +22,7 @@ export function ChallengePage({ lab }: { lab: Lab }) {
   // Once everything of this size is answered, stop and say so. Going further is the analyst's choice.
   const resting = attack !== null && attack.keys.length > game.level;
   // Rounds played after keeping are not in the commitment until they are kept too.
-  const kept = agreed?.signature === signature && agreed.rounds === game.rounds.length && game.rounds.length > 0;
+  const kept = agreed?.signature === signature && agreed.rounds === roundsKey(game.rounds) && game.rounds.length > 0;
   const relies = reliesOn({ conditions: conditionsFrom(game.rounds, "confirm-first"), watch: conditionsFrom(game.rounds, "watch"), acceptedRisks: game.state.accepted });
 
   const toHeading = () => requestAnimationFrame(() => { if (heading.current) focusTarget(heading.current); });

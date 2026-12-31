@@ -5,9 +5,10 @@ import { Hatch, scale, ticks, useWidth } from "../components/figure";
 import { LabPage } from "../components/LabFrame";
 import { NumberField, unknownUnits } from "../components/LabInputsEditor";
 import { BASIS_LABELS, UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS, count, joinWords, lowerFirst, money, unknownValue } from "../format";
-import { labInputs, labStore, scenarioKey, type Answer } from "../labStore";
-import { measureDoubt, pickSegments, type ChoiceRule, type LabOption } from "../model/firstQuestion";
-import { UNKNOWN_KEYS, type UnknownKey } from "../model/plan";
+import { recordAnswer } from "../labEdits";
+import { labStore, type Answer } from "../labStore";
+import { pickSegments, type ChoiceRule, type LabOption } from "../model/firstQuestion";
+import { UNKNOWN_KEYS, keepsPromise, type UnknownKey } from "../model/plan";
 import { useLabHandoff, type Lab } from "../useLab";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -35,7 +36,7 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
         <p className="lab-lead">
           {comparing
             ? leading === null ? <>“None of them works” comes out more often than any single option. So today’s choice would be <strong>none of them</strong>.</> : <>The option picked more often than any other is <strong>{leading}</strong>. So that would be today’s choice.</>
-            : leading === null ? <>The promise is broken in more combinations than it is kept. So today’s choice would be <strong>not to go ahead</strong>.</> : <>The promise is kept in more combinations than it is broken. So today’s choice would be <strong>to go ahead</strong>.</>}
+            : <>If every combination counted equally, today’s choice would be <strong>{leading === null ? "not to go ahead" : "to go ahead"}</strong>, because the promise is {leading === null ? "broken" : "kept"} in more of them. At your best guess it is {keepsPromise(plan, lab.world, lab.promise) ? "kept" : "broken"}.</>}
           {" "}The bars show how many of every 100 combinations would make that the wrong choice.
         </p>
         <ol className="lab-stairs">
@@ -58,11 +59,12 @@ export function FirstQuestionPage({ lab }: { lab: Lab }) {
             <h3>What the answers changed</h3>
             <ul>{state.answers.map(answer => (
               <li key={`${answer.key}${answer.on}${answer.after.low}`}>
-                <strong>{UNKNOWN_LABELS[answer.key]}</strong> went from {rangeText(answer.key, answer.before, plan.costPerPerson)} to {rangeText(answer.key, answer.after, plan.costPerPerson)}, based on {BASIS_LABELS[answer.basis]} ({answer.on}).{" "}
+                <strong>{UNKNOWN_LABELS[answer.key]}</strong> went from {rangeText(answer.key, answer.before, answer.unit)} to {rangeText(answer.key, answer.after, answer.unit)}, based on {BASIS_LABELS[answer.basis]} ({answer.on}).{" "}
                 {answer.choiceBefore === answer.choiceAfter
-                  ? <>Today’s choice is still to {answer.choiceAfter}, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations instead of {outOfHundred(answer.wrongBefore, 1)}.</>
-                  : <>Today’s choice went from “{answer.choiceBefore}” to “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations.</>}
-                {answer.wrongAfter > answer.wrongBefore && " The doubt went up because the answer ruled out combinations where the choice was easy."}
+                  ? <>When it came in, the choice stayed “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations instead of {outOfHundred(answer.wrongBefore, 1)}.</>
+                  : <>When it came in, the choice went from “{answer.choiceBefore}” to “{answer.choiceAfter}”, wrong in {outOfHundred(answer.wrongAfter, 1)} of 100 combinations.</>}
+                {answer.wrongAfter > answer.wrongBefore && answer.after.low >= answer.before.low && answer.after.high <= answer.before.high
+                  && " The doubt went up because the answer ruled out combinations where the choice was easy."}
               </li>
             ))}</ul>
           </div>
@@ -91,7 +93,7 @@ function Stair({ label, wrong, tested }: { label: string; wrong: number; tested:
 }
 
 function Ask({ lab, unknown, idle }: { lab: Lab; unknown: UnknownKey; idle: boolean }) {
-  const { requestStatus, createRequest } = useLabHandoff(lab);
+  const { requestStatus, requestInBrief, createRequest } = useLabHandoff(lab);
   const [answering, setAnswering] = useState(false);
   const status = requestStatus(unknown);
   const answered = [...lab.state.answers].reverse().find(answer => answer.key === unknown);
@@ -108,7 +110,7 @@ function Ask({ lab, unknown, idle }: { lab: Lab; unknown: UnknownKey; idle: bool
           ? <Link className="text-button" to="/data-requests">See the data request</Link>
           : <button type="button" className="text-button" onClick={() => createRequest(unknown)}>Create a data request</button>)}
         <span role="status" className="lab-quiet">
-          {status === "current" ? `The request is in the Planning Brief${lab.differs ? " and quotes the applied scenario, not this plan" : ""}.` : ""}
+          {status === "current" ? `The request is ${requestInBrief(unknown) ? "in" : "left out of"} the Planning Brief${lab.differs ? " and quotes the applied scenario, not this plan" : ""}.` : ""}
         </span>
       </div>
       {answering && <AnswerForm lab={lab} unknown={unknown} onDone={() => setAnswering(false)} />}
@@ -123,28 +125,17 @@ function AnswerForm({ lab, unknown, onDone }: { lab: Lab; unknown: UnknownKey; o
   const [low, setLow] = useState(range.low * factor);
   const [best, setBest] = useState(lab.world[unknown] * factor);
   const [high, setHigh] = useState(range.high * factor);
-  const [basis, setBasis] = useState<Answer["basis"]>("records");
+  const [basis, setBasis] = useState<Answer["basis"] | "">("");
+  const [refused, setRefused] = useState(false);
   const problem = low > best || best > high ? "The best value has to lie between the lowest and the highest." : null;
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (problem) return;
-    const { state, scenario } = lab;
-    const after = { low: low / factor, high: high / factor };
-    const { places, fixedCost, costPerPerson, months, grows } = lab.plan;
-    const edit = { plan: { places, fixedCost, costPerPerson, months, grows }, world: { ...lab.world, [unknown]: best / factor }, base: state.edit?.base ?? scenarioKey(scenario) };
-    const ranges = { ...state.ranges, [unknown]: after };
-    const next = labInputs({ ...state, edit, ranges }, scenario);
-    const doubtFor = (inputs: Pick<Lab, "options" | "world" | "ranges" | "promise">) => measureDoubt(inputs.options, inputs.world, inputs.ranges, inputs.promise, state.rule);
-    const then = doubtFor(lab), now = doubtFor(next);
-    const choice = (leading: string | null) => leading === null ? "not go ahead" : state.rule === null ? "go ahead" : `choose ${lab.options.find(option => option.id === leading)?.name ?? "an option"}`;
-    const answer: Answer = {
-      key: unknown, basis, on: new Date().toISOString().slice(0, 10), before: range, after,
-      choiceBefore: choice(then.leading), choiceAfter: choice(now.leading),
-      // Shares, so an answer that removes an unknown altogether still compares fairly.
-      wrongBefore: then.wrongNow / then.tested, wrongAfter: now.wrongNow / now.tested
-    };
-    labStore.set({ edit, ranges, answers: [...state.answers.filter(item => item.key !== unknown), answer] });
+    // A field showing something unusable must not submit the last good number behind it.
+    const unusable = event.currentTarget instanceof HTMLFormElement && event.currentTarget.querySelector('[aria-invalid="true"]') !== null;
+    setRefused(unusable || basis === "");
+    if (problem || unusable || basis === "") return;
+    recordAnswer(lab, unknown, { low: low / factor, best: best / factor, high: high / factor }, basis, new Date().toISOString().slice(0, 10));
     onDone();
   };
 
@@ -155,12 +146,13 @@ function AnswerForm({ lab, unknown, onDone }: { lab: Lab; unknown: UnknownKey; o
       <NumberField label="Highest" unit={unit} value={high} min={0} max={max} onCommit={value => setHigh(value ?? 0)} />
       <label className="lab-select">
         <span>Where it comes from</span>
-        <select value={basis} onChange={event => setBasis(event.target.value as Answer["basis"])}>
+        <select value={basis} onChange={event => { setBasis(event.target.value as Answer["basis"] | ""); setRefused(false); }}>
+          <option value="">Choose one</option>
           {(["records", "similar", "estimate"] as const).map(item => <option key={item} value={item}>{BASIS_LABELS[item].replace(/^(?:a|an) /, "").replace(/^./, letter => letter.toUpperCase())}</option>)}
         </select>
       </label>
       <button type="submit" className="button" disabled={problem !== null}>Use this answer</button>
-      <p className="lab-quiet" role="status">{problem ?? "It stays an assumption: no one has reviewed it."}</p>
+      <p className="lab-quiet" role="status">{problem ?? (refused ? (basis === "" ? "Say where the answer comes from first." : "Fix the number marked above first.") : "It stays an assumption: no one has reviewed it.")}</p>
     </form>
   );
 }
