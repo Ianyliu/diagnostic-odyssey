@@ -13,6 +13,26 @@ import { ArrivalsChoice } from "./CalendarPage";
 
 export function CommitmentPage({ lab }: { lab: Lab }) {
   const { sentence, lines } = useMemo(() => answerCommitment(lab, lab.state), [lab]);
+  const assumes = useMemo(() => buildCommitment(lab, lab.state, lab.known).checkInsAssume, [lab]);
+  return (
+    <LabPage
+      id="commitment" lab={lab} answer={sentence}
+      limits={<>
+        <p>The corridor shows how many people should have come forward by each month if they keep coming in the pattern you chose and the pilot ends inside its limits. Leaving it means look again, not that the program failed.</p>
+        <p>{COMMITMENT_STATEMENT}</p>
+      </>}
+    >
+      <ArrivalsChoice lab={lab} />
+      {lines && <CorridorFigure lines={lines} assumes={assumes} />}
+
+      <CommitmentPaper lab={lab} />
+      <PlanSource lab={lab} />
+    </LabPage>
+  );
+}
+
+/** What would be signed: the decision, its terms, and a copy to take away. */
+export function CommitmentPaper({ lab }: { lab: Lab }) {
   const paper = useMemo(() => buildCommitment(lab, lab.state, lab.known), [lab]);
   const [message, setMessage] = useState("");
   const { state } = lab;
@@ -44,56 +64,44 @@ export function CommitmentPage({ lab }: { lab: Lab }) {
   };
 
   return (
-    <LabPage
-      id="commitment" lab={lab} answer={sentence}
-      limits={<>
-        <p>The corridor shows how many people should have come forward by each month if they keep coming in the pattern you chose and the pilot ends inside its limits. Leaving it means look again, not that the program failed.</p>
-        <p>{COMMITMENT_STATEMENT}</p>
-      </>}
-    >
-      <ArrivalsChoice lab={lab} />
-      {lines && <CorridorFigure lines={lines} assumes={paper.checkInsAssume} />}
+    <section className="lab-paper" aria-labelledby="commitment-paper">
+      <h2 id="commitment-paper">The commitment</h2>
+      <fieldset className="lab-choice">
+        <legend>We will</legend>
+        {(Object.keys(DECISIONS) as DecisionValue[]).map(value => (
+          <label key={value}><input type="radio" name="lab-decision" checked={decision === value} onChange={() => labStore.set({ decision: { value, signature } })} /><span>{lowerFirst(DECISIONS[value])}</span></label>
+        ))}
+      </fieldset>
+      {stale.length > 0 && <p className="lab-note">The plan has changed since your {stale.join(" and ")}, so {stale.length > 1 ? "they no longer apply" : "it no longer applies"}. <Link to="/lab/challenge">Challenge it again</Link></p>}
+      {decision === "go" && paper.conditions.length > 0 && <p className="lab-note">There is still something to confirm before starting. Going ahead now means starting without it.</p>}
+      {decision === "go-if" && paper.conditions.length === 0 && <p className="lab-note">There are no conditions yet. <Link to="/lab/challenge">The challenge</Link> helps you find them.</p>}
 
-      <section className="lab-paper" aria-labelledby="commitment-paper">
-        <h2 id="commitment-paper">The commitment</h2>
-        <fieldset className="lab-choice">
-          <legend>We will</legend>
-          {(Object.keys(DECISIONS) as DecisionValue[]).map(value => (
-            <label key={value}><input type="radio" name="lab-decision" checked={decision === value} onChange={() => labStore.set({ decision: { value, signature } })} /><span>{lowerFirst(DECISIONS[value])}</span></label>
-          ))}
-        </fieldset>
-        {stale.length > 0 && <p className="lab-note">The plan has changed since your {stale.join(" and ")}, so {stale.length > 1 ? "they no longer apply" : "it no longer applies"}. <Link to="/lab/challenge">Challenge it again</Link></p>}
-        {decision === "go" && paper.conditions.length > 0 && <p className="lab-note">There is still something to confirm before starting. Going ahead now means starting without it.</p>}
-        {decision === "go-if" && paper.conditions.length === 0 && <p className="lab-note">There are no conditions yet. <Link to="/lab/challenge">The challenge</Link> helps you find them.</p>}
-
-        <dl className="lab-terms">
-          <div className="is-known">
-            <dt>What we know</dt>
-            <dd>
-              {lab.known.length === 0 ? <span className="lab-empty">No reviewed evidence is cited</span> : (
-                <ul>{lab.known.map(fact => <li key={fact.id}><Link to={fact.to}>{fact.text}</Link>. <small>{fact.caution}</small></li>)}</ul>
-              )}
-            </dd>
-          </div>
-          <Term name="The plan">{paper.plan}.</Term>
-          <Term name="If our best guesses are right" assumed>{paper.expected}.</Term>
-          <Term name="We promise to" items={paper.promise} empty="Nothing yet" />
-          <Term name="We do not know" items={paper.unknown} assumed />
-          <Term name="Before we start" items={paper.conditions} empty={<>No conditions set. <Link to="/lab/challenge">Find some in the challenge</Link></>} />
-          <Term name="While it runs" items={[...paper.watch, ...paper.checkIns]} empty="No level of turnout keeps the promise" />
-          <Term name="We accept that this could happen" items={paper.acceptedRisks} empty="No risks accepted yet" />
-          <Term name="How sturdy it is">{paper.strength}. {paper.spread}</Term>
-          <Term name="We find out first">{paper.findOutFirst}.</Term>
-          <Term name={paper.teachIsExample ? "The pilot could show (example)" : "The pilot could show"}>{paper.teach}</Term>
-        </dl>
-        <div className="lab-actions">
-          <button type="button" className="button" onClick={() => download("md")}>Download the draft</button>
-          <button type="button" className="text-button" onClick={() => download("json")}>Download as JSON</button>
-          <span role="status">{message}</span>
+      <dl className="lab-terms">
+        <div className="is-known">
+          <dt>What we know</dt>
+          <dd>
+            {lab.known.length === 0 ? <span className="lab-empty">No reviewed evidence is cited</span> : (
+              <ul>{lab.known.map(fact => <li key={fact.id}><Link to={fact.to}>{fact.text}</Link>. <small>{fact.caution}</small></li>)}</ul>
+            )}
+          </dd>
         </div>
-      </section>
-      <PlanSource lab={lab} />
-    </LabPage>
+        <Term name="The plan">{paper.plan}.</Term>
+        <Term name="If our best guesses are right" assumed>{paper.expected}.</Term>
+        <Term name="We promise to" items={paper.promise} empty="Nothing yet" />
+        <Term name="We do not know" items={paper.unknown} assumed />
+        <Term name="Before we start" items={paper.conditions} empty={<>No conditions set. <Link to="/lab/challenge">Find some in the challenge</Link></>} />
+        <Term name="While it runs" items={[...paper.watch, ...paper.checkIns]} empty="No level of turnout keeps the promise" />
+        <Term name="We accept that this could happen" items={paper.acceptedRisks} empty="No risks accepted yet" />
+        <Term name="How sturdy it is">{paper.strength}. {paper.spread}</Term>
+        <Term name="We find out first">{paper.findOutFirst}.</Term>
+        <Term name={paper.teachIsExample ? "The pilot could show (example)" : "The pilot could show"}>{paper.teach}</Term>
+      </dl>
+      <div className="lab-actions">
+        <button type="button" className="button" onClick={() => download("md")}>Download the draft</button>
+        <button type="button" className="text-button" onClick={() => download("json")}>Download as JSON</button>
+        <span role="status">{message}</span>
+      </div>
+    </section>
   );
 }
 
@@ -106,7 +114,7 @@ function Term({ name, items, empty, assumed = false, children }: { name: string;
   );
 }
 
-function CorridorFigure({ lines, assumes }: { lines: Corridor; assumes: string }) {
+export function CorridorFigure({ lines, assumes }: { lines: Corridor; assumes: string }) {
   const [ref, width] = useWidth();
   const { months, safe } = lines;
   const [month, setMonth] = useState(Math.min(3, months.length));

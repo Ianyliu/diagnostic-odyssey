@@ -19,6 +19,9 @@ export interface LabConcept {
 
 export const LAB_HOME = "/lab";
 
+/** The integrated page. The concepts below it stay available as the experiments it was built from. */
+export const LAB_ROUTE = {to: "/lab/route", label: "Route to a decision"} as const;
+
 export const LAB_CONCEPTS: readonly LabConcept[] = [
   { id: "limits", to: "/lab/limits", label: "Limits", question: "When does this plan stop working?" },
   { id: "first-question", to: "/lab/first-question", label: "Find out first", question: "What should we find out first?" },

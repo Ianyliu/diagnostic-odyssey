@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Scenario } from "@diagnostic-odyssey/contracts";
 import { useArtifact } from "../data/ArtifactContext";
-import { LAB_HOME, labConceptForPath, type LabConceptId } from "../data/labConcepts";
+import { LAB_HOME, LAB_ROUTE, labConceptForPath, type LabConceptId } from "../data/labConcepts";
 import { LabInputsEditor } from "./components/LabInputsEditor";
 import { labStore } from "./labStore";
 import { CalendarPage } from "./pages/CalendarPage";
@@ -12,6 +12,7 @@ import { FirstQuestionPage } from "./pages/FirstQuestionPage";
 import { LabHomePage } from "./pages/LabHomePage";
 import { LearningPage } from "./pages/LearningPage";
 import { LimitsPage } from "./pages/LimitsPage";
+import { RoutePage } from "./pages/RoutePage";
 import { useLab, type Lab } from "./useLab";
 import "./lab.css";
 
@@ -55,6 +56,7 @@ function LabWorkspace({ scenario }: { scenario: Scenario }) {
     );
   }
   if (pathname.replace(/\/$/, "") === LAB_HOME) return <LabHomePage lab={lab} />;
+  if (pathname.replace(/\/$/, "") === LAB_ROUTE.to) return <RoutePage lab={lab} />;
   const concept = labConceptForPath(pathname.replace(/\/$/, ""));
   if (!concept) return <Navigate to={LAB_HOME} replace />;
   const Page = PAGES[concept.id];

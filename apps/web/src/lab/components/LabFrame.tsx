@@ -52,7 +52,7 @@ export function Examples({ lab }: { lab: Lab }) {
   );
 }
 
-function Moved({ lab }: { lab: Lab }) {
+export function Moved({ lab }: { lab: Lab }) {
   const { edit } = lab.state;
   if (!lab.moved || !edit) return null;
   return (

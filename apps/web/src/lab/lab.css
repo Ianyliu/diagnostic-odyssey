@@ -327,3 +327,75 @@
   .lab-choice input:checked + span { background: Highlight; color: HighlightText; }
   .lab-map-hold, .lab-corridor-edge { stroke: CanvasText; }
 }
+
+/* --- The route to a decision ------------------------------------------------------------------ */
+.lab-inline { display: inline-flex; align-items: baseline; white-space: nowrap; font-weight: 650; }
+.lab-inline input { height: 1.5em; min-width: 1ch; max-width: 100%; padding: 0; border: 0; border-bottom: 2px solid var(--do-text); border-radius: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: lining-nums; field-sizing: content; }
+.lab-inline input:hover { background: var(--do-surface-elevated); }
+.lab-inline input:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 3px; }
+.lab-inline input[aria-invalid] { border-bottom-color: var(--do-error-text); }
+.lab-inline.is-assumed { color: var(--do-assumption-text); }
+.lab-inline.is-assumed input { border-bottom: 2px dashed var(--do-assumption-text); }
+.lab-inline.is-promised input { border-bottom: 4px double var(--do-text); }
+.lab-inline-error { margin-left: 8px; color: var(--do-error-text); font-family: var(--do-font-body); font-size: 0.8rem; font-weight: 600; }
+.lab-inline-key { margin-right: 18px; padding-bottom: 2px; border-bottom: 2px solid var(--do-text); }
+.lab-inline-key.is-assumed { border-bottom: 2px dashed var(--do-assumption-text); color: var(--do-assumption-text); }
+.lab-inline-key.is-promised { border-bottom: 4px double var(--do-text); }
+.lab-sentence { display: grid; gap: 10px; }
+.lab-sentence p { max-width: 74ch; margin: 0; font-size: clamp(1.05rem, 1.6vw, 1.22rem); line-height: 1.75; }
+.lab-route-plan { display: grid; gap: 10px; padding-block: 18px 12px; border-block: 1px solid var(--do-border); }
+.lab-route-plan-foot, .lab-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.lab-keep { color: var(--do-text-muted); font-size: 0.88rem; }
+
+.lab-channel svg { display: block; max-width: 100%; overflow: visible; }
+.lab-channel-possible { fill: color-mix(in srgb, var(--do-accent) 13%, var(--do-canvas)); }
+.lab-channel-sure { fill: color-mix(in srgb, var(--do-accent) 42%, var(--do-canvas)); }
+.lab-channel-edge { fill: none; stroke: var(--do-accent); stroke-width: 2; stroke-linecap: round; }
+.lab-channel-stage { stroke: var(--do-text); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.45; }
+.lab-channel-stage.is-past { stroke-dasharray: none; opacity: 0.7; }
+.lab-channel-guess { stroke: var(--do-assumption-text); stroke-width: 2.5; stroke-dasharray: 8 5; }
+.lab-channel-spread { stroke: var(--do-assumption-text); stroke-width: 5; opacity: 0.5; }
+.lab-channel-stop { fill: var(--do-surface); stroke: var(--do-assumption-text); stroke-width: 2.5; }
+.lab-channel-stop.is-past { fill: var(--do-assumption-text); }
+.lab-channel-out { fill: none; stroke: var(--do-error-text); stroke-width: 3; stroke-linecap: round; }
+.lab-page svg .lab-channel-question { fill: var(--do-text); font-size: 13px; font-weight: 650; }
+.lab-page svg .lab-channel-limit { fill: var(--do-text); font-size: 13px; font-weight: 700; }
+.lab-key.is-sure::before { background: color-mix(in srgb, var(--do-accent) 42%, var(--do-canvas)); }
+.lab-key.is-possible::before { border: 1.5px solid var(--do-accent); background: color-mix(in srgb, var(--do-accent) 13%, var(--do-canvas)); }
+
+.lab-stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0; padding: 0 64px 0 56px; list-style: none; }
+.lab-stop { display: grid; align-content: start; gap: 8px; min-width: 0; padding-top: 14px; border-top: 2px dashed var(--do-control-border); }
+.lab-stop.is-answered { border-top: 2px solid var(--do-text); }
+.lab-stop h2 { font-size: 1.2rem; }
+.lab-stop p { margin: 0; font-size: 0.93rem; line-height: 1.5; }
+.lab-stop-when { color: var(--do-accent); font-weight: 650; }
+.lab-stop.is-answered .lab-stop-when { color: var(--do-text); }
+.lab-stop-effect { color: var(--do-text-muted); }
+.lab-stop .lab-answer-form { grid-template-columns: minmax(0, 1fr); }
+.lab-stop .lab-actions { gap: 0 16px; }
+.lab-track svg { display: block; max-width: 100%; overflow: visible; }
+.lab-track-works { fill: var(--do-surface); stroke: var(--do-text); stroke-width: 1.5; }
+.lab-track-edge { stroke: var(--do-text); stroke-width: 1.5; }
+.lab-page svg .lab-track-limit, .lab-page svg .lab-track-value { fill: var(--do-text); font-weight: 650; }
+.lab-page svg .lab-track-value { fill: var(--do-assumption-text); }
+.lab-track-single { font-weight: 650; }
+.lab-log { display: grid; gap: 6px; margin: 0; padding-left: 14px; border-left: 2px solid var(--do-text); list-style: none; line-height: 1.55; }
+
+.lab-rows { display: grid; border-bottom: 1px solid var(--do-border); }
+.lab-row { border-top: 1px solid var(--do-border); }
+.lab-row > summary { display: grid; grid-template-columns: 210px minmax(0, 1fr) 24px; align-items: center; gap: 4px 24px; min-height: 64px; padding-block: 12px; cursor: pointer; list-style: none; }
+.lab-row > summary::-webkit-details-marker { display: none; }
+.lab-row > summary::after { content: "+"; justify-self: end; font-size: 1.3rem; }
+.lab-row[open] > summary::after { content: "−"; }
+.lab-row > summary strong { font-family: var(--do-font-display); font-size: 1.25rem; font-weight: 500; }
+.lab-row > summary span { color: var(--do-text-muted); line-height: 1.5; }
+.lab-row > summary:hover strong { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.lab-row > div { display: grid; gap: 20px; padding-block: 8px 30px; }
+.lab-ask { display: grid; gap: 12px; }
+.lab-ask textarea { width: 100%; padding: 14px; border: 1px solid var(--do-control-border); border-radius: var(--do-radius-control); background: var(--do-surface); color: var(--do-text); font: inherit; font-size: 0.95rem; line-height: 1.55; resize: vertical; }
+
+@media (max-width: 860px) {
+  .lab-stops { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .lab-row > summary { grid-template-columns: minmax(0, 1fr) 24px; }
+  .lab-row > summary span { grid-column: 1 / -1; grid-row: 2; }
+}

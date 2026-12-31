@@ -40,6 +40,11 @@ export const UNKNOWN_CLAUSES: Readonly<Record<UnknownKey, string>> = {
   unitCost: "what each person will cost"
 };
 
+/** For labels on a figure. */
+export const UNKNOWN_SHORT: Readonly<Record<UnknownKey, string>> = {
+  uptake: "Turnout", eligible: "People eligible", delivery: "Places staffed", unitCost: "Cost per person"
+};
+
 /** Turnout can be narrowed down before a pilot, but only running it settles it. The rest can be found out. */
 export function askFor(keys: readonly UnknownKey[], word: "and" | "or"): string {
   const settle = keys.filter(key => key !== "uptake").map(key => UNKNOWN_CLAUSES[key]);

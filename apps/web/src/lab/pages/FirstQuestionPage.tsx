@@ -126,7 +126,7 @@ function Ask({ lab, unknown, idle }: { lab: Lab; unknown: UnknownKey; idle: bool
 }
 
 /** Turns what someone found out into a narrower range, and keeps a record of what it changed. */
-function AnswerForm({ lab, unknown, onDone }: { lab: Lab; unknown: UnknownKey; onDone: () => void }) {
+export function AnswerForm({ lab, unknown, onDone }: { lab: Lab; unknown: UnknownKey; onDone: () => void }) {
   const { scale: factor, unit, max } = unknownUnits(unknown, lab.plan);
   const range = lab.ranges[unknown];
   const [low, setLow] = useState(range.low * factor);

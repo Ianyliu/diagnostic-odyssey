@@ -26,7 +26,8 @@ import {
 
 /**
  * Lab state lives in memory for this tab, outside React, so it survives a visit to Data requests and
- * back without adding a provider to the application. It never reads or writes storage, and it never
+ * back without adding a provider to the application. Nothing here reads or writes storage; keeping a plan
+ * on the device is a separate, explicit act (labKeep.ts). The lab never
  * changes the applied scenario, the Brief or its exports; only the analyst's explicit "Use this plan"
  * and "Create a data request" do that, through the application's own functions.
  */

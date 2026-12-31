@@ -1,4 +1,4 @@
-import { LAB_CONCEPTS, LAB_HOME, isLabPath, labConceptForPath } from "./labConcepts.ts";
+import { LAB_CONCEPTS, LAB_HOME, LAB_ROUTE, isLabPath, labConceptForPath } from "./labConcepts.ts";
 
 /** Navigation describes evidence roles; it does not gate or score progress. */
 export const workspaceStages = [
@@ -77,6 +77,16 @@ const LAB_CONCEPT_VIEWS: StageViews = {
   ]
 };
 
+/** The integrated page needs no list of the concepts it replaces, only the way to them. */
+const LAB_ROUTE_VIEWS: StageViews = {
+  label: "Strategy Lab concepts",
+  views: [
+    {to: "/pilot", label: "Strategy Lab", kind: "place"},
+    {...LAB_ROUTE, kind: "place", tag: "concept"},
+    {to: LAB_HOME, label: "Separate concepts", kind: "place"}
+  ]
+};
+
 const BRIEF_VIEWS: StageViews = {
   label: "Planning Brief views",
   views: [
@@ -94,6 +104,7 @@ export function stageViewsForPath(path: string, options: {advisorAvailable?: boo
   if (path === "/brief" || path === "/advisor" || path.startsWith("/concept/")) {
     return options.advisorAvailable ? BRIEF_VIEWS : null;
   }
+  if (path === LAB_ROUTE.to) return LAB_ROUTE_VIEWS;
   if (isLabPath(path)) return LAB_CONCEPT_VIEWS;
   const stage = workspaceStageForPath(path);
   if (stage === "/burden") return BURDEN_VIEWS;
@@ -110,6 +121,7 @@ export function activeStageView(path: string, views: StageViews): string | null 
 
 export function pageTitleForPath(path: string): string {
   if (path === "/") return "Diagnostic Odyssey | Evidence & Pilot Strategy Workspace";
+  if (path === "/designs") return "Design comparison | Diagnostic Odyssey";
   if (path === "/burden/medical") return "Medical & Service Use · Burden | Diagnostic Odyssey";
   if (path === "/burden/work") return "Work & Function · Burden | Diagnostic Odyssey";
   if (path === "/burden/admin") return "Administrative Time · Burden | Diagnostic Odyssey";
@@ -117,6 +129,7 @@ export function pageTitleForPath(path: string): string {
   if (path.startsWith("/burden")) return "Burden | Diagnostic Odyssey";
   if (path === "/local-context") return "Local context | Diagnostic Odyssey";
   if (path === "/pilot") return "Strategy Lab | Diagnostic Odyssey";
+  if (path === LAB_ROUTE.to) return `${LAB_ROUTE.label} · Strategy Lab concept | Diagnostic Odyssey`;
   if (isLabPath(path)) return `${labConceptForPath(path)?.label ?? "Before you commit"} · Strategy Lab concept | Diagnostic Odyssey`;
   if (path === "/data-requests") return "Data requests | Diagnostic Odyssey";
   if (path === "/brief") return "Planning Brief | Diagnostic Odyssey";

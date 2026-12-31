@@ -463,14 +463,20 @@ test("the concepts are off unless the build turns them on, and never on by defau
   assert.match(read("pages/PilotPage.tsx"), /\{labConceptsEnabled && <Link/);
 });
 
-test("guardrail: only the route imports the lab, and nothing in it stores, sends or infers", () => {
+test("guardrail: the lab stays apart from the Brief, sends and infers nothing, and stores only what it is asked to keep", () => {
   const outside = readdirSync(source, { recursive: true, encoding: "utf8" })
     .filter(file => /\.tsx?$/.test(file) && !file.startsWith("lab/"))
     .filter(file => /(?:from|import\()\s*"[^"]*\/lab\//.test(read(file)));
   assert.deepEqual(outside, ["App.tsx"], "the Brief, its exports and the AI handoff cannot read the lab");
+  // One file may use storage, one page may use that file, and only from a button.
+  assert.deepEqual(labFiles.filter(file => /localStorage|sessionStorage|indexedDB/.test(read(file))), ["lab/labKeep.ts"]);
+  assert.deepEqual(labFiles.filter(file => /from "[^"]*labKeep/.test(read(file))), ["lab/pages/RoutePage.tsx"]);
+  assert.match(read("lab/pages/RoutePage.tsx"), /onClick=\{keep\}/);
+  assert.equal(read("lab/pages/RoutePage.tsx").match(/keptPlans\.keep\(/g)?.length, 1);
+  assert.doesNotMatch(read("lab/labKeep.ts"), /sessionStorage|indexedDB/);
   for (const file of labFiles) {
     const text = read(file);
-    assert.doesNotMatch(text, /localStorage|sessionStorage|indexedDB|fetch\(|sendBeacon|XMLHttpRequest|WebSocket|aiHandoff|planning-guidance|\/api\//, file);
+    assert.doesNotMatch(text, /fetch\(|sendBeacon|XMLHttpRequest|WebSocket|aiHandoff|planning-guidance|\/api\//, file);
     assert.doesNotMatch(text, /style=\{\{|dangerouslySetInnerHTML/, file);
     assert.doesNotMatch(text, /artifacts\/candidates|countyCandidate/, file);
   }
