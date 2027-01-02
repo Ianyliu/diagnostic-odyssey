@@ -13,7 +13,10 @@ const output = process.env.QA_OUTPUT ?? "/tmp/route-and-designs";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch(process.env.QA_CHROME ? { executablePath: process.env.QA_CHROME } : { channel: "chrome" });
 const results = [];
-const DESIGNS = ["midnight", "clarity", "channel", "sentence", "night"];
+const ALL_DESIGNS = ["atlas", "stage", "confluence", "voyage", "page", "midnight", "clarity", "channel", "sentence", "night"];
+// The page-by-page checks take a while. QA_DESIGNS names some of the designs, so that runs can share them out.
+const DESIGNS = process.env.QA_DESIGNS ? process.env.QA_DESIGNS.split(" ") : ALL_DESIGNS;
+assert.ok(DESIGNS.every(design => ALL_DESIGNS.includes(design)), "QA_DESIGNS names a design that does not exist");
 const PAGES = ["/", "/burden", "/local-context", "/pilot", "/brief", "/data-requests", "/lab/route"];
 
 async function open(path, { width = 1440, theme = "light", permissions = [] } = {}) {
@@ -175,7 +178,11 @@ await check("designs: an ordinary visit is the released site", async () => {
   assert.equal(await page.evaluate(() => localStorage.getItem("diagnostic-odyssey.design")), null);
   await page.getByRole("heading", { level: 1, name: /What does chronic illness/ }).waitFor();
   await go(page, "/burden");
-  assert.equal(await page.locator(".ledger-group-title button[aria-expanded=true]").count(), 0, "evidence lists start as released");
+  // Approved for every design on 1 January 2027, so it does not wait for one to be chosen.
+  assert.equal(await page.locator(".ledger-group-title button[aria-expanded=false]").count(), 0, "evidence is in view");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Strategy Lab/ }).click();
+  await page.getByRole("heading", { level: 1, name: "Scope a feasible pilot" }).waitFor();
+  assert.match(page.url(), /\/pilot$/, "Strategy Lab opens as released");
   assert.deepEqual(page.problems, []);
 });
 
@@ -220,6 +227,134 @@ await check("designs: no design changes the Planning Brief that is exported", as
     await page.context().close();
   }
   for (const design of DESIGNS) assert.equal(exported[design], exported.current, `${design} exports the same Brief`);
+});
+
+for (const [design, eyebrow] of [["atlas", /Long COVID · U\.S\. Public-Health Planning/i], ["stage", /Decision intelligence for health-care burden & cost/i]]) {
+  await check(`${design}: the November composition over today's page`, async () => {
+    const page = await open(`/?design=${design}`);
+    const first = page.locator(".atlas-hero-band");
+    await first.getByText(eyebrow).waitFor();
+    assert.equal(await first.locator("h1").innerText().then(text => text.replace(/\s+/g, " ")), "What does chronic illness really cost us?");
+    const look = await first.evaluate(element => {
+      const style = selector => window.getComputedStyle(element.querySelector(selector));
+      return { align: style(".atlas-hero-header").textAlign, italic: style("h1 em").fontStyle, blue: style("h1 em").color, ink: style("h1").color, assumed: style(".nov-ribbon.is-assumption").strokeDasharray, known: style(".nov-ribbon.is-evidence").strokeDasharray };
+    });
+    assert.equal(look.align, "center");
+    assert.equal(look.italic, "italic");
+    assert.notEqual(look.blue, look.ink);
+    assert.notEqual(look.assumed, "none", "an assumption is never drawn as solid as evidence");
+    assert.equal(look.known, "none");
+    const bottom = await first.locator(".atlas-hero-provenance").evaluate(element => element.getBoundingClientRect().bottom);
+    assert.ok(bottom <= 900, `the whole composition is on the first screen (${bottom})`);
+    await page.getByRole("link", { name: /Read the story/ }).click();
+    await page.getByRole("heading", { name: /Money, time, and mental health/ }).waitFor();
+    assert.equal(await page.getByRole("button", { name: /What comes next/ }).count(), design === "stage" ? 1 : 0);
+    assert.deepEqual(page.problems, []);
+  });
+}
+
+await check("Confluence: every line is a record that can be read, by button or by pointing", async () => {
+  const page = await open("/?design=confluence");
+  const reader = page.locator(".dh-reader"), record = page.locator(".dh-reader-record");
+  assert.equal(await page.locator(".dh-strand-lines path").count(), 67);
+  assert.match(await reader.locator(".dh-reader-kinds").innerText(), /21 national estimates\s+34 West Virginia indicators\s+8 pilot assumptions\s+4 open questions/);
+  assert.match(await record.innerText(), /24\.5 hours[\s\S]*mean per person a year[\s\S]*95% CI 12\.8–36\.2[\s\S]*Half reported 3 hours or less/);
+  const bottom = await reader.evaluate(element => element.getBoundingClientRect().bottom);
+  assert.ok(bottom <= 900, `the picture and the record it opens on are on the first screen (${bottom})`);
+  await page.getByRole("button", { name: "Next record" }).click();
+  assert.match(await record.innerText(), /17 of 21/);
+  await page.getByRole("button", { name: "8 pilot assumptions" }).click();
+  assert.match(await record.innerText(), /12,000[\s\S]*Potentially eligible[\s\S]*Nothing in the evidence sets it[\s\S]*1 of 8/);
+  await page.getByRole("button", { name: "4 open questions" }).click();
+  assert.match(await record.innerText(), /Unknown[\s\S]*No measure of lost work has been released here/);
+  // The first national record starts at the far left; point at its dot.
+  const dot = await page.locator(".dh-strand-starts circle").first().boundingBox();
+  await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
+  await record.getByText("1 of 21").waitFor();
+  await record.getByRole("link", { name: "Open the record" }).click();
+  await page.locator("#burden-measure-meps24-current-long-covid-population").waitFor();
+  assert.deepEqual(page.problems, []);
+});
+
+await check("Night voyage: each kind joins at its own stage, and Strategy Lab opens on the route", async () => {
+  const page = await open("/?design=voyage");
+  const stops = page.locator(".dh-stops a");
+  assert.deepEqual((await stops.allInnerTexts()).map(text => text.replace(/\s+/g, " ").trim()), ["Burden 21 national estimates", "Local context 34 West Virginia indicators", "Strategy Lab 8 pilot assumptions", "Data requests 4 open questions", "Planning Brief One page, each kind marked"]);
+  const boxes = await stops.evaluateAll(all => all.map(one => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { left, right, top, bottom }; }));
+  for (const [index, a] of boxes.entries()) for (const b of boxes.slice(index + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "no two labels overlap");
+  await stops.nth(2).click();
+  await page.getByRole("heading", { level: 1, name: "The route to a decision" }).waitFor();
+  assert.deepEqual(page.problems, []);
+});
+
+await check("Marked page: covering the guesses leaves only what is known, and nothing else moves", async () => {
+  const page = await open("/?design=page");
+  const claims = page.locator(".dh-claim");
+  const state = () => claims.evaluateAll(all => all.map(one => ({ height: Math.round(one.getBoundingClientRect().height), shown: window.getComputedStyle(one.querySelector("p > span")).visibility })));
+  const before = await state();
+  // Reduced motion leaves a transition of a hundredth of a millisecond, and visibility flips when it ends.
+  const covered = count => page.waitForFunction(wanted => [...document.querySelectorAll(".dh-claim p > span")].filter(one => window.getComputedStyle(one).visibility === "hidden").length === wanted, count);
+  assert.deepEqual(before.map(item => item.shown), ["visible", "visible", "visible", "visible"]);
+  await page.getByRole("button", { name: "Only what is known" }).click();
+  await page.getByRole("status").getByText("Showing only what is known.").waitFor();
+  await covered(2);
+  const known = await state();
+  assert.deepEqual(known.map(item => item.shown), ["visible", "visible", "hidden", "hidden"]);
+  assert.deepEqual(known.map(item => item.height), before.map(item => item.height), "a covered claim keeps its place");
+  await page.screenshot({ path: `${output}/page-known.png` });
+  await page.getByRole("button", { name: "Only what is missing" }).click();
+  await page.getByRole("status").getByText("Showing only the open questions.").waitFor();
+  await covered(3);
+  assert.deepEqual((await state()).map(item => item.shown), ["hidden", "hidden", "hidden", "visible"]);
+  assert.match(await claims.nth(3).innerText(), /no reviewed figure[\s\S]*no reviewed evidence/);
+  assert.deepEqual(page.problems, []);
+});
+
+await check("Strategy Lab in a candidate: the route first, the released controls beside it", async () => {
+  const page = await open("/?design=confluence");
+  await page.getByRole("navigation", { name: "Primary navigation" }).getByRole("link", { name: /Strategy Lab/ }).click();
+  await page.getByRole("heading", { level: 1, name: "The route to a decision" }).waitFor();
+  const views = page.getByRole("navigation", { name: "Strategy Lab views" });
+  await views.getByRole("link", { name: "Scenario controls" }).click();
+  await page.getByRole("heading", { level: 1, name: "Scope a feasible pilot" }).waitFor();
+  for (const name of ["Route to a decision", "Scenario controls", "Assumptions", "Outputs", "Sensitivity", "Compare", "Saved scenarios"]) assert.equal(await views.getByRole("link", { name, exact: true }).count(), 1, name);
+  assert.deepEqual(page.problems, []);
+});
+
+await check("route: the same plan as ordinary scenario controls", async () => {
+  const page = await open("/lab/route");
+  await page.getByRole("button", { name: "Scenario controls" }).click();
+  const totals = page.locator(".lab-controls-totals");
+  assert.match(await totals.innerText(), /Served\s+3,000\s+Left without a place\s+0\s+Total cost\s+\$1,200,000\s+Cost per person served\s+\$400/);
+  const share = page.getByRole("slider", { name: "Share who come forward, slider" });
+  await share.focus();
+  for (let step = 0; step < 10; step++) await page.keyboard.press("ArrowRight");
+  assert.equal(await share.getAttribute("aria-valuetext"), "35%");
+  assert.match(await totals.innerText(), /Left without a place\s+1,200/);
+  await page.getByText(/^Change the plan first\./).waitFor();
+  await page.getByRole("button", { name: "High-Demand Stress Test" }).click();
+  assert.equal(await page.getByRole("button", { name: "High-Demand Stress Test" }).getAttribute("aria-pressed"), "true");
+  await page.getByRole("textbox", { name: "Places", exact: true }).fill("20000");
+  assert.equal(await page.getByRole("slider", { name: "Places, slider" }).inputValue(), "20000", "a number beyond the slider moves its end out");
+  await page.getByRole("button", { name: "A sentence" }).click();
+  assert.equal(await page.getByRole("textbox", { name: "Places", exact: true }).inputValue(), "20,000", "both are one plan");
+  assert.deepEqual(page.problems, []);
+});
+
+await check("route: why this order says what is exact, what is a rule of thumb and how steady it is", async () => {
+  const page = await open("/lab/route");
+  await page.locator(".lab-stop", { hasText: "How many people are eligible?" }).getByText("That limit stands whatever the other answers are.").waitFor();
+  await page.locator(".lab-stop", { hasText: "How many of the planned places" }).getByText(/^That limit moves with the other answers\./).waitFor();
+  const row = page.locator(".lab-row", { hasText: "Why this order" });
+  await row.locator("summary").click();
+  await row.locator("tbody tr").first().waitFor();
+  assert.equal(await row.locator("tbody tr").count(), 3);
+  assert.match(await row.locator("tbody tr").first().innerText(), /People eligible[\s\S]*More than about 15,000[\s\S]*The same limit[\s\S]*24\.\d of 25 points/);
+  await row.getByText(/Exact:/).waitFor();
+  await row.getByText(/A rule of thumb:/).waitFor();
+  await row.getByText(/small changes to your ranges/).waitFor();
+  await page.screenshot({ path: `${output}/why.png`, fullPage: true });
+  assert.deepEqual(page.problems, []);
 });
 
 await check("Channel: the first screen is a working plan", async () => {
