@@ -389,11 +389,13 @@ export function LocalContextPage() {
           <strong>{mentalTotal ? formatLocalContextValue(mentalTotal) : "—"}</strong>
           <small>HRSA designations across West Virginia. They count areas and facilities, not people.</small>
         </article>
-        <article className="atlas-local-summary-tile">
-          <span className="visual-kicker">Census access conditions</span>
-          <strong>{counts.acs} reviewed indicators</strong>
-          <small>Statewide percentages from the 2024 ACS 5-year release, with 90% margins of error.</small>
-        </article>
+        {indicators.filter(record => categoryForRecord(record) === "acs" && typeof record.value === "number").map(record => (
+          <article className="atlas-local-summary-tile" key={record.indicator_id}>
+            <span className="visual-kicker">{record.label}</span>
+            <strong>{formatLocalContextValue({ ...record, margin_of_error: null })}</strong>
+            <small>{formatPublishedLocalContextUncertainty(record)}. {record.universe}, statewide, {record.source_release_vintage.split(" / ")[0]}.</small>
+          </article>
+        ))}
       </div>
 
       <p className="atlas-guardrail-line is-local-context">
