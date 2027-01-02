@@ -40,7 +40,7 @@ test("one administrative-time figure leads everywhere, and the other keeps its o
   const ids = HEADLINE_FINDINGS.map(spec => spec.estimateId);
   assert.ok(ids.includes(PRIMARY_TIME_ID) && !ids.includes(SEPARATE_TIME_ID));
   const primary = selectHeadlineFindings(bundle).find(({ estimate }) => estimate.estimate_id === PRIMARY_TIME_ID)!;
-  assert.match(primary.spec.label(primary.estimate), /^mean hours .*paperwork and navigation/, "it says it is a mean");
+  assert.match(primary.spec.label(primary.estimate), /hours per person a year, on average, .*paperwork and navigation/, "it says it is an average");
   // The mean lies above the middle half of responses, so pages must never show it without the median.
   assert.ok((primary.estimate.value ?? 0) > primary.estimate.distribution_summary!.p75);
   assert.match(readFileSync(new URL("../src/pages/BurdenPage.tsx", import.meta.url), "utf8"), /typicalResponse\(estimate\)/);

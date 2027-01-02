@@ -11,7 +11,7 @@ export const SEPARATE_TIME_ID = "meps24-medical-bills-insurance-time-mean";
 export const HEADLINE_FINDINGS: readonly HeadlineFindingSpec[] = Object.freeze([
   { estimateId: "meps24-current-long-covid-population", label: () => "U.S. adults ages 18–64 reported current Long COVID symptoms in 2024" },
   { estimateId: "meps24-gross-all-cause-spending-total", label: () => "in total 2024 health care spending for this group, across all payers and all causes" },
-  { estimateId: PRIMARY_TIME_ID, label: () => "mean hours per person a year on health care paperwork and navigation; time on medical bills and insurance is a separate measure" },
+  { estimateId: PRIMARY_TIME_ID, label: () => "hours per person a year, on average, on health care paperwork and navigation; time on medical bills and insurance is a separate measure" },
   { estimateId: "meps24-k6-serious-distress", label: () => "met the K6 threshold for serious nonspecific psychological distress (a screen, not a diagnosis)" }
 ]);
 

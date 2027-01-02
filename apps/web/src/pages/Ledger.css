@@ -763,7 +763,8 @@
     grid-column: 2;
     grid-row: 1 / span 2;
   }
-  .burden-ledger-page .atlas-hero-bento.is-four-col {
+  .burden-ledger-page .atlas-hero-bento.is-four-col,
+  .local-ledger-page .atlas-local-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
