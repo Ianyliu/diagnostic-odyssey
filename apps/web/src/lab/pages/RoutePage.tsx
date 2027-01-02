@@ -8,13 +8,15 @@ import { Examples, Moved, PlanSource } from "../components/LabFrame";
 import { LabInputsEditor } from "../components/LabInputsEditor";
 import { LimitsMap } from "../components/LimitsMap";
 import { PlanSentence } from "../components/PlanSentence";
+import { ScenarioControls } from "../components/ScenarioControls";
+import { WhyThisOrder, whyAnswer } from "../components/WhyThisOrder";
 import { buildCommitment, checkInMonths, checkInText } from "../commitmentDocument";
 import { UNKNOWN_LABELS, UNKNOWN_OWNERS, UNKNOWN_QUESTIONS, lowerFirst } from "../format";
 import { pinned } from "../labEdits";
 import { keptPlans, type KeptPlan } from "../labKeep";
 import { labStore } from "../labStore";
 import type { AskKey, DecisionRoute, RouteStop } from "../model/route";
-import { answerLog, answerRule, questionText, routeAnswer, routeFor, routeOrder, stopEffect, turnoutText } from "../routeWords";
+import { answerLog, answerRule, questionText, routeAnswer, routeFor, routeOrder, standsAlone, stopEffect, turnoutText } from "../routeWords";
 import { useLabHandoff, type Lab } from "../useLab";
 import { ArrivalsChoice } from "./CalendarPage";
 import { CommitmentPaper, CorridorFigure } from "./CommitmentPage";
@@ -26,6 +28,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function RoutePage({ lab }: { lab: Lab }) {
   const { state } = lab;
   const [editing, setEditing] = useState(false);
+  const [controls, setControls] = useState(false);
   const order = useMemo(() => routeOrder(lab, lab.state), [lab]);
   const [tried, setTried] = useState<Partial<Record<AskKey, number>>>({});
   // A value being tried only counts while it is still inside the range and still an open question.
@@ -46,7 +49,11 @@ export function RoutePage({ lab }: { lab: Lab }) {
       </header>
 
       <div className="lab-route-plan">
-        <PlanSentence lab={lab} />
+        <div className="lab-plan-views" role="group" aria-label="Show the plan as">
+          <button type="button" aria-pressed={!controls} onClick={() => setControls(false)}>A sentence</button>
+          <button type="button" aria-pressed={controls} onClick={() => setControls(true)}>Scenario controls</button>
+        </div>
+        {controls ? <ScenarioControls lab={lab} /> : <PlanSentence lab={lab} />}
         <div className="lab-route-plan-foot">
           <p className="lab-quiet"><span className="lab-inline-key is-chosen">You choose</span> <span className="lab-inline-key is-assumed">You guess</span></p>
           <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setEditing(true)}>All inputs and ranges</button>
@@ -89,6 +96,7 @@ export function RoutePage({ lab }: { lab: Lab }) {
       )}
 
       <div className="lab-rows">
+        {route.stops.some(stop => !stop.answered) && <Row title="Why this order" answer={whyAnswer(lab)}><WhyThisOrder lab={lab} /></Row>}
         <ChangePlan lab={lab} />
         <OnceItStarts lab={lab} />
         <Row title="Put it in writing" answer={writingAnswer(lab)}><CommitmentPaper lab={lab} /></Row>
@@ -108,10 +116,11 @@ function writingAnswer(lab: Lab): string {
 
 /** A tool that states its answer while closed, so opening it is a choice and not a hunt. */
 function Row({ title, answer, children }: { title: string; answer: string; children: ReactNode }) {
+  const [opened, setOpened] = useState(false);
   return (
-    <details className="lab-row">
+    <details className="lab-row" onToggle={event => { if (event.currentTarget.open) setOpened(true); }}>
       <summary><strong>{title}</strong><span>{answer}</span></summary>
-      <div>{children}</div>
+      <div>{opened && children}</div>
     </details>
   );
 }
@@ -144,6 +153,7 @@ function Stop({ lab, route, stop, index, value, tried, onTry }: {
   const status = requestStatus(key);
   const rule = answerRule(lab, key, stop.works);
   const firstOpen = route.stops.findIndex(item => !item.answered) === index;
+  const alone = useMemo(() => (answered ? null : standsAlone(lab, key, stop.works)), [answered, lab, key, stop.works]);
   return (
     <li className={answered ? "lab-stop is-answered" : "lab-stop"}>
       <p className="lab-stop-when">{answered ? "Answered" : !matters ? "Not needed yet" : firstOpen ? "Ask first" : "Then ask"}</p>
@@ -151,6 +161,7 @@ function Stop({ lab, route, stop, index, value, tried, onTry }: {
       <p className="lab-quiet">{UNKNOWN_OWNERS[key]}</p>
       <AnswerTrack lab={lab} unknown={key} works={stop.works} value={value} onTry={answered ? null : onTry} />
       <p className="lab-stop-rule">{matters ? rule.text : "At your current guesses, no answer in your range would change anything."}</p>
+      {matters && alone && <p className="lab-stop-alone">{alone}</p>}
       <p className="lab-stop-effect" aria-live="polite">{(tried || answered) && stopEffect(lab, route, index)}</p>
       <div className="lab-actions">
         <button type="button" className="text-button" aria-expanded={open === "answer"} onClick={() => setOpen(open === "answer" ? null : "answer")}>{open === "answer" ? "Close" : answered ? "Change the answer" : "I have an answer"}</button>

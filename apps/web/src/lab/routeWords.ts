@@ -6,7 +6,7 @@ import {
 import type { LabInputs, LabState } from "./labStore.ts";
 import { holdInterval, type HoldInterval } from "./model/limits.ts";
 import { brokenParts, evaluate, type Range } from "./model/plan.ts";
-import { ASK_KEYS, askingOrder, couldBreak, decisionRoute, standing, type AskKey, type DecisionRoute, type GivenAnswer } from "./model/route.ts";
+import { ASK_KEYS, askingOrder, couldBreak, decisionRoute, rankQuestions, settledBy, standing, tied, TIE, type AskKey, type DecisionRoute, type GivenAnswer, type Standing } from "./model/route.ts";
 
 /**
  * Plain words for the route to a decision, written from the same numbers the figure draws. A plan "holds"
@@ -27,6 +27,62 @@ export function routeFor(inputs: LabInputs, state: LabState, order: readonly Ask
   return decisionRoute(inputs.plan, inputs.world, inputs.ranges, inputs.promise, givenAnswers(state), trial, order);
 }
 
+/** The open questions with what their order rests on, best first. */
+export function standings(inputs: LabInputs, state: LabState): Standing[] {
+  const given = givenAnswers(state).map(answer => answer.key);
+  return rankQuestions(inputs.plan, inputs.world, inputs.ranges, inputs.promise, ASK_KEYS.filter(key => !given.includes(key)));
+}
+
+/** One line on the order, including when the rule cannot tell two questions apart. */
+export function orderSummary(inputs: LabInputs, state: LabState): string {
+  const [first, second] = standings(inputs, state);
+  if (!first) return "Every question has an answer.";
+  if (!second) return "It is the only question left.";
+  const name = UNKNOWN_LABELS[first.key], other = lowerFirst(UNKNOWN_LABELS[second.key]);
+  const as = tied(first, second) ? ` ${UNKNOWN_LABELS[second.key]} would serve as well.` : "";
+  if (first.settles > TIE) return `${name} has the most answers that settle the plan by themselves, whatever the others turn out to be.${as}`;
+  if (first.breaks) return `No single answer settles the plan for good. ${name} is closest to breaking it${second.breaks && !as ? `, before ${other}` : ""}.${as}`;
+  return `No single answer breaks or settles the plan. ${name} leaves no more open than the others.${as}`;
+}
+
+/**
+ * The answers that settle the plan whatever the other two turn out to be, at the best guess for turnout.
+ * Limits are rounded so that the sentence stays true: inwards where the plan holds, outwards where it breaks.
+ */
+export function settledText(inputs: LabInputs, key: AskKey): string | null {
+  const { plan, world, ranges, promise } = inputs, range = ranges[key];
+  const { holds, could } = settledBy(plan, world, ranges, promise, key);
+  const show = (value: number, side: "low" | "high") => limitText(key, value, side, plan.costPerPerson);
+  const unit = key === "delivery" ? " staffed" : "", less = key === "eligible" ? "fewer" : "less";
+  const gap = (range.high - range.low) * 1e-6;
+  if (!could) return "Every answer breaks it";
+  const breaks = [
+    could.low > range.low + gap ? `${less} than ${show(could.low, "high")}${unit}` : null,
+    could.high < range.high - gap ? `more than ${show(could.high, "low")}${unit}` : null
+  ].filter(part => part !== null);
+  const low = holds && holds.low > range.low + gap ? show(holds.low, "low") : null, high = holds && holds.high < range.high - gap ? show(holds.high, "high") : null;
+  const keeps = !holds ? null : low && high ? `${low} to ${high}${unit}` : low ? `at least ${low}${unit}` : high ? `up to ${high}${unit}` : "every answer";
+  const parts = [keeps && `Holds at ${keeps}`, breaks.length > 0 && `${keeps ? "breaks" : "Breaks"} at ${breaks.join(" or ")}`].filter(Boolean);
+  return parts.length > 0 ? parts.join("; ") : null;
+}
+
+/** Whether one answer's limits lean on no other guess: they stay where they are whatever the others turn out to be. */
+export function limitStands(inputs: LabInputs, key: AskKey, works: HoldInterval | null): boolean {
+  const { plan, world, ranges, promise } = inputs, range = ranges[key], span = range.high - range.low;
+  if (!works || span <= 0 || !couldBreak(works, range)) return false;
+  const { could } = settledBy(plan, world, ranges, promise, key);
+  const limits = (["low", "high"] as const).filter(side => (side === "low" ? works.low > range.low : works.high < range.high));
+  return could !== null && limits.every(side => Math.abs(could[side] - works[side]) < span * 2e-3);
+}
+
+/** Said beside a limit that holds only if the other guesses are right, so the two are never confused. */
+export function standsAlone(inputs: LabInputs, key: AskKey, works: HoldInterval | null): string | null {
+  if (!couldBreak(works, inputs.ranges[key])) return null;
+  if (limitStands(inputs, key, works)) return "That limit stands whatever the other answers are.";
+  const alone = settledText(inputs, key);
+  return `That limit moves with the other answers.${alone ? ` Whatever they are, the plan ${lowerFirst(alone)}.` : ""}`;
+}
+
 /** The headline: what to do next, and why. */
 export function routeAnswer(inputs: LabInputs, route: DecisionRoute): string {
   const { plan, world, ranges, promise } = inputs;
@@ -40,7 +96,9 @@ export function routeAnswer(inputs: LabInputs, route: DecisionRoute): string {
     const ask = `Find out ${UNKNOWN_CLAUSES[next.key]} first.`;
     const breaking = breakingAnswer(inputs, next.key, next.works);
     if (breaking) return `${ask} If your other guesses are right, ${breaking} would break the plan.`;
-    return open.length > 1 ? `${ask} No single answer breaks the plan, and even at its least helpful this one leaves no more open than the others.`
+    const settles = settledText(inputs, next.key);
+    if (open.length > 1 && settles) return `${ask} Whatever else you learn, the plan ${lowerFirst(settles)}.`;
+    return open.length > 1 ? `${ask} No single answer breaks or settles the plan, and even at its least helpful this one leaves no more open than the others.`
       : `${ask} It is the last thing you can settle before starting.`;
   }
   if (!now.sure) return "Your answers are still too wide apart: the plan holds for certain at no level of turnout. Narrow one, or change the plan.";

@@ -408,3 +408,38 @@
   .lab-row > summary { grid-template-columns: minmax(0, 1fr) 24px; }
   .lab-row > summary span { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* The plan as ordinary scenario controls, beside the sentence. */
+.lab-plan-views { display: inline-flex; gap: 20px; }
+.lab-plan-views button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--do-text-muted); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.lab-plan-views button:hover { color: var(--do-text); }
+.lab-plan-views button[aria-pressed="true"] { border-bottom-color: var(--do-text); color: var(--do-text); }
+.lab-plan-views button:focus-visible, .lab-controls-presets button:focus-visible, .lab-control input[type="range"]:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 2px; }
+.lab-controls { display: grid; gap: 18px; padding-top: 4px; }
+.lab-controls-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--do-text-muted); font-size: 0.92rem; }
+.lab-controls-presets button[aria-pressed="true"] { color: var(--do-text); font-weight: 700; text-decoration: none; }
+.lab-controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 40px; }
+.lab-control { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.lab-control input[type="range"] { width: 100%; min-height: 44px; margin: 0; accent-color: var(--do-text); cursor: pointer; }
+.lab-control.is-assumed input[type="range"] { accent-color: var(--do-assumption-text); }
+.lab-controls-totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 28px; margin: 0; padding-top: 16px; border-top: 1px solid var(--do-border); }
+.lab-controls-totals dt { color: var(--do-text-muted); font-size: 0.88rem; }
+.lab-controls-totals dd { margin: 2px 0 0; font-family: var(--do-font-display); font-size: clamp(1.25rem, 2vw, 1.7rem); letter-spacing: -0.02em; }
+.lab-controls-totals .is-short dd { color: var(--do-error-text); }
+.lab-stop .lab-stop-alone { color: var(--do-text-muted); }
+
+/* Why this order: the numbers, and which of them are exact. */
+.lab-why { display: grid; gap: 14px; }
+.lab-why > p { max-width: 92ch; margin: 0; line-height: 1.55; }
+.lab-why-scroll { overflow-x: auto; }
+.lab-why-scroll:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 2px; }
+.lab-why table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 0.94rem; }
+.lab-why :is(th, td) { padding: 12px 24px 12px 0; border-bottom: 1px solid var(--do-border); text-align: start; vertical-align: top; line-height: 1.45; }
+.lab-why thead th { width: 27%; color: var(--do-text-muted); font-size: 0.88rem; font-weight: 600; }
+.lab-why thead th:first-child { width: 19%; }
+.lab-why tbody th { font-weight: 650; }
+@media (max-width: 860px) {
+  .lab-controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-controls-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) { .lab-controls-grid { grid-template-columns: minmax(0, 1fr); } }

@@ -8,8 +8,8 @@ import { initialLabState, labInputs, labStore, type LabInputs } from "../src/lab
 import { planTiming } from "../src/lab/model/calendar.ts";
 import { holdInterval } from "../src/lab/model/limits.ts";
 import { DEFAULT_PROMISE, UNKNOWN_KEYS, defaultRange, keepsPromise, splitRunningCost, type LabPlan, type PlanPromise, type Range, type Ranges, type World } from "../src/lab/model/plan.ts";
-import { ASK_KEYS, askingOrder, channelFor, couldBreak, decisionRoute, standing, type AskKey, type Channel } from "../src/lab/model/route.ts";
-import { answerRule, bandText, limitText, questionText, routeAnswer, routeFor, routeOrder, stopEffect } from "../src/lab/routeWords.ts";
+import { ASK_KEYS, CLOSE_ENOUGH, TIE, askedFirst, askingOrder, channelFor, couldBreak, decisionRoute, rankQuestions, settledBy, standing, worstAnswer, type AskKey, type Channel } from "../src/lab/model/route.ts";
+import { answerRule, bandText, limitStands, limitText, orderSummary, questionText, routeAnswer, routeFor, routeOrder, settledText, standings, stopEffect } from "../src/lab/routeWords.ts";
 
 interface Case { readonly plan: LabPlan; readonly world: World; readonly ranges: Ranges; readonly promise: PlanPromise }
 
@@ -97,23 +97,122 @@ test("the figure's claims hold up against every combination tried", () => {
   assert.ok(sure > 20 && out > 100 && possible > 20, `each claim was tested (${sure}, ${out}, ${possible})`);
 });
 
-test("the first question is one that could break the plan, and of those the one that leaves the least undecided", () => {
-  const span = (band: Range | null, turnout: Range) => (band ? Math.max(0, Math.min(band.high, turnout.high) - Math.max(band.low, turnout.low)) : 0);
-  let mattered = 0;
-  for (const { plan, world, ranges, promise } of [...presets, ...random]) {
-    const tries = (key: AskKey) => [world[key], ...Array.from({ length: 9 }, (_, index) => ranges[key].low + ((ranges[key].high - ranges[key].low) * index) / 8)];
-    const worst = (key: AskKey) => Math.max(...tries(key).map(value => {
-      const channel = channelFor(plan, { ...world, [key]: value }, { ...ranges, [key]: { low: value, high: value } }, promise);
-      return span(channel.possible, ranges.uptake) - span(channel.sure, ranges.uptake);
-    }));
-    const breaking = ASK_KEYS.filter(key => couldBreak(holdInterval(plan, world, promise, key), ranges[key]));
-    const [first] = askingOrder(plan, world, ranges, promise, ASK_KEYS);
-    const rivals = breaking.length > 0 ? breaking : ASK_KEYS;
-    if (breaking.length > 0 && breaking.length < 3) mattered += 1;
-    assert.ok(rivals.includes(first!));
-    assert.ok(worst(first!) <= Math.min(...rivals.map(worst)) + 1e-3);
+/** Turnout inside the planner's range that one exact answer leaves undecided, worked out apart from the model. */
+function leftAt({ plan, world, ranges, promise }: Case, key: AskKey, value: number): number {
+  const channel = channelFor(plan, { ...world, [key]: value }, { ...ranges, [key]: { low: value, high: value } }, promise);
+  const span = (band: Range | null) => (band ? Math.max(0, Math.min(band.high, ranges.uptake.high) - Math.max(band.low, ranges.uptake.low)) : 0);
+  return Math.max(0, span(channel.possible) - span(channel.sure));
+}
+
+test("no answer anywhere in a range leaves more undecided than the stated worst case", () => {
+  let inside = 0;
+  for (const [index, item] of [...presets, ...random].entries()) {
+    const pick = numbers(index + 500);
+    for (const key of ASK_KEYS) {
+      const { low, high } = item.ranges[key];
+      const worst = worstAnswer(item.plan, item.world, item.ranges, item.promise, key);
+      assert.ok(Math.abs(leftAt(item, key, worst.at) - worst.left) < 1e-9, "the worst answer named really leaves that much");
+      assert.ok(worst.atMost >= worst.left && worst.atMost - worst.left <= CLOSE_ENOUGH + 1e-9, "the guarantee is tight");
+      // People, places and cents come whole, so those are the answers anyone could give.
+      const whole = key === "eligible" ? 1 : key === "delivery" ? 1 / item.plan.places : 0.01 / item.plan.costPerPerson;
+      const tries = [low, high, ...Array.from({ length: 50 }, (_, at) => Math.round((low + ((high - low) * (at + pick(0, 1))) / 50) / whole) * whole).filter(value => value >= low && value <= high)];
+      for (const value of tries) assert.ok(leftAt(item, key, value) <= worst.atMost + 1e-9, `${key} ${value}`);
+      if (worst.left > Math.max(leftAt(item, key, low), leftAt(item, key, high)) + 1e-2) inside += 1;
+    }
   }
-  assert.ok(mattered > 5, "the rule was tested where it makes a difference");
+  assert.ok(inside > 10, `the worst answer often lies inside the range (${inside})`);
+});
+
+test("a worst answer hidden between evenly spaced tries is found", () => {
+  // Found on 1 January 2027. One more dollar for each person pushes this plan over its budget, and the
+  // undecided stretch jumps. Nine even tries step over it and report 28 points too few.
+  const plan: LabPlan = { name: "Hidden", places: 3314, fixedCost: 17_048, costPerPerson: 479, months: 14, ...splitRunningCost(17_048, 3314, 0.5), timing: planTiming("early-rush", "build-up", null, 14) };
+  const world: World = { eligible: 4118, uptake: 0.5982661450281739, delivery: 1, unitCost: 1 };
+  const ranges = Object.fromEntries(UNKNOWN_KEYS.map(key => [key, defaultRange(key, world)])) as Record<(typeof UNKNOWN_KEYS)[number], Range>;
+  const item: Case = { plan, world, ranges, promise: { minPeople: 1072, maxLeft: null, maxCostPerPerson: 590, maxBudget: 1_949_770 } };
+  const { low, high } = ranges.unitCost;
+  const nine = Math.max(...[1, ...Array.from({ length: 9 }, (_, at) => low + ((high - low) * at) / 8)].map(value => leftAt(item, "unitCost", value)));
+  const worst = worstAnswer(plan, world, ranges, item.promise, "unitCost");
+  assert.ok(worst.left - nine > 0.25, `${worst.left} against ${nine}`);
+  assert.ok(worst.at > low + 0.05 && worst.at < high - 0.05, "and it is well inside the range");
+});
+
+test("the first question settles the plan by itself over the widest stretch, and a tie goes to the one closest to breaking", () => {
+  let settling = 0, ties = 0;
+  for (const { plan, world, ranges, promise } of [...presets, ...random]) {
+    const rows = rankQuestions(plan, world, ranges, promise, ASK_KEYS), [first] = rows;
+    assert.deepEqual([...rows.map(row => row.key)].sort(), [...ASK_KEYS].sort(), "every open question is ranked once");
+    assert.equal(askingOrder(plan, world, ranges, promise, ASK_KEYS)[0], first!.key);
+    const most = Math.max(...rows.map(row => row.settles)), even = rows.filter(row => row.settles >= most - TIE);
+    assert.ok(even.includes(first!));
+    assert.equal(first!.room, Math.min(...even.map(row => row.room)));
+    if (first!.settles > TIE) settling += 1;
+    if (even.length > 1) ties += 1;
+    for (const row of rows) {
+      assert.ok(row.settles >= 0 && row.settles <= 1 + 1e-9);
+      assert.equal(row.breaks, couldBreak(holdInterval(plan, world, promise, row.key), ranges[row.key]));
+      if (row.breaks) assert.ok(row.room < 1, "a question that could break the plan has less than all its room");
+    }
+  }
+  assert.ok(settling > 20 && ties > 5, `both rules were tested where they make a difference (${settling}, ${ties})`);
+});
+
+test("asking in this order settles plans with fewer questions than any fixed order", () => {
+  // The bench of 1 January 2027 in small. Answers are drawn evenly to compare orders, not to predict any.
+  const settled = (item: Case, ranges: Ranges) => standing(channelFor(item.plan, item.world, ranges, item.promise), item.world.uptake) !== "possible";
+  const sound = random.filter(item => keepsPromise(item.plan, item.world, item.promise) && !settled(item, item.ranges));
+  const asked = (item: Case, truth: Record<AskKey, number>, next: (item: Case, ranges: Ranges, open: readonly AskKey[]) => AskKey): number => {
+    let ranges = item.ranges, there = item, open: readonly AskKey[] = ASK_KEYS, count = 0;
+    while (open.length > 0 && !settled(there, ranges)) {
+      const key = next(there, ranges, open);
+      ranges = { ...ranges, [key]: { low: truth[key], high: truth[key] } };
+      there = { ...there, world: { ...there.world, [key]: truth[key] } };
+      open = open.filter(other => other !== key);
+      count += 1;
+    }
+    return count;
+  };
+  const fixed: readonly (readonly AskKey[])[] = [["eligible", "delivery", "unitCost"], ["eligible", "unitCost", "delivery"], ["delivery", "eligible", "unitCost"], ["delivery", "unitCost", "eligible"], ["unitCost", "eligible", "delivery"], ["unitCost", "delivery", "eligible"]];
+  let ours = 0;
+  const theirs = fixed.map(() => 0);
+  for (const [index, item] of sound.entries()) {
+    const pick = numbers(index + 3000);
+    for (let turn = 0; turn < 10; turn++) {
+      const truth = Object.fromEntries(ASK_KEYS.map(key => [key, pick(item.ranges[key].low, item.ranges[key].high)])) as Record<AskKey, number>;
+      ours += asked(item, truth, (there, ranges, open) => rankQuestions(there.plan, there.world, ranges, there.promise, open, item.ranges.uptake)[0]!.key);
+      fixed.forEach((order, at) => { theirs[at]! += asked(item, truth, (_, __, open) => order.find(key => open.includes(key))!); });
+    }
+  }
+  assert.ok(sound.length > 8, `${sound.length} plans had something to settle`);
+  assert.ok(ours < Math.min(...theirs), `${ours} questions against ${theirs.join(", ")}`);
+});
+
+test("the order does not depend on how the questions are listed", () => {
+  for (const { plan, world, ranges, promise } of [...presets, ...random.slice(0, 20)]) {
+    const first = rankQuestions(plan, world, ranges, promise, ASK_KEYS)[0]!, turned = rankQuestions(plan, world, ranges, promise, [...ASK_KEYS].reverse())[0]!;
+    assert.ok(first.key === turned.key || (first.room === turned.room && Math.abs(first.settles - turned.settles) <= TIE), "unless nothing at all separates them");
+  }
+});
+
+test("what one answer settles by itself is settled for every answer to the others", () => {
+  let holding = 0, breaking = 0, open = 0;
+  for (const [index, { plan, world, ranges, promise }] of [...presets, ...random].entries()) {
+    const pick = numbers(index + 900);
+    for (const key of ASK_KEYS) {
+      const { holds, could } = settledBy(plan, world, ranges, promise, key), { low, high } = ranges[key], others = ASK_KEYS.filter(other => other !== key);
+      for (let turn = 0; turn < 6; turn++) {
+        const value = pick(low, high), span = high - low;
+        // Right at a limit whole people and places decide; the claim is about either side of it.
+        if ([holds?.low, holds?.high, could?.low, could?.high].some(edge => edge !== undefined && Math.abs(edge - value) < 4e-3 * span)) continue;
+        const steps = [0, 0.2, 0.4, 0.6, 0.8, 1], at = (range: Range, share: number) => range.low + (range.high - range.low) * share;
+        const kept = steps.flatMap(a => steps.map(b => keepsPromise(plan, { ...world, [key]: value, [others[0]!]: at(ranges[others[0]!], a), [others[1]!]: at(ranges[others[1]!], b) }, promise)));
+        if (holds && value > holds.low && value < holds.high) { holding += 1; assert.ok(kept.every(Boolean), `${key} ${value} should always hold`); }
+        else if (!could || value < could.low || value > could.high) { breaking += 1; assert.ok(!kept.some(Boolean), `${key} ${value} should always break`); }
+        else { open += 1; assert.ok(!kept.every(Boolean), `${key} ${value} depends on the others`); }
+      }
+    }
+  }
+  assert.ok(holding > 30 && breaking > 30 && open > 100, `each claim was tested (${holding}, ${breaking}, ${open})`);
 });
 
 test("what could break the plan by itself is found by trying it", () => {
@@ -160,6 +259,24 @@ test("the page says what to ask first, in words that match the figure", () => {
   assert.match(stopEffect(inputs, route, 2), /12\.5% to 31\.2% turnout\.$/);
   const short = routeFor(inputs, state, order, { delivery: 0.7 });
   assert.match(stopEffect(inputs, short, order.indexOf("delivery")), /Your best guess, 25%, no longer fits\.$/);
+});
+
+test("the page says why this order, and how steady it is", () => {
+  const inputs = fresh(), state = initialLabState();
+  const rows = standings(inputs, state);
+  assert.deepEqual(rows.map(row => [row.key, row.breaks]), [["eligible", true], ["delivery", true], ["unitCost", false]]);
+  // Even the best first question can leave almost the whole turnout range open, and the page has to say so.
+  const worst = worstAnswer(inputs.plan, inputs.world, inputs.ranges, inputs.promise, "eligible");
+  assert.ok(worst.atMost > 0.24 && worst.atMost < 0.25);
+  assert.equal(orderSummary(inputs, state), "People eligible has the most answers that settle the plan by themselves, whatever the others turn out to be.");
+  assert.equal(limitStands(inputs, "eligible", holdInterval(inputs.plan, inputs.world, inputs.promise, "eligible")), true);
+  assert.equal(limitStands(inputs, "delivery", holdInterval(inputs.plan, inputs.world, inputs.promise, "delivery")), false);
+  const steady = askedFirst(inputs.plan, inputs.world, inputs.ranges, inputs.promise, [], "eligible");
+  assert.ok(steady.tried >= 10 && steady.other.every(key => key !== "eligible"));
+  for (const key of ASK_KEYS) {
+    const text = settledText(inputs, key);
+    assert.doesNotMatch(text ?? "", /\bworks?\b|likely|probab/i);
+  }
 });
 
 test("a turnout shown as a limit really keeps the promise", () => {
