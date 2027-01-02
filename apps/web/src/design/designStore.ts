@@ -3,9 +3,9 @@ import { useSyncExternalStore } from "react";
 /**
  * Design candidates: a comparison tool for local and Preview builds. A production build leaves it out.
  *
- * A design changes how the application looks, which homepage opens it, and whether lists of evidence start
- * open. It never changes data, calculations, routes or exports. Nothing is shown or stored until someone
- * chooses a design, so an ordinary visit is exactly the released site.
+ * A design changes how the application looks, which homepage opens it and which view of Strategy Lab comes
+ * first. It never changes data, calculations or exports. Nothing is shown or stored until someone chooses a
+ * design, so an ordinary visit looks like the released site.
  */
 
 /** Set by Vite, like the Strategy Lab concepts: on in local and Preview builds, off in production. */
@@ -54,6 +54,3 @@ export const designStore = {
 };
 
 export const useDesign = (): DesignId | null => useSyncExternalStore(designStore.subscribe, designStore.get);
-
-/** Every candidate shows its evidence straight away, as the site did until 24 November 2026. */
-export const evidenceStartsOpen = (): boolean => designCandidatesEnabled && chosen !== null && chosen !== "current";

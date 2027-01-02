@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DESIGN_CANDIDATES } from "../src/design/candidates.ts";
-import { DESIGN_IDS, designCandidatesEnabled, evidenceStartsOpen, parseDesign } from "../src/design/designStore.ts";
+import { DESIGN_IDS, designCandidatesEnabled, parseDesign } from "../src/design/designStore.ts";
 import { pageTitleForPath } from "../src/data/workspaceNavigation.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -71,9 +71,8 @@ test("a design is only ever one of the listed ones, and nothing is on by default
   assert.deepEqual(DESIGN_CANDIDATES.map(item => item.id), [...DESIGN_IDS]);
   assert.equal(parseDesign("channel"), "channel");
   for (const value of [null, undefined, "", "Channel", "../x"]) assert.equal(parseDesign(value), null);
-  // Without the build flag there is no comparison, and evidence lists start as released.
+  // Without the build flag there is no comparison.
   assert.equal(designCandidatesEnabled, false);
-  assert.equal(evidenceStartsOpen(), false);
   assert.match(pageTitleForPath("/designs"), /^Design comparison/);
 });
 

@@ -1,9 +1,8 @@
 import { EstimateFigure } from "../components/UncertaintyLens";
 import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { canExportEstimate, type Estimate } from "@diagnostic-odyssey/contracts";
+import { canDisplayDistributionSummary, canExportEstimate, type Estimate } from "@diagnostic-odyssey/contracts";
 import { BurdenMeasureList } from "../components/BurdenMeasureList";
-import { evidenceStartsOpen } from "../design/designStore";
 import { LedgerGroup } from "../components/LedgerGroup";
 import { PresentationMode, type Presentation } from "../components/PresentationMode";
 import { DetailDrawer } from "../components/DetailDrawer";
@@ -11,7 +10,7 @@ import { EvidenceTiming } from "../components/EvidenceTiming";
 import { useArtifact } from "../data/ArtifactContext";
 import { getNationalEvidenceFreshness } from "../data/evidenceFreshness";
 import { formatEstimateInterval, formatEstimateValue } from "../data/formatEstimateValue";
-import { selectHeadlineFindings } from "../data/headlineFindings";
+import { selectHeadlineFindings, selectSeparateTime } from "../data/headlineFindings";
 import { formatDataStateLabel } from "../data/presentationLabels";
 import "./Ledger.css";
 
@@ -35,11 +34,17 @@ function heroFigure(estimate: Estimate): string {
   return formatEstimateValue(estimate);
 }
 
+/** A mean pulled up by a few long answers says little about most people, so the median goes beside it. */
+function typicalResponse(estimate: Estimate): string | null {
+  const summary = canDisplayDistributionSummary(estimate) ? estimate.distribution_summary : undefined;
+  return summary ? `Half reported ${summary.p50} hours or fewer; the middle half, ${summary.p25} to ${summary.p75}.` : null;
+}
+
 export function BurdenPage() {
   const { bundle } = useArtifact();
   const [activeTab, setActiveTab] = useState<DomainTab>("all");
   const [methodOpen, setMethodOpen] = useState(false);
-  const [presentation, setPresentation] = useState<Presentation>(() => (evidenceStartsOpen() ? "overview" : "focus"));
+  const [presentation, setPresentation] = useState<Presentation>("overview");
   const [groups, setGroups] = useState<Record<string, boolean>>({});
   const [focus, setFocus] = useState<{ hash: string; id: string | null } | null>(null);
   const { hash } = useLocation();
@@ -52,6 +57,7 @@ export function BurdenPage() {
   if (!bundle) return null;
 
   const headlines = selectHeadlineFindings(bundle);
+  const separateTime = selectSeparateTime(bundle);
   const visibleDomains = activeTab === "all"
     ? bundle.burden_domains
     : bundle.burden_domains.filter(domain => domain.domain_id === activeTab);
@@ -99,13 +105,20 @@ export function BurdenPage() {
               <article className="atlas-bento-card" key={spec.estimateId}>
                 <strong><EstimateFigure estimate={estimate} point={heroFigure(estimate)} /></strong>
                 <span>{estimate.unit === "hours/person/year"
-                  ? "Survey-weighted annualized mean hours per person managing bills and insurance"
+                  ? "Survey-weighted annualized mean hours per person on health care paperwork and navigation"
                   : spec.label(estimate)}</span>
                 {interval && <small className="measure-interval">{interval}</small>}
+                {estimate.unit === "hours/person/year" && typicalResponse(estimate) && <small>{typicalResponse(estimate)}</small>}
               </article>
             );
           })}
         </div>
+      )}
+
+      {separateTime && (
+        <p className="atlas-guardrail-line burden-separate-time">
+          <strong>Bills and insurance are a separate measure:</strong> a mean of {heroFigure(separateTime)} hours per person a year ({formatEstimateInterval(separateTime)}), from another survey question with its own respondents. It cannot be added to paperwork time. <Link to={`#burden-measure-${separateTime.estimate_id}`}>See it below</Link>
+        </p>
       )}
 
       <p className="atlas-guardrail-line">
@@ -131,6 +144,10 @@ export function BurdenPage() {
         </div>
         <PresentationMode value={presentation} onChange={changePresentation} />
       </div>
+
+      <p className="micro-caption burden-bar-key">
+        Solid bars are 95% confidence intervals. Outlined bars are the middle half of responses. A bar appears only where measures share a scale.
+      </p>
 
       <div className="burden-domain-stack">
         {visibleDomains.map(domain => {

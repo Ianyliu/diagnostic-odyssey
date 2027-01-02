@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { canExportEstimate } from "@diagnostic-odyssey/contracts";
 import { loadReviewedMepsArtifact } from "../src/data/reviewedArtifact.ts";
-import { HEADLINE_FINDINGS, selectHeadlineFindings } from "../src/data/headlineFindings.ts";
+import { BRIEF_HEADLINE_IDS } from "../src/data/briefExecutiveHeadlines.ts";
+import { HEADLINE_FINDINGS, PRIMARY_TIME_ID, SEPARATE_TIME_ID, selectHeadlineFindings, selectSeparateTime } from "../src/data/headlineFindings.ts";
 
 const bundle = loadReviewedMepsArtifact();
 
@@ -30,6 +31,30 @@ test("headline interpretations remain descriptive and screening is not diagnosis
   assert.match(labels, /all causes/);
   assert.match(labels, /medical bills and insurance/);
   assert.match(labels, /K6 threshold/);
+});
+
+test("one administrative-time figure leads everywhere, and the other keeps its own name", () => {
+  assert.equal(BRIEF_HEADLINE_IDS.paperwork, PRIMARY_TIME_ID, "the Brief and Burden lead with the same record");
+  const strata = readFileSync(new URL("../src/components/LandingBurdenStrata.tsx", import.meta.url), "utf8");
+  assert.ok(strata.includes(`const paperwork = byId.get("${PRIMARY_TIME_ID}")`), "and so does the homepage");
+  const ids = HEADLINE_FINDINGS.map(spec => spec.estimateId);
+  assert.ok(ids.includes(PRIMARY_TIME_ID) && !ids.includes(SEPARATE_TIME_ID));
+  const primary = selectHeadlineFindings(bundle).find(({ estimate }) => estimate.estimate_id === PRIMARY_TIME_ID)!;
+  assert.match(primary.spec.label(primary.estimate), /^mean hours .*paperwork and navigation/, "it says it is a mean");
+  // The mean lies above the middle half of responses, so pages must never show it without the median.
+  assert.ok((primary.estimate.value ?? 0) > primary.estimate.distribution_summary!.p75);
+  assert.match(readFileSync(new URL("../src/pages/BurdenPage.tsx", import.meta.url), "utf8"), /typicalResponse\(estimate\)/);
+  const separate = selectSeparateTime(bundle)!;
+  assert.equal(separate.estimate_id, SEPARATE_TIME_ID);
+  assert.notEqual(separate.denominator, primary.estimate.denominator, "the two questions have different respondents");
+});
+
+test("the separate time measure passes the same release gate", () => {
+  const withheld = structuredClone(bundle);
+  for (const domain of withheld.burden_domains) for (const measure of domain.measures) {
+    if (measure.estimate_id === SEPARATE_TIME_ID) (measure as { release_status: string }).release_status = "suppressed";
+  }
+  assert.equal(selectSeparateTime(withheld), null);
 });
 
 test("ordinary estimate count uses reviewed export eligibility rather than a literal", () => {

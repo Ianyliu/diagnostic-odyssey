@@ -12,7 +12,6 @@ import {
 } from "../data/formatEstimateValue";
 import { formatReleaseStatusLabel } from "../data/presentationLabels";
 import { getBurdenScaleDomain } from "../data/metricGeometry";
-import { evidenceStartsOpen } from "../design/designStore";
 import { flagTargetForEstimate } from "../data/mismatchFlags";
 import { isEligibleNationalFinding } from "../data/nationalFindingRequests";
 import { DetailDrawer } from "./DetailDrawer";
@@ -169,6 +168,8 @@ export function BurdenMeasureList({
             : null;
           const focused = focusedId === estimate.estimate_id;
           const showDetail = !onFocus || focused;
+          // On the ledger the bar stays in its row, so intervals can be compared without opening anything.
+          const barInRow = onFocus !== undefined && reviewed && getBurdenScaleDomain(estimate, estimates) !== null;
           const titleId = `burden-measure-${estimate.estimate_id}`;
           const detailId = `${titleId}-details`;
 
@@ -212,9 +213,7 @@ export function BurdenMeasureList({
                       : estimate.value === null ? formatEstimateValue(estimate) : "Not released"}
                 </div>
                 <EstimateIntervalText estimate={estimate} />
-                {!showDetail && evidenceStartsOpen() && getBurdenScaleDomain(estimate, estimates) !== null && (
-                  <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />
-                )}
+                {barInRow && <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />}
                 {!reviewed && (
                   <small className="measure-release-status">
                     {formatReleaseStatusLabel(estimate.release_status)}
@@ -225,7 +224,7 @@ export function BurdenMeasureList({
                 {showDetail && (
                   <>
                     {onFocus && <p>{estimate.allowed_interpretation}</p>}
-                    <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />
+                    {!barInRow && <IntervalBar estimate={estimate} estimates={estimates} lensOn={lensOn} />}
                     {reviewed && estimate.distribution_summary && (
                       <small className="metric-skew-note">
                         {estimate.value !== null && estimate.value >= estimate.distribution_summary.p25 && estimate.value <= estimate.distribution_summary.p75

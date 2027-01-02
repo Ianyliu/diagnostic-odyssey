@@ -31,12 +31,6 @@
 @media (max-width: 560px) { .design-bar { right: 8px; bottom: 8px; left: 8px; justify-content: space-between; } }
 @media print { .design-bar { display: none; } }
 
-/* --- Every candidate -----------------------------------------------------------------------------
-   Evidence is visible without opening anything, as it was until 24 November 2026. */
-html[data-design] .burden-measure-row .measure-value .metric-visual { width: min(260px, 100%); }
-html[data-design] .atlas-local-summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 20px; }
-@media (max-width: 760px) { html[data-design] .atlas-local-summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-
 /* --- Midnight route (restored) ------------------------------------------------------------------ */
 html[data-design="midnight"] {
   --do-radius-card: 18px;
