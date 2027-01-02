@@ -78,7 +78,7 @@ export const VOYAGE_STOPS: readonly { readonly kind: RecordKind | null; readonly
 /** Where the loose records of each kind lie, as a box: left, top, width, height. */
 const LOOSE: Readonly<Record<RecordKind, { readonly wide: readonly [number, number, number, number]; readonly narrow: readonly [number, number, number, number] }>> = {
   national: { wide: [-190, 96, 250, 250], narrow: [6, 2, 140, 22] },
-  local: { wide: [290, 276, 112, 76], narrow: [4, 88, 40, 50] },
+  local: { wide: [306, 276, 98, 76], narrow: [4, 88, 40, 50] },
   assumed: { wide: [560, 282, 104, 66], narrow: [4, 200, 34, 44] },
   missing: { wide: [852, 250, 52, 84], narrow: [6, 304, 38, 40] }
 };
@@ -100,7 +100,8 @@ export function voyage(records: readonly LooseRecord[], narrow: boolean): Compos
     const start = { x: box[0] + next() * box[2], y: box[1] + next() * box[3] };
     const along = VOYAGE_STOPS.slice(first).map((stop, index) => {
       const shift = gathered[first + index]!.get(record.id) ?? 0;
-      return narrow ? { x: stop.narrow.x + shift, y: stop.narrow.y } : { x: stop.wide.x, y: stop.wide.y + shift };
+      // On a phone the loose records lie to the left, so the last to join runs on the left and crosses nothing.
+      return narrow ? { x: stop.narrow.x - shift, y: stop.narrow.y } : { x: stop.wide.x, y: stop.wide.y + shift };
     });
     return { record, points: [start, ...along] };
   });

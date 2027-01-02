@@ -28,8 +28,8 @@ export function figureOf(estimate: Estimate): string {
     : formatEstimateValue(estimate);
 }
 
-/** A share needs to say of whom. */
-export const labelOf = (label: string, estimate: Estimate): string => (estimate.unit === "proportion" ? `of survey respondents in this group ${label}` : label);
+/** A share needs to say of whom, and that it is an estimate. */
+export const labelOf = (label: string, estimate: Estimate): string => (estimate.unit === "proportion" ? `of adults in this group, by survey estimate, ${label}` : label);
 
 export const measureLink = (estimate: Estimate): string => `/burden#burden-measure-${estimate.estimate_id}`;
 

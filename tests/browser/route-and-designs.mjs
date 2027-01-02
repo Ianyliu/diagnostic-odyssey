@@ -258,19 +258,20 @@ await check("Confluence: every line is a record that can be read, by button or b
   const reader = page.locator(".dh-reader"), record = page.locator(".dh-reader-record");
   assert.equal(await page.locator(".dh-strand-lines path").count(), 67);
   assert.match(await reader.locator(".dh-reader-kinds").innerText(), /21 national estimates\s+34 West Virginia indicators\s+8 pilot assumptions\s+4 open questions/);
-  assert.match(await record.innerText(), /24\.5 hours[\s\S]*mean per person a year[\s\S]*95% CI 12\.8–36\.2[\s\S]*Half reported 3 hours or less/);
+  assert.match(await record.innerText(), /24\.5 hours[\s\S]*mean per person a year\. Half reported 3 hours or less\.[\s\S]*95% CI 12\.8–36\.2[\s\S]*1 of 21/);
+  await reader.getByText("A thicker band means more records, not stronger evidence.").waitFor();
   const bottom = await reader.evaluate(element => element.getBoundingClientRect().bottom);
   assert.ok(bottom <= 900, `the picture and the record it opens on are on the first screen (${bottom})`);
   await page.getByRole("button", { name: "Next record" }).click();
-  assert.match(await record.innerText(), /17 of 21/);
+  assert.match(await record.innerText(), /2 of 21/);
   await page.getByRole("button", { name: "8 pilot assumptions" }).click();
   assert.match(await record.innerText(), /12,000[\s\S]*Potentially eligible[\s\S]*Nothing in the evidence sets it[\s\S]*1 of 8/);
   await page.getByRole("button", { name: "4 open questions" }).click();
   assert.match(await record.innerText(), /Unknown[\s\S]*No measure of lost work has been released here/);
-  // The first national record starts at the far left; point at its dot.
-  const dot = await page.locator(".dh-strand-starts circle").first().boundingBox();
+  // Point at the dot where the second national record starts.
+  const dot = await page.locator(".dh-strand-starts circle").nth(1).boundingBox();
   await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
-  await record.getByText("1 of 21").waitFor();
+  await record.getByText("2 of 21").waitFor();
   await record.getByRole("link", { name: "Open the record" }).click();
   await page.locator("#burden-measure-meps24-current-long-covid-population").waitFor();
   assert.deepEqual(page.problems, []);
@@ -281,14 +282,16 @@ await check("Night voyage: each kind joins at its own stage, and Strategy Lab op
   const stops = page.locator(".dh-stops a");
   assert.deepEqual((await stops.allInnerTexts()).map(text => text.replace(/\s+/g, " ").trim()), ["Burden 21 national estimates", "Local context 34 West Virginia indicators", "Strategy Lab 8 pilot assumptions", "Data requests 4 open questions", "Planning Brief One page, each kind marked"]);
   const boxes = await stops.evaluateAll(all => all.map(one => { const { left, right, top, bottom } = one.getBoundingClientRect(); return { left, right, top, bottom }; }));
+  const bottom = await page.locator(".dh-reader").evaluate(element => element.getBoundingClientRect().bottom);
+  assert.ok(bottom <= 900, `the route and the record it opens on are on the first screen (${bottom})`);
   for (const [index, a] of boxes.entries()) for (const b of boxes.slice(index + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, "no two labels overlap");
   await stops.nth(2).click();
   await page.getByRole("heading", { level: 1, name: "The route to a decision" }).waitFor();
   assert.deepEqual(page.problems, []);
 });
 
-await check("Marked page: covering the guesses leaves only what is known, and nothing else moves", async () => {
-  const page = await open("/?design=page");
+for (const design of ["page", "confluence", "voyage"]) await check(`Marked page (${design}): covering the guesses leaves only what is known, and nothing else moves`, async () => {
+  const page = await open(`/?design=${design}`);
   const claims = page.locator(".dh-claim");
   const state = () => claims.evaluateAll(all => all.map(one => ({ height: Math.round(one.getBoundingClientRect().height), shown: window.getComputedStyle(one.querySelector("p > span")).visibility })));
   const before = await state();
@@ -301,7 +304,7 @@ await check("Marked page: covering the guesses leaves only what is known, and no
   const known = await state();
   assert.deepEqual(known.map(item => item.shown), ["visible", "visible", "hidden", "hidden"]);
   assert.deepEqual(known.map(item => item.height), before.map(item => item.height), "a covered claim keeps its place");
-  await page.screenshot({ path: `${output}/page-known.png` });
+  await page.screenshot({ path: `${output}/${design}-known.png` });
   await page.getByRole("button", { name: "Only what is missing" }).click();
   await page.getByRole("status").getByText("Showing only the open questions.").waitFor();
   await covered(3);

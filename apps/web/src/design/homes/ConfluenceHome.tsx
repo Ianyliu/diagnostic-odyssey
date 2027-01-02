@@ -4,7 +4,7 @@ import { reducedMotionRequested, sessionStorageOrNull } from "../../pages/openin
 import { strategyLabHome } from "../designStore";
 import { RECORD_KINDS, KIND_WORDS, type LooseRecord } from "../records";
 import { VOYAGE_STOPS, confluence, voyage, voyageLanes, type Composition } from "../strands";
-import { PlatformStory } from "./PlatformStory";
+import { PARTNERS, PlatformStory } from "./PlatformStory";
 import { EditionLine, RecordReader, StrandsFigure, useNarrow, useRecords } from "./StrandsFigure";
 
 /** The lines draw themselves once per tab and design. Anyone who asked for less motion sees them finished. */
@@ -26,7 +26,8 @@ function useDrawnOnce(design: string): boolean {
 const countOf = (records: readonly LooseRecord[], kind: LooseRecord["kind"]) => records.filter(record => record.kind === kind).length;
 
 /**
- * Hybrid, light. From 24 November: the centred question, its blue italic and the curves that cross. From
+ * Hybrid, light. From 24 November: the centred question, its blue italic and the curves that cross. The
+ * question is not November's: that one promised a cost the evidence cannot give. From
  * Clarity: the first screen already shows real figures. From 29 December: solid, dashed and dotted. New:
  * the curves are made of the records themselves, so the picture answers the headline: how much of the
  * answer is known, how much is assumed and how much is still missing.
@@ -40,8 +41,8 @@ export function ConfluenceHome({ advisorAvailable }: { advisorAvailable: boolean
       <section className="dh-hero" aria-labelledby="overview-title">
         <div className="dh-inner dh-opening">
           <EditionLine />
-          <h1 id="overview-title">What does chronic illness <em>really cost us?</em></h1>
-          <p className="dh-sub">Part of the answer is known, part has to be assumed, and part is still missing. Diagnostic Odyssey keeps the three apart, from scattered evidence to a decision you can defend.</p>
+          <h1 id="overview-title">What do we <em>really know</em> about chronic illness?</h1>
+          <p className="dh-sub">Some of it is known, some is assumed and some is still missing. Diagnostic Odyssey keeps the three apart, for {PARTNERS}.</p>
           <div className="dh-actions">
             <a className="button" href="#dh-story">See how it works</a>
             <Link className="dh-ghost" to="/burden">Open the workspace</Link>
@@ -49,12 +50,14 @@ export function ConfluenceHome({ advisorAvailable }: { advisorAvailable: boolean
         </div>
         <div className="dh-inner dh-weave">
           <StrandsFigure composition={composition} active={active} onChoose={choose}>
+            {/* Gives the crossing its meaning: kinds are read side by side and never added up. */}
+            {!narrow && <text className="dh-weave-note" x="570" y="66">read together, never combined</text>}
             <ConfluenceBrief records={records} narrow={narrow} />
           </StrandsFigure>
         </div>
         <div className="dh-inner"><RecordReader records={records} active={active} onChoose={choose} /></div>
       </section>
-      <PlatformStory advisorAvailable={advisorAvailable} />
+      <PlatformStory advisorAvailable={advisorAvailable} arrival />
     </div>
   );
 }
@@ -102,8 +105,8 @@ export function VoyageHome({ advisorAvailable }: { advisorAvailable: boolean }) 
       <section className="dh-hero ink" aria-labelledby="overview-title">
         <div className="dh-inner dh-opening">
           <EditionLine />
-          <h1 id="overview-title">From scattered evidence to <em>a decision you can defend.</em></h1>
-          <p className="dh-sub">Diagnostic Odyssey gathers what is known, what you assume and what is still missing, and keeps them apart all the way to the page you bring to the table.</p>
+          <h1 id="overview-title">From scattered evidence to <em>a decision you can explain.</em></h1>
+          <p className="dh-sub">Decision intelligence for chronic illness. What is known, assumed and missing stays apart, for {PARTNERS}.</p>
           <div className="dh-actions">
             <a className="button" href="#dh-story">See how it works</a>
             <Link className="dh-ghost" to="/burden">Open the workspace</Link>
@@ -132,7 +135,7 @@ export function VoyageHome({ advisorAvailable }: { advisorAvailable: boolean }) 
         </div>
         <div className="dh-inner"><RecordReader records={records} active={active} onChoose={choose} /></div>
       </section>
-      <PlatformStory advisorAvailable={advisorAvailable} />
+      <PlatformStory advisorAvailable={advisorAvailable} arrival />
     </div>
   );
 }

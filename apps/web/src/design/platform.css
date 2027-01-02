@@ -33,6 +33,9 @@ html:is([data-design="atlas"], [data-design="stage"]) {
 .nov-node.is-context { fill: var(--do-canvas); stroke-width: 2.5; }
 .nov-hatch-bg { fill: var(--do-assumption-bg); }
 .nov-hatch-stroke { stroke: var(--do-journey-accent); }
+/* The dark token for local context leans towards teal, and next to the evidence line it is hard to tell apart. */
+html[data-theme="dark"] .nov-horizon .is-context { stroke: #d5e2fb; }
+html[data-theme="dark"] .nov-legend .is-context i { border-top-color: #d5e2fb; }
 .nov-brief-outline { fill: var(--do-surface); stroke: var(--do-text); }
 .nov-brief-fold { fill: none; stroke: var(--do-border); }
 .nov-rule { stroke-width: 2.6; stroke-linecap: round; }
@@ -61,7 +64,7 @@ html:is([data-design="atlas"], [data-design="stage"]) {
 .dh-opening { display: grid; justify-items: center; gap: 14px; text-align: center; }
 .dh-opening h1 { max-width: 17ch; font-size: clamp(2.55rem, 5.5vw, 4.9rem); font-weight: 400; line-height: 1.02; letter-spacing: -0.034em; }
 .dh-opening h1 em { color: var(--do-accent); font-weight: 400; }
-.dh-opening .dh-sub { max-width: 64ch; line-height: 1.55; text-wrap: balance; }
+.dh-opening .dh-sub { max-width: 72ch; line-height: 1.55; text-wrap: balance; }
 .dh-opening .dh-actions { justify-content: center; }
 .dh-edition { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--do-text-muted); font: inherit; font-size: 0.92rem; cursor: pointer; }
 .dh-edition b { margin-left: 6px; color: var(--do-text); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
@@ -101,7 +104,9 @@ html[data-theme="dark"] .dh-platform { --here: #d5e2fb; }
 .dh-line-key.is-assumed line { stroke-dasharray: 7 6; }
 .dh-line-key.is-missing line { stroke-dasharray: 0.1 7; }
 
-.dh-reader { display: grid; gap: 16px; }
+.dh-reader { display: grid; gap: 8px; }
+.dh-reader-note { color: var(--do-text-muted); font-size: 0.86rem; text-align: center; }
+.dh-weave-note { fill: var(--do-text-muted); font-family: var(--do-font-display); font-size: 16px; font-style: italic; text-anchor: middle; }
 .dh-reader-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 28px; }
 .dh-reader-kinds button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--do-text-muted); font: inherit; font-size: 0.94rem; cursor: pointer; }
 .dh-reader-kinds button strong { color: var(--do-text); font-weight: 650; }
@@ -120,18 +125,18 @@ html[data-theme="dark"] .dh-platform { --here: #d5e2fb; }
 .dh-reader-actions a { display: inline-flex; align-items: center; min-height: 44px; margin-left: 14px; color: var(--do-text); font-weight: 600; text-underline-offset: 4px; }
 
 /* --- Confluence ----------------------------------------------------------------------------------- */
-.dh-confluence .dh-hero { padding-block: clamp(18px, 3.4vh, 36px) 30px; background: radial-gradient(ellipse 72% 54% at 50% 4%, color-mix(in srgb, var(--do-accent) 8%, transparent), transparent 68%), radial-gradient(circle at 86% 74%, color-mix(in srgb, var(--do-journey-accent) 7%, transparent), transparent 44%); }
+.dh-confluence .dh-hero { padding-block: clamp(14px, 2.8vh, 32px) 26px; background: radial-gradient(ellipse 72% 54% at 50% 4%, color-mix(in srgb, var(--do-accent) 8%, transparent), transparent 68%), radial-gradient(circle at 86% 74%, color-mix(in srgb, var(--do-journey-accent) 7%, transparent), transparent 44%); }
 .dh-confluence .dh-opening { gap: 10px; }
-.dh-confluence .dh-opening h1 { max-width: 15ch; }
-.dh-weave { margin-top: 14px; }
-.dh-confluence .dh-reader { margin-top: 10px; }
+.dh-confluence .dh-opening h1 { max-width: 19ch; }
+.dh-weave { margin-top: 8px; }
+.dh-confluence .dh-reader { margin-top: 4px; }
 
 /* --- Night voyage --------------------------------------------------------------------------------- */
-.dh-voyage .dh-hero { --do-canvas: #0d162b; padding-block: clamp(18px, 3.4vh, 36px) 30px; background-color: #0d162b; background-image: radial-gradient(ellipse 60% 50% at 88% 16%, rgb(113 84 216 / 30%) 0%, transparent 62%), radial-gradient(ellipse 54% 52% at 6% 92%, rgb(49 87 213 / 30%) 0%, transparent 62%); }
+.dh-voyage .dh-hero { --do-canvas: #0d162b; padding-block: clamp(12px, 2.4vh, 28px) 26px; background-color: #0d162b; background-image: radial-gradient(ellipse 60% 50% at 88% 16%, rgb(113 84 216 / 30%) 0%, transparent 62%), radial-gradient(ellipse 54% 52% at 6% 92%, rgb(49 87 213 / 30%) 0%, transparent 62%); }
 .dh-voyage .dh-opening { gap: 10px; }
 .dh-voyage .dh-opening h1 { max-width: 20ch; }
 .dh-voyage .dh-opening h1 em { color: #b8c9ff; }
-.dh-route-map { position: relative; margin-top: -36px; }
+.dh-route-map { position: relative; margin-top: -56px; }
 .dh-strand-stops circle { fill: var(--do-canvas); stroke: var(--line); stroke-width: 3; }
 .dh-voyage .dh-strand-lines path.is-local { stroke-width: 0.7; opacity: 0.7; }
 .dh-voyage .dh-strand-lines path.is-national { stroke-width: 0.9; }
@@ -156,25 +161,26 @@ html[data-theme="dark"] .dh-platform { --here: #d5e2fb; }
   .dh-stops b { font-size: 1.12rem; }
   .dh-stops span { display: none; }
 }
-.dh-voyage .dh-reader { padding-top: 14px; border-top: 1px solid var(--do-border); }
+.dh-voyage .dh-reader { padding-top: 4px; border-top: 1px solid var(--do-border); }
 
 /* --- Marked page ---------------------------------------------------------------------------------- */
 .dh-page .dh-hero { padding-block: clamp(18px, 3.4vh, 36px) 0; background: var(--do-surface-elevated); }
 .dh-page .dh-opening { gap: 10px; }
-.dh-page .dh-opening h1 { max-width: none; }
-.dh-page .dh-opening h1 em { display: block; }
+.dh-page .dh-opening h1 { max-width: none; font-size: clamp(2.5rem, 4.35vw, 3.95rem); }
+@media (max-width: 1100px) { .dh-page .dh-opening h1 em { display: block; } }
 html[data-theme="dark"] .dh-page .dh-hero { background: var(--do-canvas); }
 .dh-page .dh-opening h1 em { text-decoration: underline dotted var(--do-gap-border) 4px; text-underline-offset: 0.16em; text-decoration-skip-ink: none; }
-.dh-sheet-wrap { display: grid; justify-items: center; gap: 18px; margin-top: clamp(20px, 3.6vh, 34px); padding-bottom: clamp(48px, 7vw, 84px); }
+.dh-sheet-wrap { display: grid; justify-items: center; gap: 14px; margin-top: 14px; padding-bottom: clamp(48px, 7vw, 84px); }
 .dh-lens { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 26px; }
 .dh-lens button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--do-text-muted); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
 .dh-lens button:hover { color: var(--do-text); }
 .dh-lens button[aria-pressed="true"] { border-bottom-color: var(--do-text); color: var(--do-text); }
 .dh-lens button:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 2px; border-radius: 3px; }
-.dh-sheet { display: grid; gap: clamp(18px, 2.4vw, 28px); width: min(1060px, 100%); padding: clamp(24px, 4.4vw, 60px) clamp(20px, 4.6vw, 64px); border-radius: 3px; background: var(--do-surface); box-shadow: 0 1px 2px color-mix(in srgb, var(--do-shadow-color) 12%, transparent), 0 24px 60px color-mix(in srgb, var(--do-shadow-color) 16%, transparent); }
-.dh-sheet h2 { max-width: 26ch; font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 500; }
+.dh-sheet { display: grid; gap: clamp(16px, 1.8vw, 22px); width: min(1060px, 100%); padding: clamp(22px, 2.9vw, 40px) clamp(20px, 4.6vw, 64px); border-radius: 3px; background: var(--do-surface); box-shadow: 0 1px 2px color-mix(in srgb, var(--do-shadow-color) 12%, transparent), 0 24px 60px color-mix(in srgb, var(--do-shadow-color) 16%, transparent); }
+.dh-sheet h2 { font-size: clamp(1.6rem, 2.5vw, 2.1rem); font-weight: 500; }
+.dh-sheet-tag { margin-bottom: -10px; color: var(--do-text-muted); font-size: 0.9rem; }
 .dh-claim { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 8px 40px; }
-.dh-claim p { font-family: var(--do-font-display); font-size: clamp(1.16rem, 1.75vw, 1.42rem); line-height: 1.62; }
+.dh-claim p { font-family: var(--do-font-display); font-size: clamp(1.16rem, 1.65vw, 1.34rem); line-height: 1.58; }
 .dh-claim small { padding-top: 7px; color: var(--do-text-muted); font-size: 0.84rem; line-height: 1.5; }
 .dh-mark { color: var(--do-text); font-weight: 560; text-decoration: none; background: linear-gradient(var(--line), var(--line)) 0 100% / 100% 3px no-repeat; padding-bottom: 2px; }
 .dh-mark.is-assumed { background: none; border-bottom: 3px dashed var(--line); padding-bottom: 0; }
@@ -182,8 +188,17 @@ html[data-theme="dark"] .dh-page .dh-hero { background: var(--do-canvas); }
 .dh-mark:hover { color: var(--do-accent); }
 .dh-mark:focus-visible { outline: 2px solid var(--do-focus); outline-offset: 2px; }
 .dh-claim.is-covered :is(p > span, small) { visibility: hidden; }
-.dh-claim.is-covered p { background: repeating-linear-gradient(transparent 0 0.42em, color-mix(in srgb, var(--do-text) 13%, var(--do-surface)) 0.42em 1.24em, transparent 1.24em 1.62em); }
+.dh-claim.is-covered p { background: repeating-linear-gradient(transparent 0 0.4em, color-mix(in srgb, var(--do-text) 13%, var(--do-surface)) 0.4em 1.2em, transparent 1.2em 1.58em); }
 .dh-sheet footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding-top: 8px; }
+
+/* The page the lines arrive at, on the two homepages that draw them. */
+.dh-story.has-arrival { padding-top: 0; }
+.dh-arrival { padding-block: clamp(48px, 6vw, 80px) clamp(8px, 2vw, 24px); background: var(--do-surface-elevated); }
+html[data-theme="dark"] .dh-arrival { background: color-mix(in srgb, var(--do-surface) 55%, var(--do-canvas)); }
+.dh-arrival > header { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.dh-arrival > header h2 { font-weight: 400; }
+.dh-arrival > header p { max-width: 62ch; color: var(--do-text-muted); line-height: 1.55; text-wrap: balance; }
+.dh-arrival .dh-sheet-wrap { padding-bottom: clamp(40px, 5vw, 64px); }
 
 /* --- The chapters below --------------------------------------------------------------------------- */
 .dh-story { display: grid; gap: clamp(64px, 9vw, 120px); padding-top: clamp(56px, 8vw, 104px); scroll-margin-top: var(--do-sticky-offset); }

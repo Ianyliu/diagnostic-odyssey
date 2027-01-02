@@ -90,7 +90,7 @@ test("the build leaves the candidates out of production, and tests the flag wher
 });
 
 test("homepages quote figures through the release gate, never as typed numbers", () => {
-  for (const name of ["AtlasHome", "ConfluenceHome", "PageHome", "PlatformStory", "StrandsFigure", "MidnightHome", "ClarityHome", "ChannelHome", "SentenceHome", "shared"]) {
+  for (const name of ["AtlasHome", "ConfluenceHome", "MarkedPage", "PageHome", "PlatformStory", "StrandsFigure", "MidnightHome", "ClarityHome", "ChannelHome", "SentenceHome", "shared"]) {
     const source = read(`../src/design/homes/${name}.tsx`);
     assert.doesNotMatch(source, /\$\s?\d{2,}[,.]\d|\d+(?:\.\d+)?\s?(?:million|billion)\b|>\s*\d[\d,.]*%/, `${name} has a typed figure`);
   }
@@ -119,7 +119,8 @@ test("lines may cross on the way, but kinds stay apart where they arrive", () =>
   for (const narrow of [false, true]) {
     for (const { strands, down } of [confluence(everything, narrow), voyage(everything, narrow)]) {
       const ends = RECORD_KINDS.map(kind => strands.filter(strand => strand.record.kind === kind).map(strand => { const end = strand.points.at(-1)!; return down ? end.x : end.y; }));
-      for (let at = 1; at < ends.length; at++) assert.ok(Math.min(...ends[at]!) - Math.max(...ends[at - 1]!) >= 3, `${RECORD_KINDS[at]} meets ${RECORD_KINDS[at - 1]}`);
+      const sorted = ends.map(all => ({ from: Math.min(...all), to: Math.max(...all) })).sort((a, b) => a.from - b.from);
+      for (let at = 1; at < sorted.length; at++) assert.ok(sorted[at]!.from - sorted[at - 1]!.to >= 3, "two kinds meet where they arrive");
       assert.equal(new Set(strands.map(strand => strandPath(strand.points, down))).size, strands.length, "no two records share a line");
     }
   }
@@ -138,15 +139,26 @@ test("the picture opens on paperwork time, as a mean, with its median and interv
   const record = openingRecord(everything)!;
   assert.equal(record.id, PRIMARY_TIME_ID);
   assert.match(record.text, /mean per person a year/);
-  assert.match(record.note, /95% CI 12\.8–36\.2.*Half reported 3 hours or less/);
+  assert.match(record.note, /^95% CI 12\.8–36\.2/);
+  assert.match(record.text, /Half reported 3 hours or less\.$/, "the median is said with the figure, not under it");
+  assert.equal(everything[0], record, "and reading on from it starts at the beginning");
   for (const item of everything.filter(entry => entry.kind === "national")) assert.match(item.note, /^95% CI /, item.id);
   for (const item of everything.filter(entry => entry.kind === "assumed")) assert.match(item.note, /assumption.*Nothing in the evidence sets it/);
 });
 
 test("a gap is a record we have not reviewed, never a claim that nobody knows", () => {
-  const sources = ["AtlasHome", "ConfluenceHome", "PageHome", "PlatformStory", "StrandsFigure", "shared"].map(name => read(`../src/design/homes/${name}.tsx`)).join("\n") + read("../src/design/records.ts") + read("../src/design/candidates.ts");
+  const sources = ["AtlasHome", "ConfluenceHome", "MarkedPage", "PageHome", "PlatformStory", "StrandsFigure", "shared"].map(name => read(`../src/design/homes/${name}.tsx`)).join("\n") + read("../src/design/records.ts") + read("../src/design/candidates.ts");
   assert.doesNotMatch(sources, /nobody (?:knows|has measured|can)|no one knows|never been measured/i);
   assert.ok(gaps("/pilot").every(gap => /reviewed|released|running a pilot/.test(gap.text)));
+});
+
+test("the new homepages promise no cost, no proof and no strength they cannot show", () => {
+  const ours = ["ConfluenceHome", "MarkedPage", "PageHome", "PlatformStory"].map(name => read(`../src/design/homes/${name}.tsx`)).join("\n");
+  // The November headline stays in the restorations, which keep their own words. The new pages do not repeat it.
+  assert.doesNotMatch(ours, /really cost us|you can defend|can rest on|proves|guarantee/i);
+  assert.match(read("../src/design/homes/StrandsFigure.tsx"), /A thicker band means more records, not stronger evidence\./);
+  assert.match(read("../src/design/homes/MarkedPage.tsx"), /An estimated <Mark/);
+  assert.match(read("../src/design/homes/ChannelHome.tsx"), /that says nothing about whether it helps people/);
 });
 
 test("only a candidate opens Strategy Lab on the route, and the released controls stay beside it", () => {

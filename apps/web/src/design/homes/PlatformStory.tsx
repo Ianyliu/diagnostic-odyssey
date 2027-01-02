@@ -11,6 +11,7 @@ import { SEPARATE_TIME_ID } from "../../data/headlineFindings";
 import { LAB_ROUTE, labConceptsEnabled } from "../../data/labConcepts";
 import type { RecordKind } from "../records";
 import { LiveChannel } from "./ChannelHome";
+import { MarkedPage } from "./MarkedPage";
 import { LineKey } from "./StrandsFigure";
 import { BriefFinale, GapList, figureOf, labelOf, measureLink, useReviewed } from "./shared";
 
@@ -19,11 +20,22 @@ import { BriefFinale, GapList, figureOf, labelOf, measureLink, useReviewed } fro
  * for its kind of information, so the first screen and the page below it speak the same language. The pilot
  * is one chapter of five: the product is the whole path.
  */
-export function PlatformStory({ advisorAvailable }: { advisorAvailable: boolean }) {
+export function PlatformStory({ advisorAvailable, arrival = false }: { advisorAvailable: boolean; arrival?: boolean }) {
   const { scenario } = useArtifact();
   const { measureCount, localCount } = useReviewed();
   return (
-    <div className="dh-story" id="dh-story">
+    <div className={arrival ? "dh-story has-arrival" : "dh-story"} id="dh-story">
+      {/* The picture's lines end at a page. This is the page. */}
+      {arrival && scenario && (
+        <section className="dh-arrival" aria-labelledby="dh-arrival">
+          <header className="dh-inner">
+            <h2 id="dh-arrival">Where the lines arrive</h2>
+            <p>One page, written from those records. Every claim is underlined by how well it is known. Cover the guesses, and see what is left.</p>
+          </header>
+          <MarkedPage scenario={scenario} />
+        </section>
+      )}
+
       <Chapter kind="national" title="What is known" to="/burden" link="See every measure"
         text={`${measureCount} reviewed national estimates describe a year with Long COVID for U.S. adults ages 18–64. Each keeps its interval, its population and a note on what it cannot say.`}>
         <KnownFigures />
@@ -56,7 +68,7 @@ export function PlatformStory({ advisorAvailable }: { advisorAvailable: boolean 
         <Editions />
       </section>
 
-      <BriefFinale title="Walk into the room with a brief you can defend.">What is known, what you assume and what is still missing, on paper and clearly marked.</BriefFinale>
+      <BriefFinale title="Bring a brief that shows its gaps.">What is known, what you assume and what is still missing, on paper and clearly marked.</BriefFinale>
     </div>
   );
 }
@@ -74,6 +86,9 @@ function Chapter({ kind, title, text, to, link, children }: { kind: RecordKind; 
     </section>
   );
 }
+
+/** Who it is made for. The site of October said the first two; research partners are an ambition, for the owner to confirm. */
+export const PARTNERS = "health departments, Medicaid programs and research partners";
 
 /** A round end for one measure's own scale, a little beyond its interval. */
 function ownScale(estimate: Estimate) {
@@ -105,7 +120,7 @@ function KnownFigures() {
         })}
       </ul>
       <p className="dh-fine">
-        AHRQ MEPS, 2024. Each bar has its own scale. Spending covers all causes, so it is not what Long COVID itself costs.
+        AHRQ MEPS, 2024: estimates from a survey, weighted to the U.S. population. Each bar has its own scale. Spending covers all causes, so it is not what Long COVID itself costs.
         {separate && canExportEstimate(separate) && <> Time on medical bills and insurance is a separate measure: {figureOf(separate)} hours on average ({formatEstimateInterval(separate)}).</>}
       </p>
     </>

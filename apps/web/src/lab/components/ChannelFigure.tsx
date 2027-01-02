@@ -38,6 +38,10 @@ export function ChannelFigure({ route, turnout, guess, height: wanted = 380 }: {
   const upper = limits && route.end?.highBreaks ? y.at(limits.high) : null;
   const lower = limits && route.end?.lowBreaks ? y.at(limits.low) : null;
 
+  // A reason is about 165 pixels long. Where it reaches back past the last question, it clears the band there too.
+  const before = route.stops.length > 0 && right - 171 < asked.at(-1)! + ease ? possible.at(-2) ?? null : null;
+  const above = upper === null ? null : Math.min(upper, before ? y.at(before.high) : upper), below = lower === null ? null : Math.max(lower, before ? y.at(before.low) : lower);
+
   const spoken = [
     ...stages.map((stage, index) => `${index === 0 ? "Before asking" : `After ${UNKNOWN_SHORT[route.stops[index - 1]!.key]}`}: ${describe(stage)}`),
     outAt < 0 ? `Your best guess, ${percent(guess)}, ${standing(last, guess) === "sure" ? "fits all the way" : "could fit, but not for certain"}.` : `Your best guess, ${percent(guess)}, stops fitting ${outAt === 0 ? "before anything is asked" : `after ${UNKNOWN_SHORT[route.stops[outAt - 1]!.key]}`}.`
@@ -76,11 +80,11 @@ export function ChannelFigure({ route, turnout, guess, height: wanted = 380 }: {
 
         {upper !== null && limits && <>
           <text className="lab-channel-limit" x={right + 8} y={upper + 4}>{ends!.high}</text>
-          {!narrow && upper - top > 24 && <text className="lab-channel-reason" x={right - 6} y={upper - 9} textAnchor="end">{BREAK_REASONS[route.end!.highBreaks!]}</text>}
+          {!narrow && above! - top > 24 && <text className="lab-channel-reason" x={right - 6} y={above! - 9} textAnchor="end">{BREAK_REASONS[route.end!.highBreaks!]}</text>}
         </>}
         {lower !== null && limits && <>
           <text className="lab-channel-limit" x={right + 8} y={lower + 4}>{ends!.low}</text>
-          {!narrow && bottom - lower > 22 && <text className="lab-channel-reason" x={right - 6} y={lower + 18} textAnchor="end">{BREAK_REASONS[route.end!.lowBreaks!]}</text>}
+          {!narrow && bottom - below! > 18 && <text className="lab-channel-reason" x={right - 6} y={below! + 15} textAnchor="end">{BREAK_REASONS[route.end!.lowBreaks!]}</text>}
         </>}
         {!last.possible && <text className="lab-channel-reason" x={right - 6} y={(top + bottom) / 2} textAnchor="end">{narrow ? "Never holds" : "The plan breaks at every turnout"}</text>}
       </svg>

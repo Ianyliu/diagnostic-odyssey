@@ -74,7 +74,7 @@ export function LiveChannel({ scenario }: { scenario: Scenario }) {
           </li>
         ))}
       </ol>
-      <p className="dh-live-note">Solid: holds whatever you find out. Hatched: could hold, depending on it. These are limits, not confidence intervals. Drag an answer to see them move.</p>
+      <p className="dh-live-note">Solid: holds whatever you find out. Hatched: could hold, depending on it. These are limits, not confidence intervals. A plan holds when it meets its terms; that says nothing about whether it helps people. Drag an answer to see the limits move.</p>
     </figure>
   );
 }

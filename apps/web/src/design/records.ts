@@ -39,13 +39,14 @@ export function recordFigure(estimate: Estimate): string {
 function nationalRecord(estimate: Estimate): LooseRecord {
   const summary = canDisplayDistributionSummary(estimate) ? estimate.distribution_summary : undefined;
   const hours = estimate.unit === "hours/person/year";
+  // Said with the figure and not under it: a mean far above what most people reported misleads on its own.
   const median = summary ? ` Half reported ${hours ? `${oneDecimal(summary.p50)} hours` : formatNativeValue(summary.p50, estimate.unit)} or less.` : "";
   return {
     id: estimate.estimate_id,
     kind: "national",
     figure: recordFigure(estimate),
-    text: hours ? `${estimate.label}, mean per person a year` : estimate.label,
-    note: `${formatEstimateInterval(estimate)}.${median} U.S. adults 18–64 with Long COVID, MEPS 2024.`,
+    text: `${hours ? `${estimate.label}, mean per person a year` : estimate.label}${median && `.${median}`}`,
+    note: `${formatEstimateInterval(estimate)}. Survey estimate for U.S. adults 18–64 with Long COVID, MEPS 2024.`,
     to: `/burden#burden-measure-${estimate.estimate_id}`
   };
 }
@@ -88,8 +89,10 @@ export function looseRecords(input: {
   readonly routeTo: string;
 }): LooseRecord[] {
   const { bundle, localContext, scenario, routeTo } = input;
+  const national = bundle?.burden_domains.flatMap(domain => domain.measures).filter(canExportEstimate).filter(item => typeof item.value === "number").map(nationalRecord) ?? [];
   return [
-    ...(bundle?.burden_domains.flatMap(domain => domain.measures).filter(canExportEstimate).filter(item => typeof item.value === "number").map(nationalRecord) ?? []),
+    // The one the picture opens on comes first, so that reading on from it starts at the beginning.
+    ...national.filter(record => record.id === PRIMARY_TIME_ID), ...national.filter(record => record.id !== PRIMARY_TIME_ID),
     ...(localContext?.indicators.filter(item => typeof item.value === "number").map(localRecord) ?? []),
     ...(scenario ? pilotInputFields.map((field): LooseRecord => ({
       id: field.key, kind: "assumed", figure: assumedFigure(field.key, scenario[field.key]), text: field.label,

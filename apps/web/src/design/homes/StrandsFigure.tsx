@@ -78,6 +78,7 @@ export function RecordReader({ records, active, onChoose }: { records: readonly 
           );
         })}
       </div>
+      <p className="dh-reader-note">One line for each record. A thicker band means more records, not stronger evidence.</p>
       <div className={`dh-reader-record is-${active.kind}`}>
         <p aria-live="polite"><span className="dh-reader-figure">{active.figure}</span><span><b>{active.text}</b><small>{active.note}</small></span></p>
         <div className="dh-reader-actions">
