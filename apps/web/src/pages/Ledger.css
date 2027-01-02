@@ -106,6 +106,11 @@
   background: color-mix(in srgb, var(--do-selection-bg) 35%, var(--do-surface));
 }
 
+/* The bar sits under its figure, flush with the numbers it explains. */
+.burden-measure-row .measure-value .metric-visual { width: min(260px, 100%); }
+.burden-bar-key { margin: 0; }
+.atlas-guardrail-line a { color: var(--do-text); font-weight: 600; text-underline-offset: 3px; }
+
 .atlas-split-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
@@ -694,6 +699,7 @@
   border-inline-start: 2px solid var(--do-border);
   background: transparent;
   box-shadow: none;
+  align-content: start;
 }
 
 .atlas-metric-row.is-compact,

@@ -50,21 +50,56 @@ await check("reviewed OpenGraph preview is a served, valid 1200x630 PNG", async 
 await check("Burden charts expose numeric confidence bounds and distinguish descriptive IQR",async()=>{
  const page=await pageAt("/burden",390);
  const tracks=page.locator('.burden-domain-stack .metric-visual-svg[role="img"]');
- assert.equal(await tracks.count(),0,"Focus starts without charts competing for attention");
+ // Since 1 January 2027 every interval is on the page on arrival. Focus still clears them all.
+ const row=name=>page.locator(".burden-measure-row").filter({has:page.getByRole("heading",{name})});
+ assert.equal(await page.locator(".burden-measure-row:visible").count(),21,"every measure is on the page on arrival");
+ const labels=await tracks.evaluateAll(all=>all.map(one=>one.getAttribute("aria-label")));
+ assert.equal(labels.length,16,"one bar for each measure that shares a scale with another");
+ assert.ok(labels.every(label=>/(?:95% CI|IQR \(25th–75th percentile\)) [^;]+ to /.test(label)),"every bar says which interval it draws, in numbers");
+ assert.equal(labels.filter(label=>/IQR/.test(label)).length,1,"only the skewed spending mean draws the spread of responses");
+ for(const time of [/own medical visits/,/managing medical bills/,/paperwork \/ navigation/]) {
+  assert.equal(await row(time).locator(".metric-visual-svg").count(),0,"time questions have different respondents, so they share no scale");
+  assert.match(await row(time).locator(".measure-interval").innerText(),/95% CI/);
+ }
+ await page.getByRole("button",{name:"Focus",exact:true}).click();
+ assert.equal(await page.locator(".burden-measure-row:visible").count(),0,"Focus leaves the headings alone");
  await page.getByRole("button",{name:"Overview",exact:true}).click();
  await page.getByRole("button",{name:/Show details for Serious nonspecific psychological distress/}).click();
- const confidenceLabel=await tracks.getAttribute("aria-label");
+ const distress=row(/Serious nonspecific psychological distress/);
+ const confidenceLabel=await distress.locator(".metric-visual-svg").getAttribute("aria-label");
  assert.match(confidenceLabel,/(?:95% CI|95% confidence interval).*to/i,"numeric sampling CI is accessible");
- const normal=page.locator('.burden-domain-stack .metric-svg-interval');
+ const normal=distress.locator('.metric-svg-interval');
  assert.ok(await normal.isVisible());
  const xAttr = Number(await normal.getAttribute("x"));
  const wAttr = Number(await normal.getAttribute("width"));
  assert.ok(Number.isFinite(xAttr) && Number.isFinite(wAttr) && wAttr > 0);
  await page.getByRole("button",{name:/Show details for Mean annual all-cause medical spending/}).click();
- const distributionLabel=await tracks.getAttribute("aria-label");
+ const distributionLabel=await row(/Mean annual all-cause medical spending/).locator(".metric-visual-svg").getAttribute("aria-label");
  assert.match(distributionLabel,/IQR.*25th–75th percentile.*to/i,"IQR is distinguished from sampling CI");
  await overflow(page);
  return {confidenceLabel,distributionLabel,firstInterval:{x:xAttr,width:wAttr}};
+});
+for (const width of [390, 1440]) await check(`paperwork time leads and bills and insurance stay a separate measure ${width}`, async () => {
+  const page = await pageAt("/burden", width);
+  const card = page.locator(".atlas-bento-card").filter({hasText: "paperwork and navigation"});
+  assert.equal(await card.locator("strong").innerText(), "24.5");
+  assert.match(await card.innerText(), /annualized mean hours per person[\s\S]*95% CI 12\.8–36\.2[\s\S]*Half reported 3 hours or fewer; the middle half, 0 to 12\./);
+  assert.doesNotMatch(await page.locator(".atlas-hero-bento").innerText(), /27\.5/, "the other measure is not a headline");
+  const separate = page.locator(".burden-separate-time");
+  assert.match(await separate.innerText(), /separate measure: a mean of 27\.5 hours per person a year \(95% CI 13\.5–41\.5 hours\/person\/year\)[\s\S]*cannot be added/);
+  await separate.getByRole("link").click();
+  await page.locator("#burden-measure-meps24-medical-bills-insurance-time-mean").waitFor();
+  assert.match(page.url(), /#burden-measure-meps24-medical-bills-insurance-time-mean$/);
+  await overflow(page);
+});
+for (const width of [390, 1440]) await check(`local context leads with six figures, each with its own universe ${width}`, async () => {
+  const page = await pageAt("/local-context", width);
+  const tiles = page.locator(".atlas-local-summary-tile");
+  assert.deepEqual(await tiles.locator("strong").allInnerTexts(), ["123", "119", "6.0%", "8.0%", "86.1%", "16.7%"]);
+  const census = (await tiles.allInnerTexts()).slice(2);
+  for (const text of census) assert.match(text, /±0\.\d percentage points · 90% confidence level\. .+, statewide, 2020-2024 ACS 5-year estimates/);
+  assert.ok(new Set(census.map(text => text.split("confidence level. ")[1])).size > 1, "the universes differ and each is named");
+  await overflow(page);
 });
 for (const width of [320, 360, 390, 768, 1024, 1440]) for (const theme of ["light", "dark"]) {
   await check(`default guided layouts ${width} ${theme}`, async () => {
