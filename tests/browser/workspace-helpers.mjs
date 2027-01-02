@@ -1,7 +1,7 @@
 import { URL } from "node:url";
 
 /** Existing analytical suites use the expanded workspace. The guided-workspace
- * suite separately checks default collapsed state, discoverability and opening. */
+ * suite separately checks each page's default state, discoverability and opening. */
 export async function prepareWorkspace(page) {
   const local = page.locator(".local-ledger-page");
   const overview = local.getByRole("button", {name: "Overview", exact: true, pressed: false});

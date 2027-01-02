@@ -92,7 +92,8 @@ for(const [theme,width] of [["light",390],["dark",1440]]){
    await page.goto(base+path,{waitUntil:"networkidle"});
    await page.locator("main h1").waitFor();
    if(path==="/burden"){
-     await page.locator("#burden-economic-healthcare .ledger-group-title button").click();
+     const group=page.locator("#burden-economic-healthcare .ledger-group-title button");
+     if(await group.getAttribute("aria-expanded")!=="true") await group.click();
      await page.getByRole("button", {name:/Show details for .*mean annual.*spending/i}).first().click();
      const mark=page.locator(".metric-visual-svg .metric-svg-interval, .metric-visual-svg .metric-svg-point").first();
      assert.ok(await mark.isVisible(),"SVG metric visuals render without inline CSS");
