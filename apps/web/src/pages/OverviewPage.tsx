@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { canExportEstimate } from "@diagnostic-odyssey/contracts";
 import { useArtifact } from "../data/ArtifactContext";
@@ -24,7 +24,8 @@ import "./OverviewPage.css";
  *   V.   How It Works (Two Lenses kept apart + live deterministic Strategy Sandbox + Governed AI Demo + platform editions)
  *   VI.  The Result (inset rounded navy Planning Brief finale with scroll-unfurling paper fan)
  */
-export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
+/** `firstScreen` replaces Chapter I only. Design candidates use it to restore an earlier opening over today's page. */
+export function OverviewPage({ advisorAvailable = false, firstScreen }: { advisorAvailable?: boolean; firstScreen?: ReactNode }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const opening = useOpeningMotion();
   useScrollReveal(pageRef);
@@ -45,7 +46,7 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
         <div className="atlas-scroll-progress" aria-hidden="true" />
 
         {/* Chapter I — Light Porcelain Hook (No enclosing blue hero wall) */}
-        <section className="atlas-hero-band" aria-labelledby="overview-title">
+        {firstScreen ?? <section className="atlas-hero-band" aria-labelledby="overview-title">
           <div className="atlas-hero-atmosphere" aria-hidden="true" />
           <div className="atlas-band-inner atlas-first-screen">
             <div className="atlas-hero-header">
@@ -78,7 +79,7 @@ export function OverviewPage({ advisorAvailable = false }: { advisorAvailable?: 
               <span>National burden, local access, and pilot assumptions never blended</span>
             </p>
           </div>
-        </section>
+        </section>}
 
         {/* Chapters II & III — Three Memorable Figures + Signature Sticky Evidence Strata */}
         <LandingBurdenStrata bundle={bundle} />

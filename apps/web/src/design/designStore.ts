@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { LAB_ROUTE, labConceptsEnabled } from "../data/labConcepts.ts";
 
 /**
  * Design candidates: a comparison tool for local and Preview builds. A production build leaves it out.
@@ -12,7 +13,7 @@ import { useSyncExternalStore } from "react";
 declare const __DO_DESIGN_CANDIDATES__: boolean;
 export const designCandidatesEnabled = typeof __DO_DESIGN_CANDIDATES__ === "boolean" && __DO_DESIGN_CANDIDATES__;
 
-export const DESIGN_IDS = ["current", "midnight", "clarity", "channel", "sentence", "night"] as const;
+export const DESIGN_IDS = ["current", "atlas", "stage", "confluence", "voyage", "page", "midnight", "clarity", "channel", "sentence", "night"] as const;
 export type DesignId = (typeof DESIGN_IDS)[number];
 
 export const DESIGN_KEY = "diagnostic-odyssey.design";
@@ -54,3 +55,9 @@ export const designStore = {
 };
 
 export const useDesign = (): DesignId | null => useSyncExternalStore(designStore.subscribe, designStore.get);
+
+/**
+ * Where Strategy Lab opens. In a candidate it opens on the route to a decision, which the owner supports
+ * provisionally; the released controls are its second view. Everywhere else it opens as released.
+ */
+export const strategyLabHome = (design: DesignId | null): string => (design !== null && design !== "current" && labConceptsEnabled ? LAB_ROUTE.to : "/pilot");

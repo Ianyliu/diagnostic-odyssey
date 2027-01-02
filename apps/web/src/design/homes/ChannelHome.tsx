@@ -46,7 +46,8 @@ export function ChannelHome() {
   );
 }
 
-function LiveChannel({ scenario }: { scenario: Scenario }) {
+/** Strategy Lab's own figure, live. Also the third chapter of the platform homepages. */
+export function LiveChannel({ scenario }: { scenario: Scenario }) {
   const lab = useLab(scenario);
   const [tried, setTried] = useState<Partial<Record<AskKey, number>>>({});
   const order = useMemo(() => routeOrder(lab, lab.state), [lab]);

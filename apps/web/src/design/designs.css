@@ -29,6 +29,16 @@
 .designs-pages li { display: grid; align-content: start; gap: 8px; font-size: 0.92rem; }
 .designs-pages .is-candidate img { border: 2px solid var(--do-text); }
 
+.designs-candidates.is-earlier { grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 44px 36px; }
+.designs-candidates.is-earlier li { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.designs-candidates.is-earlier h3 { font-size: 1.35rem; }
+.designs-restored { display: grid; gap: 40px; margin: 0; padding: 0; list-style: none; }
+.designs-restored li { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.designs-restored li > p { grid-column: 1 / -1; }
+.designs-restored figure { display: grid; gap: 8px; margin: 0; }
+.designs-restored figcaption { color: var(--do-text-muted); font-size: 0.92rem; }
+
 @media (max-width: 860px) {
+  .designs-restored li { grid-template-columns: minmax(0, 1fr); }
   .designs-candidates li { grid-template-columns: minmax(0, 1fr); }
 }

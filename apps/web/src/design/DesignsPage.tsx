@@ -6,8 +6,11 @@ import { designStore, useDesign, type DesignId } from "./designStore";
 import { ARCHIVE_URL, COMPARED_PAGES, COMPARED_VERSIONS, DESIGN_MILESTONES, type DesignMilestone } from "./history";
 import "./designs.css";
 
-/** Screenshots live with the report, so the page and the report can never show different pictures. */
-const IMAGES = import.meta.glob<string>("../../../../docs/design-experiments/design-history-20261231/*.webp", { eager: true, query: "?url", import: "default" });
+/** Screenshots live with the reports, so a page and its report can never show different pictures. Newer ones win. */
+const IMAGES = {
+  ...import.meta.glob<string>("../../../../docs/design-experiments/product-phase-3-20270101/*.webp", { eager: true, query: "?url", import: "default" }),
+  ...import.meta.glob<string>("../../../../docs/design-experiments/design-history-20261231/*.webp", { eager: true, query: "?url", import: "default" })
+};
 const image = (name: string) => Object.entries(IMAGES).find(([path]) => path.endsWith(`/${name}.webp`))?.[1];
 
 function Shot({ name, alt, width, height }: { name: string; alt: string; width: number; height: number }) {
@@ -19,6 +22,36 @@ const firstOf = (id: DesignId) => (id === "current" ? "h20-first" : `${id}-first
 const phoneOf = (id: DesignId) => (id === "current" ? "h20-phone" : `${id}-phone`);
 const sourceLink = (sha: string) => `https://github.com/Ianyliu/diagnostic-odyssey/commit/${sha}`;
 
+/** What each restoration was copied from, and what is different on purpose. */
+const RESTORED: readonly { readonly id: DesignId; readonly original: string; readonly name: string; readonly note: string }[] = [
+  { id: "atlas", original: "h17-first", name: "Strategic Atlas, 24 November", note: "Same words, curves and proportions. The assumption is dashed again: it was written that way, and a mistake in the drawing made it solid. The header and the sections below are today’s." },
+  { id: "stage", original: "h19-first", name: "Stage bar, 11 December", note: "The same restoration, with the product named above the question and the edition below it." }
+];
+
+function Candidates({ round, active, open }: { round: 0 | 2 | 3; active: DesignId | null; open: (id: DesignId, to?: string) => void }) {
+  return (
+    <ol className={round === 3 ? "designs-candidates" : "designs-candidates is-earlier"}>
+      {DESIGN_CANDIDATES.filter(item => item.round === round).map(item => (
+        <li key={item.id} className={active === item.id ? "is-active" : undefined}>
+          <div className="designs-shots">
+            <Shot name={firstOf(item.id)} alt={`First screen of ${item.name}`} width={1200} height={750} />
+            <Shot name={phoneOf(item.id)} alt={`${item.name} on a phone`} width={300} height={649} />
+          </div>
+          <div>
+            <h3>{item.name}</h3>
+            <p className="designs-meta">{item.kind}. {item.from}.</p>
+            <p>{item.idea}</p>
+            <div className="designs-actions">
+              <button type="button" className="button" onClick={() => open(item.id)}>{active === item.id ? "Open the homepage" : `Use ${item.name}`}</button>
+              <button type="button" className="text-button" onClick={() => open(item.id, "/burden")}>See its Burden page</button>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function DesignsPage() {
   const active = useDesign();
   const navigate = useNavigate();
@@ -29,31 +62,33 @@ export default function DesignsPage() {
     <section className="page page-stack designs-page">
       <header className="page-heading">
         <h1>Design comparison</h1>
-        <p>Six designs of the same application, and every design that came before. Choosing one changes how all pages look. The data, the calculations and the exports stay the same.</p>
+        <p>Eleven designs of the same application, and every design that came before. Choosing one changes how all pages look. The data, the calculations and the exports stay the same.</p>
       </header>
 
       <section aria-labelledby="designs-choose">
-        <h2 id="designs-choose">Choose a design and use it</h2>
-        <ol className="designs-candidates">
-          {DESIGN_CANDIDATES.map(item => (
-            <li key={item.id} className={active === item.id ? "is-active" : undefined}>
-              <div className="designs-shots">
-                <Shot name={firstOf(item.id)} alt={`First screen of ${item.name}`} width={1200} height={750} />
-                <Shot name={phoneOf(item.id)} alt={`${item.name} on a phone`} width={300} height={649} />
-              </div>
-              <div>
-                <h3>{item.name}</h3>
-                <p className="designs-meta">{item.kind}. {item.from}.</p>
-                <p>{item.idea}</p>
-                <div className="designs-actions">
-                  <button type="button" className="button" onClick={() => open(item.id)}>{active === item.id ? "Open the homepage" : `Use ${item.name}`}</button>
-                  <button type="button" className="text-button" onClick={() => open(item.id, "/burden")}>See its Burden page</button>
-                </div>
-              </div>
+        <h2 id="designs-choose">New in this round</h2>
+        <p>Two first screens restored from the live site, two hybrids that take them further, and one with no predecessor. Each works in light and dark.</p>
+        <Candidates round={3} active={active} open={open} />
+      </section>
+
+      <section aria-labelledby="designs-restored">
+        <h2 id="designs-restored">The restorations beside the originals</h2>
+        <ul className="designs-restored">
+          {RESTORED.map(({ id, original, name, note }) => (
+            <li key={id}>
+              <figure><Shot name={original} alt={`The original ${name}`} width={960} height={600} /><figcaption>{name}, rebuilt from its own commit</figcaption></figure>
+              <figure><Shot name={`${id}-first`} alt={`The restored ${name}`} width={960} height={600} /><figcaption>Restored over today’s application</figcaption></figure>
+              <p>{note}</p>
             </li>
           ))}
-        </ol>
-        {labConceptsEnabled && <p>The new <Link to={LAB_ROUTE.to}>Route to a decision</Link> works in all of them.</p>}
+        </ul>
+      </section>
+
+      <section aria-labelledby="designs-earlier">
+        <h2 id="designs-earlier">From the round before, and the live site</h2>
+        <Candidates round={2} active={active} open={open} />
+        <Candidates round={0} active={active} open={open} />
+        {labConceptsEnabled && <p>In every design but the live one, Strategy Lab opens on the <Link to={LAB_ROUTE.to}>Route to a decision</Link>, with the scenario controls as its second view.</p>}
       </section>
 
       <section aria-labelledby="designs-first">
@@ -75,7 +110,7 @@ export default function DesignsPage() {
             const item = DESIGN_MILESTONES.find(entry => entry.id === id)!;
             return <li key={id}><Shot name={`${id}-${page}`} alt={`${compared.label}, ${item.name}`} width={560} height={467} /><span>{item.name}, {day(item.date)}</span></li>;
           })}
-          {DESIGN_CANDIDATES.slice(1).map(item => (
+          {DESIGN_CANDIDATES.filter(item => image(`${item.id}-${page}`)).map(item => (
             <li key={item.id} className="is-candidate"><Shot name={`${item.id}-${page}`} alt={`${compared.label}, ${item.name}`} width={560} height={467} /><span>{item.name}, today’s data</span></li>
           ))}
         </ul>

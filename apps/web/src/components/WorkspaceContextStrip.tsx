@@ -6,8 +6,9 @@ import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
 import { isNationalFindingRequestCurrent } from "../data/nationalFindingRequests";
 import { describeScenario } from "../data/scenarioPresentation";
 import { useScenarioLibrary } from "../data/ScenarioLibraryContext";
-import { activeStageView, stageViewsForPath } from "../data/workspaceNavigation";
+import { activeStageView, routeFirstViews, stageViewsForPath } from "../data/workspaceNavigation";
 import { useEditionDrawer } from "./EditionDrawerContext";
+import { strategyLabHome, useDesign } from "../design/designStore";
 import { UncertaintyLensToggle } from "./UncertaintyLens";
 import "./WorkspaceContextStrip.css";
 
@@ -30,10 +31,12 @@ export function WorkspaceContextStrip({ advisorAvailable = false }: { advisorAva
   const { pathname } = useLocation();
   const { openEdition } = useEditionDrawer();
   const library = useScenarioLibrary();
+  const routeFirst = strategyLabHome(useDesign()) !== "/pilot";
 
   if (!bundle) return null;
 
-  const views = stageViewsForPath(pathname, { advisorAvailable });
+  const released = stageViewsForPath(pathname, { advisorAvailable });
+  const views = routeFirst ? routeFirstViews(pathname, released) : released;
   const activeView = views ? activeStageView(pathname, views) : null;
   // The lens re-ranks reviewed estimates, so it is offered where those are listed and nowhere else.
   const showLens = pathname.startsWith("/burden");

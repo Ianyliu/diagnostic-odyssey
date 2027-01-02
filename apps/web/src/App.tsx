@@ -49,7 +49,7 @@ export function App() {
   const advisorAvailable = FutureAIExperiencePage !== null && showFutureConcept;
   const design = useDesign();
   const home = DesignHome && design !== null && design !== "current"
-    ? <Suspense fallback={null}><DesignHome design={design} /></Suspense>
+    ? <Suspense fallback={null}><DesignHome design={design} advisorAvailable={advisorAvailable} /></Suspense>
     : <OverviewPage advisorAvailable={advisorAvailable} />;
   return (
     <ErrorBoundary>

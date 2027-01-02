@@ -12,6 +12,7 @@ import { isDataRequestCurrentForScenario } from "../data/dataRequestTemplates";
 import { isNationalFindingRequestCurrent } from "../data/nationalFindingRequests";
 import { WorkspaceContextStrip } from "./WorkspaceContextStrip";
 import { CommandPalette } from "./CommandPalette";
+import { strategyLabHome, useDesign } from "../design/designStore";
 
 /** Replaced with a validated Git checkout identity by Vite at build time. */
 declare const __DO_BUILD_PROVENANCE__: BuildProvenance;
@@ -21,6 +22,7 @@ const savedScroll = new Map<string, number>();
 export function AppShell({ advisorAvailable = false }: { advisorAvailable?: boolean }) {
   const location = useLocation();
   const navigationType = useNavigationType();
+  const labHome = strategyLabHome(useDesign());
   const { bundle, scenario, analystDataRequests } = useArtifact();
   const [menuOpen, setMenuOpen] = useState(false);
   const [editionOpen, setEditionOpen] = useState(false);
@@ -158,7 +160,7 @@ export function AppShell({ advisorAvailable = false }: { advisorAvailable?: bool
             {workspaceStages.map(({ to, label }, index) => (
               <NavLink
                 key={to}
-                to={to}
+                to={to === "/pilot" ? labHome : to}
                 className={activeStage === to ? "active" : ""}
                 onClick={() => setMenuOpen(false)}
               >

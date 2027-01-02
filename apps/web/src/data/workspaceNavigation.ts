@@ -86,6 +86,12 @@ const LAB_ROUTE_VIEWS: StageViews = {
   ]
 };
 
+/** While the route is Strategy Lab's opening view, both pages list the same two, in that order. */
+const ROUTE_FIRST: StageViews["views"] = [
+  {to: LAB_ROUTE.to, label: LAB_ROUTE.label, kind: "place"},
+  {to: "/pilot", label: "Scenario controls", kind: "place"}
+];
+
 const BRIEF_VIEWS: StageViews = {
   label: "Planning Brief views",
   views: [
@@ -110,6 +116,12 @@ export function stageViewsForPath(path: string, options: {advisorAvailable?: boo
   if (stage === "/local-context") return LOCAL_VIEWS;
   if (stage === "/pilot") return STRATEGY_LAB_VIEWS;
   return null;
+}
+
+/** The same bar while a candidate opens Strategy Lab on the route. The released sections all stay. */
+export function routeFirstViews(path: string, released: StageViews | null): StageViews | null {
+  if (path === LAB_ROUTE.to) return {label: "Strategy Lab views", views: ROUTE_FIRST};
+  return path === "/pilot" ? {label: "Strategy Lab views", views: [...ROUTE_FIRST, ...STRATEGY_LAB_VIEWS.views]} : released;
 }
 
 /** The one place that is current for a path. The reserved Work and function ledger has none. */

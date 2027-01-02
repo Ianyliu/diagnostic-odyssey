@@ -90,8 +90,8 @@ html[data-design="clarity"] .burden-domain-stack { gap: 16px; }
   html[data-design="clarity"] .primary-nav a.active::after { display: none; }
 }
 
-/* --- Channel and Midnight sentence (hybrids) --------------------------------------------------------------------------- */
-html:is([data-design="channel"], [data-design="night"]) .site-header {
+/* --- Channel, Midnight sentence and Night voyage (hybrids): a dark header ------------------------- */
+html:is([data-design="channel"], [data-design="night"], [data-design="voyage"]) .site-header {
   --do-canvas: #101b32;
   --do-surface: #17233f;
   --do-surface-elevated: #1d2b4b;
@@ -108,7 +108,7 @@ html:is([data-design="channel"], [data-design="night"]) .site-header {
   background: #101b32;
   backdrop-filter: none;
 }
-html:is([data-design="channel"], [data-design="night"]) .brand-mark { box-shadow: 0 0 0 1px #2b3a5e; }
+html:is([data-design="channel"], [data-design="night"], [data-design="voyage"]) .brand-mark { box-shadow: 0 0 0 1px #2b3a5e; }
 html:is([data-design="channel"], [data-design="night"]) h1 { letter-spacing: -0.028em; }
 html:is([data-design="channel"], [data-design="night"]) .ledger-group { border-top: 2px solid var(--do-text); }
 
@@ -159,3 +159,25 @@ html[data-design="sentence"] .ledger-group-content { padding-inline: 0; }
 html[data-design="sentence"] .atlas-tab.is-active { border-color: var(--do-text); background: var(--do-text); color: var(--do-canvas); }
 html[data-design="sentence"] .distribution-summary { font-family: var(--do-font-body); font-size: 1rem; }
 html[data-design="sentence"] .atlas-measure-figure { font-family: var(--do-font-display); font-size: 1.6rem; font-weight: 500; }
+
+/* --- Confluence, Night voyage and Marked page ------------------------------------------------------
+   One identity on every page: the line that stands for a kind of information marks the stage that holds
+   it, in the navigation and over the page title. Solid is known, dashed assumed, dotted missing. */
+html:is([data-design="confluence"], [data-design="voyage"], [data-design="page"]) {
+  & :is(.site-header, main) { --stage-line: linear-gradient(var(--do-text), var(--do-text)); }
+  & .button, & .button.secondary { border-radius: 999px; }
+  & .page-heading h1 { font-weight: 400; letter-spacing: -0.03em; }
+  & .page-heading::before { content: ""; width: 68px; height: 4px; margin-bottom: 4px; background: var(--stage-line); }
+  & .primary-nav a.active::after { height: 4px; border-radius: 0; background: var(--stage-line); }
+  &:has(.primary-nav a:nth-of-type(1).active) :is(.site-header, main) { --stage-line: linear-gradient(var(--do-reviewed-text), var(--do-reviewed-text)); }
+  &:has(.primary-nav a:nth-of-type(2).active) :is(.site-header, main) { --stage-line: linear-gradient(var(--do-selection-text), var(--do-selection-text)); }
+  &:has(.primary-nav a:nth-of-type(3).active) :is(.site-header, main) { --stage-line: repeating-linear-gradient(90deg, var(--do-journey-accent) 0 11px, transparent 11px 18px); }
+  &:has(.primary-nav a:nth-of-type(5).active) :is(.site-header, main) { --stage-line: radial-gradient(circle at 2px 2px, var(--do-gap-border) 2px, transparent 2.4px) 0 0 / 9px 4px repeat-x; }
+  & :is(.atlas-bento-card, .atlas-local-summary-tile) { border-inline-start-width: 0; padding-inline-start: 0; }
+}
+html[data-design="page"] {
+  --do-radius-card: 4px;
+  --do-radius-panel: 4px;
+  --do-radius-control: 6px;
+}
+html[data-design="page"] .ledger-group { border: 0; padding: 4px 20px 12px; background: var(--do-surface); box-shadow: 0 1px 2px color-mix(in srgb, var(--do-shadow-color) 10%, transparent); }

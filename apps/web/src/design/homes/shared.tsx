@@ -4,6 +4,7 @@ import { useArtifact } from "../../data/ArtifactContext";
 import { LAB_ROUTE, labConceptsEnabled } from "../../data/labConcepts";
 import { formatEstimateInterval, formatEstimateValue } from "../../data/formatEstimateValue";
 import { selectHeadlineFindings } from "../../data/headlineFindings";
+import { gaps } from "../records";
 
 /** Every homepage quotes the same reviewed records, through the same release gate, with their intervals. */
 export function useReviewed() {
@@ -47,18 +48,20 @@ export function KnownLines() {
   );
 }
 
-/** What no loaded record can answer. Each line leads to the page that says why. */
 export function MissingLines() {
   return (
     <section aria-labelledby="dh-missing">
       <h2 id="dh-missing">What is still missing</h2>
-      <ul className="dh-lines is-missing">
-        <li><Link to="/burden/work">How much work it costs people.</Link> No measure of lost work has been released here.</li>
-        <li><Link to="/local-context">How many people in West Virginia have it.</Link> No local estimate has been reviewed here, and the national one cannot be scaled down into one.</li>
-        <li><Link to="/evidence">Whether care navigation changes any of this.</Link> No reviewed evidence of an effect is loaded.</li>
-        <li><Link to={labConceptsEnabled ? LAB_ROUTE.to : "/pilot"}>How many people would come forward.</Link> Only running a pilot settles that, so agree beforehand what you will do about it.</li>
-      </ul>
+      <GapList />
     </section>
+  );
+}
+
+export function GapList() {
+  return (
+    <ul className="dh-lines is-missing">
+      {gaps(labConceptsEnabled ? LAB_ROUTE.to : "/pilot").map(gap => <li key={gap.id}><Link to={gap.to}>{gap.title}.</Link> {gap.text}</li>)}
+    </ul>
   );
 }
 

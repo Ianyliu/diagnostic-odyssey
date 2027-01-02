@@ -4,6 +4,7 @@ import { canDisplayDistributionSummary } from "@diagnostic-odyssey/contracts";
 import { calculateScenario } from "@diagnostic-odyssey/scenario-engine";
 import { useArtifact } from "../../data/ArtifactContext";
 import { formatEstimateInterval, formatEstimateValue, formatNativeValue } from "../../data/formatEstimateValue";
+import { PRIMARY_TIME_ID } from "../../data/headlineFindings";
 import { createPilotInputDraft } from "../../data/pilotInputDraft";
 import { formatPlanningCurrency, formatPlanningNumber } from "../../data/planningNumberFormatting";
 import { createPlanningScenarioDefaults } from "../../data/planningScenarioDefaults";
@@ -26,7 +27,7 @@ export function ClarityHome() {
   const fits = result.capacity_gap === 0;
   const most = Math.max(result.intended_reach, trial.capacity, 1);
   const spending = measure("meps24-gross-all-cause-spending-mean");
-  const hours = measure("meps24-medical-bills-insurance-time-mean");
+  const hours = measure(PRIMARY_TIME_ID);
 
   const open = () => {
     setScenario(trial);
@@ -69,7 +70,7 @@ export function ClarityHome() {
           <h2 id="dh-reality">What is known</h2>
           <p className="dh-card-note">Reviewed, adults 18–64 with current Long COVID, U.S. 2024</p>
           {spending && <p className="dh-giant"><Link to={measureLink(spending)}>{spending.distribution_summary && canDisplayDistributionSummary(spending) ? formatNativeValue(spending.distribution_summary.p50, spending.unit) : formatEstimateValue(spending)}</Link><span>{spending.distribution_summary && canDisplayDistributionSummary(spending) ? `is what half of them spent less than on health care, for all causes. The average was ${formatEstimateValue(spending)}` : "average health care spending per person, for all causes"}</span><small>Average: {formatEstimateInterval(spending)}</small></p>}
-          {hours && <p className="dh-giant"><Link to={measureLink(hours)}>{figureOf(hours)} hours</Link><span>on medical bills and insurance, average per person</span><small>{formatEstimateInterval(hours)}</small></p>}
+          {hours && <p className="dh-giant"><Link to={measureLink(hours)}>{figureOf(hours)} hours</Link><span>a year on health care paperwork, average per person{hours.distribution_summary && `. Half reported ${hours.distribution_summary.p50} or fewer`}</span><small>{formatEstimateInterval(hours)}</small></p>}
           <p className="dh-card-note is-last">Not costs caused by Long COVID, and not figures for West Virginia. <Link to="/burden">All {measureCount} measures</Link></p>
         </section>
 
