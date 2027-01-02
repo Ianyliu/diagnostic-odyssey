@@ -1,5 +1,8 @@
 # Product development, phase 2 (December 31, 2026)
 
+**Followed by [phase 3](product-phase-3-20270101.md), which corrects two things here:** it restores the two designs this
+report dismissed as "the wavy lines", and it shows that the guarantee behind the question order was not exact.
+
 **Status: experiment. Not merged, not in production.** Everything is on `exp/product-phase2-20261231`. It covers the design
 history, five new designs beside the current one, and one page that replaces the separate Strategy Lab concepts. Nothing
 here is approved for release. What I need from you is under [Decisions](#decisions).
